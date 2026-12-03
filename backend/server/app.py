@@ -10,12 +10,23 @@ import hashlib
 import json
 import math
 import os
+import sys
 
 from flask import Flask, jsonify, request, send_from_directory
+
+# Allow running from the backend root (e.g. gunicorn server.app:app).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import tts
 
 app = Flask(__name__, static_folder="../../monash-campus-map", static_url_path="")
+
+
+@app.after_request
+def add_cors(resp):
+    # Allow the GitHub Pages site to call this API cross-origin.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO_DIR = os.path.join(BASE_DIR, "server", "audio_cache")

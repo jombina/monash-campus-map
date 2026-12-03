@@ -1038,6 +1038,10 @@
         const navState = { from: null, to: null };
         let routeLineId = null;
 
+        // Base URL of the TTS backend. Override via ?api=<url> or by editing here.
+        // e.g. https://campus-map-api.onrender.com  (empty = same origin / local Flask)
+        const API_BASE = new URLSearchParams(location.search).get('api') || '';
+
         // ---- navigation mode state ----
         let routeSteps = [];        // latest instructions from computeRoute()
         let navIndex = 0;           // current instruction index
@@ -1054,7 +1058,7 @@
                 audioEl.currentTime = 0;
             }
             if (!audioCache[text]) {
-                audioCache[text] = `/api/audio?text=${encodeURIComponent(text)}`;
+                audioCache[text] = `${API_BASE}/api/audio?text=${encodeURIComponent(text)}`;
             }
             audioEl = new Audio(audioCache[text]);
             audioEl.play().catch(() => {
