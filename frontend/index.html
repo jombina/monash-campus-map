@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Campus Companion — Navigation</title>
+
+<style>
+  :root {
+    --accent: #4a6cf7;
+    --ok: #2fbf71;
+    --bg: #f4f6fb;
+    --card: #fff;
+    --text: #1d2433;
+    --muted: #6b7280;
+    --bar-1: #6366f1;
+    --bar-2: #22d3ee;
+    --bar-3: #34d399;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 8px 30px rgba(20,30,60,.12);
+  }
+
+  h1 {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: .82rem;
+    margin-bottom: 14px;
+  }
+
+  /* Navigation */
+
+  .progress-block {
+    margin: 4px 0 14px;
+  }
+
+  .progress-wrap {
+    background: #e5e9f2;
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--bar-1), var(--bar-2), var(--bar-3));
+    transition: width .35s ease;
+  }
+
+  .step-num {
+    color: var(--muted);
+    font-size: .78rem;
+    text-align: center;
+    display: block;
+    margin-top: 6px;
+  }
+
+  .instruction-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .instruction {
+    font-size: 1.05rem;
+    line-height: 1.45;
+    margin: 8px 0 14px;
+    min-height: 3em;
+    overflow-wrap: anywhere;
+    flex: 1;
+  }
+
+  #checkpoint-box {
+    width: 21px;
+    height: 21px;
+    accent-color: var(--ok);
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 12px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 9px;
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: .88rem;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    transition: filter .15s;
+  }
+
+  button:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+  }
+
+  button.ghost {
+    background: #e8ecf7;
+    color: var(--text);
+  }
+
+  .btn-row button {
+    flex: 1;
+  }
+
+  #replay {
+    background: #eef1f8;
+    color: var(--text);
+  }
+
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d7dbe6;
+    border-radius: 10px;
+    font-size: .9rem;
+  }
+
+  /* Toast message */
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1d2433;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: .82rem;
+    display: none;
+    text-align: center;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    z-index: 10;
+  }
+
+  /* Smaller phones */
+
+  @media (max-width: 400px) {
+    body {
+      padding: 10px;
+    }
+
+    .card {
+      padding: 15px;
+      border-radius: 13px;
+    }
+
+    .instruction {
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 9px 10px;
+      font-size: .82rem;
+    }
+  }
+
+  /* Short phone screens */
+
+  @media (max-height: 650px) {
+    body {
+      align-items: flex-start;
+    }
+
+    .card {
+      padding: 14px;
+    }
+
+    .progress-block {
+      margin-bottom: 10px;
+    }
+
+    .instruction {
+      margin-bottom: 10px;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- Start -->
+  <div class="card" id="screen-start">
+
+    <h1>Campus Companion</h1>
+
+    <p class="sub">
+      Pick where you're headed to get walking directions.
+    </p>
+
+    <input id="destination-input" placeholder="Destination (e.g. Building 3)" value="Building 3" />
+
+    <button id="start-btn" style="width:100%; margin-top:10px;">
+      Start Navigation
+    </button>
+
+  </div>
+
+  <!-- Navigation -->
+  <div class="card" id="screen-nav" style="display:none">
+
+    <div class="progress-block">
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <span class="step-num" id="step-counter">
+        Loading route...
+      </span>
+    </div>
+
+    <div class="instruction-row">
+      <p class="instruction" id="instruction-text">
+        Getting your directions...
+      </p>
+      <input type="checkbox" id="checkpoint-box" disabled />
+    </div>
+
+    <div class="btn-row">
+      <button class="ghost" id="prev-btn" disabled>
+        Previous
+      </button>
+
+      <button id="replay" style="margin-top:0">
+        Replay Audio
+      </button>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+let route = null;
+let current = 0;
+let audioCache = {};
+let audioEl = null;
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+
+  setTimeout(() => {
+    t.style.display = "none";
+  }, 2500);
+}
+
+function show(screen) {
+  $("screen-start").style.display = "none";
+  $("screen-nav").style.display = "none";
+
+  $(screen).style.display = "block";
+}
+
+async function speak(text) {
+  if (audioEl) {
+    audioEl.pause();
+    audioEl.currentTime = 0;
+  }
+
+  if (!audioCache[text]) {
+    audioCache[text] =
+      `/api/audio?text=${encodeURIComponent(text)}`;
+  }
+
+  audioEl = new Audio(audioCache[text]);
+
+  try {
+    await audioEl.play();
+  } catch {
+    toast("Audio playback blocked or unavailable.");
+  }
+}
+
+function isFinalStep() {
+  return current === route.total_steps - 1;
+}
+
+function arrive() {
+  $("progress-fill").style.width = "100%";
+
+  $("step-counter").textContent = "Arrived";
+
+  $("instruction-text").textContent =
+    route.steps[route.total_steps - 1].instruction;
+
+  $("checkpoint-box").style.display = "none";
+
+  $("prev-btn").disabled = true;
+  $("replay").disabled = true;
+
+  speak(route.steps[route.total_steps - 1].instruction);
+}
+
+function render() {
+  const step = route.steps[current];
+
+  $("step-counter").textContent =
+    `Step ${step.step} of ${route.total_steps}`;
+
+  $("instruction-text").textContent = step.instruction;
+
+  $("checkpoint-box").checked = step.arrived;
+  $("checkpoint-box").disabled = false;
+  $("checkpoint-box").style.display = "";
+
+  $("prev-btn").disabled = current === 0;
+
+  const completed = route.steps.filter(
+    s => s.arrived
+  ).length;
+
+  $("progress-fill").style.width =
+    `${(completed / route.total_steps) * 100}%`;
+}
+
+async function start(destination) {
+  try {
+    const origin = "Building 2";
+    const dest = (destination || "").trim() || "Building 3";
+
+    const res = await fetch(
+      `/api/route?from=${encodeURIComponent(origin)}&to=${encodeURIComponent(dest)}`
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to fetch route");
+    }
+
+    route = await res.json();
+
+    if (
+      !route.steps ||
+      route.steps.length === 0 ||
+      !route.total_steps
+    ) {
+      throw new Error("Invalid route data");
+    }
+
+    current = 0;
+
+    $("instruction-text").textContent = "Getting your directions...";
+    $("step-counter").textContent = "Loading route...";
+    $("progress-fill").style.width = "0%";
+    $("checkpoint-box").style.display = "";
+    $("checkpoint-box").checked = false;
+    $("prev-btn").disabled = true;
+    $("replay").disabled = false;
+
+    show("screen-nav");
+    render();
+
+    speak(route.steps[0].instruction);
+
+  } catch (error) {
+    show("screen-nav");
+
+    $("instruction-text").textContent =
+      "Unable to load navigation instructions.";
+
+    $("step-counter").textContent = "Route unavailable";
+
+    $("checkpoint-box").disabled = true;
+    $("checkpoint-box").style.display = "";
+
+    toast("Could not fetch route. Is the server running?");
+    console.error(error);
+  }
+}
+
+$("start-btn").addEventListener("click", () => {
+  start($("destination-input").value);
+});
+
+$("destination-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    start($("destination-input").value);
+  }
+});
+
+// Checkpoint confirmation
+$("checkpoint-box").addEventListener("change", (e) => {
+  if (!route) return;
+
+  route.steps[current].arrived = e.target.checked;
+
+  render();
+
+  if (e.target.checked) {
+
+    if (!isFinalStep()) {
+
+      current++;
+
+      render();
+
+      // Last step is the arrival message: no tick needed, complete automatically
+      if (isFinalStep()) {
+        arrive();
+      } else {
+        speak(route.steps[current].instruction);
+        toast("Checkpoint confirmed — moving to the next instruction.");
+      }
+
+    } else {
+      arrive();
+    }
+  }
+});
+
+// Previous instruction
+$("prev-btn").addEventListener("click", () => {
+  if (current > 0) {
+    current--;
+    render();
+    speak(route.steps[current].instruction);
+  }
+});
+
+// Replay audio
+$("replay").addEventListener("click", () => {
+  if (route) {
+    speak(route.steps[current].instruction);
+  }
+});
+</script>
+
+</body>
+</html>

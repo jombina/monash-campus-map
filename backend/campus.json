@@ -1,0 +1,166 @@
+{
+  "campus": {
+    "name": "Monash University Malaysia",
+    "center": {
+      "lat": 3.0666,
+      "lng": 101.6017
+    }
+  },
+  "buildings": [
+    {
+      "id": "B2",
+      "name": "Building 2 (Administration & Student Services)",
+      "aliases": ["Building 2", "B2", "Admin Building"],
+      "lat": 3.0668,
+      "lng": 101.6015,
+      "levels": 7,
+      "entrance": { "lat": 3.0665, "lng": 101.6014 }
+    },
+    {
+      "id": "B3",
+      "name": "Building 3 (Jeffrey Cheah School of Medicine & Health Sciences)",
+      "aliases": ["Building 3", "B3", "Med School"],
+      "lat": 3.0660,
+      "lng": 101.6022,
+      "levels": 8,
+      "entrance": { "lat": 3.0663, "lng": 101.6020 }
+    },
+    {
+      "id": "B4",
+      "name": "Building 4 (School of Engineering & Science Labs)",
+      "aliases": ["Building 4", "B4", "Science Building"],
+      "lat": 3.0656,
+      "lng": 101.6026,
+      "levels": 9,
+      "entrance": { "lat": 3.0659, "lng": 101.6024 }
+    },
+    {
+      "id": "B5",
+      "name": "Building 5 (Engineering Laboratories)",
+      "aliases": ["Building 5", "B5", "Engineering Labs"],
+      "lat": 3.0652,
+      "lng": 101.6029,
+      "levels": 6,
+      "entrance": { "lat": 3.0655, "lng": 101.6027 }
+    },
+    {
+      "id": "B5A",
+      "name": "B5A",
+      "aliases": ["B5A", "b5a", "block 5a", "building 5a"],
+      "lat": 3.0633827,
+      "lng": 101.6008164,
+      "levels": 8,
+      "entrance": { "lat": 3.0633827, "lng": 101.6008164 }
+    },
+    {
+      "id": "B6",
+      "name": "B6",
+      "aliases": ["B6", "b6", "block 6", "building 6"],
+      "lat": 3.0638708,
+      "lng": 101.60019,
+      "levels": 5,
+      "entrance": { "lat": 3.0638708, "lng": 101.60019 }
+    },
+    {
+      "id": "B6B",
+      "name": "B6B",
+      "aliases": ["B6B", "b6b", "block 6b", "building 6b"],
+      "lat": 3.0632384,
+      "lng": 101.6003489,
+      "levels": 6,
+      "entrance": { "lat": 3.0632384, "lng": 101.6003489 }
+    },
+    {
+      "id": "B7",
+      "name": "Building 7 (Library & Learning Commons)",
+      "aliases": ["Building 7", "B7", "Library", "LLC"],
+      "lat": 3.0663,
+      "lng": 101.6005,
+      "levels": 6,
+      "entrance": { "lat": 3.0666, "lng": 101.6007 }
+    },
+    {
+      "id": "B9",
+      "name": "Building 9 (Computer Laboratories & IT Services)",
+      "aliases": ["Building 9", "B9", "IT Building", "Lab Building"],
+      "lat": 3.0658,
+      "lng": 101.6001,
+      "levels": 5,
+      "entrance": { "lat": 3.0661, "lng": 101.6003 }
+    },
+    {
+      "id": "MSC",
+      "name": "Monash Sports Centre",
+      "aliases": ["MSC", "Sports Centre", "Gym"],
+      "lat": 3.0649,
+      "lng": 101.6020,
+      "levels": 2,
+      "entrance": { "lat": 3.0652, "lng": 101.6018 }
+    }
+  ],
+  "rooms": [
+    { "code": "B2-1-08", "building": "B2", "level": 1, "directions": "Finance Office, along the main corridor past the admissions counter" },
+    { "code": "B2-1-13", "building": "B2", "level": 1, "directions": "Admission Office, first door on the left after the entrance lobby" },
+    { "code": "B2-1-23", "building": "B2", "level": 1, "directions": "MFS Office, end of the corridor on the right" },
+    { "code": "B2-2-01A", "building": "B2", "level": 2, "directions": "M-Hub Print Area, beside the student services desk" },
+    { "code": "B2-2-12", "building": "B2", "level": 2, "directions": "Counselling Services, follow signs past the waiting lounge" },
+    { "code": "B3-1-01", "building": "B3", "level": 1, "directions": "Lecture theatre, straight ahead from the main entrance" },
+    { "code": "B3-1-05", "building": "B3", "level": 1, "directions": "The Lepak Place, ground floor near the courtyard exit" },
+    { "code": "B3-2-03", "building": "B3", "level": 2, "directions": "Teaching lab, take the lift to Level 2, second door on the left" },
+    { "code": "B3-3-09", "building": "B3", "level": 3, "directions": "Brain Research Institute (BRIMS) lab area, follow the corridor past the seminar rooms" },
+    { "code": "B4-1-01", "building": "B4", "level": 1, "directions": "Lecture hall, ground floor near the main atrium" },
+    { "code": "B4-2-04", "building": "B4", "level": 2, "directions": "Science teaching lab, via the central stairwell, turn right" },
+    { "code": "B4-3-11", "building": "B4", "level": 3, "directions": "Research lab cluster, through the double doors at the end of the corridor" },
+    { "code": "B4-4-02", "building": "B4", "level": 4, "directions": "Staff offices and discussion room, take the lift to the top floor" },
+    { "code": "B5-1-01", "building": "B5", "level": 1, "directions": "Fluid mechanics lab, ground floor entrance on the left" },
+    { "code": "B5-2-02", "building": "B5", "level": 2, "directions": "Workshop, up the external staircase, follow the safety signage" },
+    { "code": "B5-3-01", "building": "B5", "level": 3, "directions": "Materials testing lab, top floor via the internal stairs" },
+    { "code": "B6-1-01", "building": "B6", "level": 1, "directions": "Cafeteria, ground floor opposite the lifts" },
+    { "code": "B6-3-02", "building": "B6", "level": 3, "directions": "Open study area, take the lift to Level 3, turn right past the seating pods" },
+    { "code": "B6-4-05", "building": "B6", "level": 4, "directions": "School of Business seminar room, along the north corridor" },
+    { "code": "B6-5-01", "building": "B6", "level": 5, "directions": "Lecture theatre, straight ahead from the lift lobby" },
+    { "code": "B6-6-01", "building": "B6", "level": 6, "directions": "NextGen Labs, top floor via Lift B, signposted from the lobby" },
+    { "code": "B7-1-01", "building": "B7", "level": 1, "directions": "Library Level 1 (24-hour zone), straight ahead past the gates" },
+    { "code": "B7-2-01", "building": "B7", "level": 2, "directions": "Library Level 2 silent study, up the atrium staircase" },
+    { "code": "B7-3-01", "building": "B7", "level": 3, "directions": "Library Level 3 group study, take the lift to Level 3" },
+    { "code": "B7-4-01", "building": "B7", "level": 4, "directions": "The Hive collaborative space, top floor via the central stairs" },
+    { "code": "B9-1-01", "building": "B9", "level": 1, "directions": "IT Services Service Desk, first counter from the entrance" },
+    { "code": "B9-2-03", "building": "B9", "level": 2, "directions": "Computer lab, second door on the right from the lift lobby" },
+    { "code": "B9-3-01", "building": "B9", "level": 3, "directions": "Open study areas and Library Extension, take the lift to Level 3" },
+    { "code": "B9-4-02", "building": "B9", "level": 4, "directions": "OWL (Open Work Learning) space, along the east corridor" },
+    { "code": "B9-5-01", "building": "B9", "level": 5, "directions": "OWL space and quiet workstations, top floor via the stairwell" },
+    { "code": "MSC-1-01", "building": "MSC", "level": 1, "directions": "Multi-purpose courts, ground floor, walk straight past reception" },
+    { "code": "MSC-2-01", "building": "MSC", "level": 2, "directions": "Gymnasium, Level 2, follow the corridor behind the courts" }
+  ],
+  "places": [
+    { "id": "food-cafeteria", "type": "food", "name": "Building 6 Cafeteria", "building": "B6", "level": 1, "halal": true, "open": "6am-12am", "waitMins": 10, "tags": ["malaysian", "rice", "budget"] },
+    { "id": "food-rimba", "type": "food", "name": "The Rimba", "building": "B6", "level": 0, "halal": true, "open": "7am-10pm", "waitMins": 8, "tags": ["cafe", "snacks", "coffee"] },
+    { "id": "food-lepak", "type": "food", "name": "The Lepak Place", "building": "B3", "level": 1, "halal": true, "open": "7am-10pm", "waitMins": 6, "tags": ["hangout", "light meals"] },
+    { "id": "food-trucks", "type": "food", "name": "Food Trucks Compound", "building": "B6", "level": 0, "halal": false, "open": "11am-8pm", "waitMins": 12, "tags": ["varied", "outdoor", "western"] },
+    { "id": "printer-b2-mhub", "type": "printer", "name": "M-Hub Colour Printer", "building": "B2", "level": 2, "halal": null, "open": "8am-5pm", "waitMins": 3, "tags": ["colour", "mfd"] },
+    { "id": "printer-b2-finance", "type": "printer", "name": "Finance Office Printer", "building": "B2", "level": 1, "halal": null, "open": "8am-5pm", "waitMins": 3, "tags": ["colour", "staff"] },
+    { "id": "printer-b7-library", "type": "printer", "name": "Library Print Station", "building": "B7", "level": 1, "halal": null, "open": "24 hours", "waitMins": 5, "tags": ["bw", "student", "24h"] },
+    { "id": "printer-b9-lab", "type": "printer", "name": "Computer Lab Printer", "building": "B9", "level": 2, "halal": null, "open": "8am-10pm", "waitMins": 4, "tags": ["bw", "student"] },
+    { "id": "water-b6-cooler", "type": "water", "name": "Water Cooler B6 Level 1", "building": "B6", "level": 1, "halal": null, "open": "always", "waitMins": 0, "tags": ["cooler"] },
+    { "id": "water-b7-l1", "type": "water", "name": "Water Cooler Library Level 1", "building": "B7", "level": 1, "halal": null, "open": "always", "waitMins": 0, "tags": ["cooler", "24h"] },
+    { "id": "water-b9-l3", "type": "water", "name": "Water Cooler B9 Level 3", "building": "B9", "level": 3, "halal": null, "open": "always", "waitMins": 0, "tags": ["cooler"] },
+    { "id": "water-b4-l2", "type": "water", "name": "Water Cooler B4 Level 2", "building": "B4", "level": 2, "halal": null, "open": "always", "waitMins": 0, "tags": ["cooler", "near labs"] }
+  ],
+  "landmarks": [
+    { "id": "lm-main-entrance", "name": "Main Entrance Plaza", "building": "B2", "lat": 3.0665, "lng": 101.6014, "lookFor": "Flagpoles and the glass atrium facing Jalan Lagoon Selatan" },
+    { "id": "lm-library-tower", "name": "Library Clock Facade", "building": "B7", "lat": 3.0666, "lng": 101.6007, "lookFor": "The tall glass facade with the Monash sign facing the courtyard" },
+    { "id": "lm-assembly-point", "name": "Emergency Assembly Point", "building": "B4", "lat": 3.0657, "lng": 101.6023, "lookFor": "Green 'AP' sign and open paved area" },
+    { "id": "lm-brt-station", "name": "SunU-Monash BRT Station", "building": "B2", "lat": 3.0669, "lng": 101.6010, "lookFor": "Covered BRT platform directly in front of the campus" },
+    { "id": "lm-canopy-walk", "name": "Canopy Walkway to Sunway Pyramid", "building": "B7", "lat": 3.0660, "lng": 101.6002, "lookFor": "Elevated covered walkway exiting near Building 9" },
+    { "id": "lm-court", "name": "Multi-purpose Court (MPC)", "building": "MSC", "lat": 3.0649, "lng": 101.6019, "lookFor": "Outdoor futsal and basketball courts with green fencing" },
+    { "id": "lm-plant-house", "name": "Plant House", "building": "B4", "lat": 3.0654, "lng": 101.6028, "lookFor": "Greenhouse structure beside Building 5" }
+  ],
+  "events": [
+    { "id": "ev-orientation", "title": "Semester Orientation Briefing", "building": "B6", "room": "B6-5-01", "start": "2026-12-07T09:00:00+08:00", "end": "2026-12-07T11:00:00+08:00", "tags": ["orientation", "new students"], "source": "monash.edu.my" },
+    { "id": "ev-career-fair", "title": "Monash Malaysia Career Fair", "building": "B6", "room": "B6-3-02", "start": "2026-12-10T10:00:00+08:00", "end": "2026-12-10T16:00:00+08:00", "tags": ["career", "employers"], "source": "monash.edu.my" },
+    { "id": "ev-musa-market", "title": "MUSA Weekly Market Day", "building": "B6", "room": "Cafeteria", "start": "2026-12-03T11:00:00+08:00", "end": "2026-12-03T14:00:00+08:00", "tags": ["student life", "food"], "source": "MUSA" },
+    { "id": "ev-study-workshop", "title": "Library Study Skills Workshop", "building": "B7", "room": "B7-4-01", "start": "2026-12-04T14:00:00+08:00", "end": "2026-12-04T15:30:00+08:00", "tags": ["academic", "library"], "source": "Library & Learning Commons" },
+    { "id": "ev-badminton", "title": "Intramural Badminton Night", "building": "MSC", "room": "MSC-1-01", "start": "2026-12-05T19:00:00+08:00", "end": "2026-12-05T21:00:00+08:00", "tags": ["sports", "recreation"], "source": "Monash Sports Centre" },
+    { "id": "ev-research-talk", "title": "Jeffrey Cheah School Research Talk", "building": "B3", "room": "B3-1-01", "start": "2026-12-09T15:00:00+08:00", "end": "2026-12-09T16:30:00+08:00", "tags": ["research", "seminar"], "source": "JCMHSS" }
+  ]
+}
