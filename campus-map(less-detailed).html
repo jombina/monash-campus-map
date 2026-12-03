@@ -1050,6 +1050,16 @@
         let audioEl = null;         // current Audio playback (one at a time)
         const audioCache = {};      // text -> audio URL (server caches mp3 on disk)
 
+        function showMapToast(msg) {
+            const t = document.createElement('div');
+            t.textContent = msg;
+            t.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);' +
+                'background:#1e293b;color:#f1f5f9;padding:10px 16px;border-radius:10px;' +
+                'font-size:14px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.4)';
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+
         // Speak text through the existing server TTS endpoint (/api/audio).
         // Cancels any previous playback so two instructions never overlap.
         function speak(text) {
@@ -1063,7 +1073,7 @@
             audioEl = new Audio(audioCache[text]);
             audioEl.play().catch(() => {
                 // loading or playback failure (e.g. blocked autoplay)
-                if (typeof showMapToast === 'function') showMapToast('Audio unavailable — check the server.');
+                if (typeof showMapToast === 'function') showMapToast('Audio unavailable — check the server. (API_BASE=' + (API_BASE || 'empty — add ?api=<backend url>') + ')');
             });
         }
 
