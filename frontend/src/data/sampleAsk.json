@@ -1,0 +1,24 @@
+{
+  "plan": [
+    { "label": "Eat", "minutes": 12, "stopId": "food-01" },
+    { "label": "Print", "minutes": 5, "stopId": "print-01" },
+    { "label": "Class", "minutes": 4, "stopId": "room-6304" }
+  ],
+  "stops": [
+    { "id": "here", "name": "B2 entrance", "building": "B2", "level": 1, "lat": 3.06455, "lng": 101.60072 },
+    { "id": "food-01", "name": "B9 cafe", "building": "B9", "level": 1, "lat": 3.06427, "lng": 101.60070 },
+    { "id": "print-01", "name": "B5 printer", "building": "B5", "level": 2, "lat": 3.06395, "lng": 101.60076 },
+    { "id": "room-6304", "name": "6304", "building": "B6A", "level": 3, "lat": 3.063775, "lng": 101.600251 }
+  ],
+  "routes": [
+    { "from": "here", "to": "food-01", "minutes": 1, "path": [[3.06455, 101.60072], [3.06440, 101.60072], [3.06427, 101.60070]] },
+    { "from": "food-01", "to": "print-01", "minutes": 1, "path": [[3.06427, 101.60070], [3.06410, 101.60074], [3.06395, 101.60076]] },
+    { "from": "print-01", "to": "room-6304", "minutes": 3, "path": [[3.06395, 101.60076], [3.06404, 101.60056], [3.06408, 101.60036], [3.06402, 101.60024], [3.06386, 101.60018], [3.063775, 101.600251]] }
+  ],
+  "audio": null,
+  "trace": [
+    { "step": "Heard your question", "model": "ilmu-asr", "tool": null, "ms": 960 },
+    { "step": "Checked cafe and print queue", "model": "ilmu-v3.1", "tool": "search_places", "ms": 610 },
+    { "step": "Planned 3 stops before class", "model": "ilmu-v3.1", "tool": "plan_gap", "ms": 380 }
+  ]
+}
