@@ -13,6 +13,21 @@ Just open **`campus-map.html`** in any browser (double-click works — no server
 no build step needed to *view*). Internet is required for the basemap tiles and
 MapLibre library (loaded from CDN).
 
+### ⚠️ "Access blocked" after downloading this file?
+
+If you **downloaded** the HTML from GitHub, Windows marks it as coming from the
+Internet and Chrome/Edge refuses to run its scripts. This is a Windows security
+flag, not a problem with the file. Fix (choose one):
+
+- **Right-click** `campus-map.html` → **Properties** → tick **"Unblock"** at the
+  bottom → OK. Then open the file.
+- Or in PowerShell: `Unblock-File .\campus-map.html`
+- Or **clone the repo with Git instead of downloading** — cloned files are never
+  blocked:
+  ```
+  git clone https://github.com/Jombina/monash-campus-map.git
+  ```
+
 ## Features
 
 - **Solid 3D campus** on load (buildings extruded by real floor counts, colour-coded).
