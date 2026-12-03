@@ -169,6 +169,82 @@
         .nav-ac-item .na-name { color: #7dd3fc; font-weight: 600; }
         .nav-ac-item .na-loc { color: #94a3b8; font-size: 11px; }
 
+        /* ==========================================================
+           MOBILE (< 768 px): sidebar becomes a bottom sheet, compact bars
+           ========================================================== */
+        #sidebar-toggle { display: none; }
+
+        @media (max-width: 768px) {
+            header { padding: 8px 12px; }
+            header h1 { font-size: 14px; }
+            header .sub { display: none; }
+
+            #layout { position: relative; height: calc(100dvh - 41px); }
+
+            /* sidebar slides up from bottom as a sheet */
+            #sidebar {
+                position: absolute; left: 0; right: 0; bottom: 0;
+                width: 100%; min-width: 0; max-height: 55dvh;
+                border-right: none; border-top: 1px solid #334155;
+                border-radius: 16px 16px 0 0;
+                transform: translateY(calc(100% - 56px));
+                transition: transform .25s ease;
+                z-index: 9; padding: 10px 14px;
+                box-shadow: 0 -6px 24px rgba(0,0,0,.5);
+            }
+            #sidebar.open { transform: translateY(0); }
+            #sidebar-grab {
+                position: absolute; top: 0; left: 0; right: 0; height: 56px;
+                display: flex; align-items: center; justify-content: space-between;
+                background: #0f172a; cursor: pointer; z-index: 2;
+                border-radius: 16px 16px 0 0; padding: 0 16px;
+                border-bottom: 1px solid #1e293b;
+            }
+            #sidebar-grab .grab-title { font-size: 13px; font-weight: 700; color: #7dd3fc; }
+            #sidebar-grab .grab-arrow { color: #94a3b8; font-size: 16px; transition: transform .25s; }
+            #sidebar.open #sidebar-grab .grab-arrow { transform: rotate(180deg); }
+            /* push real content below the grab handle */
+            #sidebar > *:not(#sidebar-grab) { margin-top: 48px; }
+            #sidebar h2:first-of-type { margin-top: 48px; }
+
+            /* compact global floor bar */
+            #global-floor-bar {
+                top: 8px; left: 8px; right: 8px; transform: none;
+                flex-wrap: wrap; justify-content: center;
+                border-radius: 14px; padding: 6px 8px; gap: 4px;
+            }
+            .gfl-btn { padding: 4px 8px; font-size: 11px; }
+            .gfl-title { font-size: 11px; }
+
+            /* buttons stack */
+            #back-btn, #nav-btn {
+                top: auto; bottom: 64px; right: 10px;
+            }
+            #back-btn { left: 10px; }
+
+            /* nav panel fills width as a bottom sheet */
+            #nav-panel {
+                top: auto; bottom: 0; left: 0; right: 0; width: 100%;
+                border-radius: 16px 16px 0 0; max-height: 70dvh; overflow-y: auto;
+                z-index: 10;
+            }
+            #room-search-results {
+                left: 8px; right: 8px; width: auto; top: 92px;
+            }
+
+            /* map controls: keep small, bottom-right above sheet */
+            .maplibregl-ctrl-top-right { top: 8px; }
+            .maplibregl-ctrl-attrib { font-size: 10px; }
+
+            /* labels slightly larger tap targets */
+            .room-label3d { font-size: 11px; padding: 2px 6px; }
+        }
+
+        /* grab handle only exists on mobile */
+        @media (min-width: 769px) {
+            #sidebar-grab { display: none; }
+        }
+
         .maplibregl-popup-content {
             background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
             font-size: 13px; padding: 10px 14px; border-radius: 8px;
@@ -189,6 +265,10 @@
 
     <div id="layout">
         <div id="sidebar">
+            <div id="sidebar-grab">
+                <span class="grab-title">📍 Buildings &amp; Rooms</span>
+                <span class="grab-arrow">▲</span>
+            </div>
             <h2>Buildings</h2>
             <input class="searchbox" id="building-search" placeholder="Search building or room…" />
             <div id="building-list"></div>
@@ -874,6 +954,11 @@
                 if (!results.contains(ev.target) && ev.target !== input) results.style.display = 'none';
             });
         }
+
+        // Mobile: toggle the sidebar bottom sheet
+        document.getElementById('sidebar-grab').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
 
         document.getElementById('back-btn').addEventListener('click', () => {
             selectedName = null;
