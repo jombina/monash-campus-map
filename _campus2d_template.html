@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monash Malaysia — Campus Map (2D Wayfinding)</title>
+
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e2e8f0; }
+
+        header {
+            background: #0b1220; padding: 10px 18px;
+            display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #1e293b;
+        }
+        header h1 { font-size: 17px; margin: 0; }
+        header .sub { font-size: 12px; color: #94a3b8; }
+
+        #layout { display: flex; height: calc(100vh - 52px); }
+
+        #sidebar {
+            width: 320px; min-width: 320px; background: #0f172a;
+            border-right: 1px solid #1e293b; overflow-y: auto; padding: 14px;
+        }
+        #sidebar h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #7dd3fc; margin: 0 0 10px; }
+
+        .searchbox {
+            width: 100%; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+            border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; outline: none;
+        }
+        .searchbox:focus { border-color: #38bdf8; }
+
+        .building-card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+            padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s;
+        }
+        .building-card:hover { border-color: #38bdf8; }
+        .building-card.active { border-color: #38bdf8; background: #164e63; }
+        .building-card .b-name { font-weight: 600; font-size: 14px; }
+        .building-card .b-meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+        .building-card .b-floor-btns { margin-top: 8px; display: none; flex-wrap: wrap; gap: 5px; }
+        .building-card.active .b-floor-btns { display: flex; }
+        .floor-btn {
+            background: #334155; color: #e2e8f0; border: none; border-radius: 5px;
+            padding: 4px 10px; font-size: 11px; cursor: pointer;
+        }
+        .floor-btn:hover { background: #475569; }
+        .floor-btn.active { background: #0ea5e9; color: #fff; }
+
+        .legend { margin-top: 18px; font-size: 12px; }
+        .legend .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .legend .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+
+        #map-wrap { position: relative; flex: 1; }
+        #map { width: 100%; height: 100%; }
+
+        #dollhouse-labels {
+            position: absolute; inset: 0; overflow: hidden;
+            pointer-events: none; z-index: 4;
+        }
+        .room-label3d {
+            position: absolute; transform: translate(-50%, -50%);
+            background: rgba(255,255,255,.95); color: #1f2937;
+            font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px;
+            white-space: nowrap; border: 1px solid rgba(148,163,184,.6);
+            box-shadow: 0 1px 3px rgba(0,0,0,.25);
+        }
+        .room-label3d.route-label {
+            background: #1d4ed8; color: #fff; font-size: 11px;
+            border: 1px solid #fff; padding: 2px 7px;
+            box-shadow: 0 2px 6px rgba(0,0,0,.35);
+        }
+        #global-floor-bar {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            z-index: 7; display: flex; align-items: center; gap: 5px;
+            background: rgba(15,23,42,.92); border: 1px solid #334155;
+            padding: 6px 12px; border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+        .gfl-title { color: #7dd3fc; font-size: 12px; font-weight: 600; margin-right: 2px; }
+        .gfl-btn {
+            background: #334155; color: #e2e8f0; border: none; border-radius: 12px;
+            padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .gfl-btn:hover { background: #475569; }
+        .gfl-btn.active { background: #0ea5e9; color: #fff; }
+        #back-btn {
+            position: absolute; top: 10px; left: 10px; z-index: 6;
+            background: #ef4444; color: #fff; border: none; border-radius: 20px;
+            padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+        #back-btn:hover { background: #dc2626; }
+        #layout3d-btn {
+            position: absolute; top: 10px; left: 10px; z-index: 6;
+            background: #22c55e; color: #fff; border: none; border-radius: 20px;
+            padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+        #layout3d-btn:hover { background: #16a34a; }
+        #layout3d-btn.on { background: #0ea5e9; }
+        #floor-banner {
+            position: absolute; top: 10px; left: 10px; z-index: 5;
+            background: #0ea5e9; color: #fff; padding: 6px 14px; border-radius: 20px;
+            font-size: 13px; font-weight: 600; display: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+        #room-search-results {
+            position: absolute; top: 46px; left: 10px; z-index: 6;
+            background: rgba(15,23,42,.95); border: 1px solid #334155; border-radius: 8px;
+            max-height: 260px; overflow-y: auto; width: 300px; display: none; font-size: 12px;
+        }
+        .room-result { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #1e293b; }
+        .room-result:hover { background: #164e63; }
+        .room-result .rr-name { font-weight: 600; color: #7dd3fc; }
+        .room-result .rr-loc { color: #94a3b8; font-size: 11px; }
+
+        /* ---------- Navigation panel ---------- */
+        #nav-panel {
+            position: absolute; top: 60px; right: 10px; z-index: 8;
+            background: rgba(15,23,42,.95); border: 1px solid #334155;
+            border-radius: 12px; padding: 14px; width: 320px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.5);
+        }
+        #nav-panel h3 { margin: 0 0 10px; font-size: 14px; color: #7dd3fc; }
+        .nav-field { margin-bottom: 10px; }
+        .nav-field label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+        .nav-input {
+            width: 100%; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+            border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none;
+        }
+        .nav-input:focus { border-color: #38bdf8; }
+        .nav-input.hasval { border-color: #22c55e; }
+        #nav-go {
+            width: 100%; background: #22c55e; color: #fff; border: none;
+            border-radius: 8px; padding: 9px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        #nav-go:hover { background: #16a34a; }
+        #nav-go:disabled { background: #475569; cursor: not-allowed; }
+        #nav-results {
+            margin-top: 12px; display: none; font-size: 13px; line-height: 1.55;
+            border-top: 1px solid #334155; padding-top: 10px;
+        }
+        #nav-results .eta { font-size: 20px; font-weight: 800; color: #4ade80; }
+        #nav-results .dist { color: #94a3b8; font-size: 12px; }
+        #nav-results .steps { margin-top: 8px; font-size: 12px; color: #cbd5e1; max-height: 150px; overflow-y: auto; }
+        #nav-close {
+            position: absolute; top: 8px; right: 10px; background: none; border: none;
+            color: #94a3b8; font-size: 16px; cursor: pointer;
+        }
+        #nav-btn {
+            position: absolute; top: 60px; right: 10px; z-index: 8;
+            background: #22c55e; color: #fff; border: none; border-radius: 20px;
+            padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        }
+        #nav-btn:hover { background: #16a34a; }
+        .nav-autocomplete {
+            position: absolute; left: 0; right: 0; top: 100%;
+            background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+            max-height: 200px; overflow-y: auto; z-index: 20; font-size: 12px;
+        }
+        .nav-ac-item { padding: 6px 10px; cursor: pointer; }
+        .nav-ac-item:hover { background: #164e63; }
+        .nav-ac-item .na-name { color: #7dd3fc; font-weight: 600; }
+        .nav-ac-item .na-loc { color: #94a3b8; font-size: 11px; }
+
+        .maplibregl-popup-content {
+            background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+            font-size: 13px; padding: 10px 14px; border-radius: 8px;
+        }
+        .maplibregl-popup-content b { color: #7dd3fc; }
+        .maplibregl-popup-tip { border-top-color: #0f172a !important; border-bottom-color: #0f172a !important; }
+        .maplibregl-ctrl-group { background: #1e293b !important; }
+        .maplibregl-ctrl-attrib { background: rgba(15,23,42,.8) !important; color: #94a3b8 !important; }
+        .maplibregl-ctrl-attrib a { color: #7dd3fc !important; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Monash University Malaysia — Campus Map</h1>
+        <span class="sub">2D wayfinding · all buildings &amp; indoor rooms (MazeMap data)</span>
+    </header>
+
+    <div id="layout">
+        <div id="sidebar">
+            <h2>Buildings</h2>
+            <input class="searchbox" id="building-search" placeholder="Search building or room…" />
+            <div id="building-list"></div>
+
+            <div class="legend">
+                <h2>Room Types</h2>
+                <div class="row"><div class="swatch" style="background:#94a3b8"></div> Office</div>
+                <div class="row"><div class="swatch" style="background:#60a5fa"></div> Meeting Room</div>
+                <div class="row"><div class="swatch" style="background:#f472b6"></div> Wet Lab</div>
+                <div class="row"><div class="swatch" style="background:#fbbf24"></div> Dry Lab</div>
+                <div class="row"><div class="swatch" style="background:#34d399"></div> Teaching Space</div>
+                <div class="row"><div class="swatch" style="background:#eab308"></div> Lecture Theatre</div>
+                <div class="row"><div class="swatch" style="background:#4ade80"></div> Computer Lab</div>
+                <div class="row"><div class="swatch" style="background:#7dd3fc"></div> Study Space</div>
+                <div class="row"><div class="swatch" style="background:#a78bfa"></div> Library Shelves</div>
+                <div class="row"><div class="swatch" style="background:#22d3ee"></div> Toilets</div>
+                <div class="row"><div class="swatch" style="background:#475569"></div> Circulation</div>
+            </div>
+        </div>
+
+        <div id="map-wrap">
+            <div id="map"></div>
+            <div id="dollhouse-labels"></div>
+            <div id="global-floor-bar">
+                <span class="gfl-title">Floor:</span>
+                <button class="gfl-btn" data-floor="all">All</button>
+                <button class="gfl-btn" data-floor="0">L0</button>
+                <button class="gfl-btn" data-floor="1">L1</button>
+                <button class="gfl-btn" data-floor="2">L2</button>
+                <button class="gfl-btn" data-floor="3">L3</button>
+                <button class="gfl-btn" data-floor="4">L4</button>
+                <button class="gfl-btn" data-floor="5">L5</button>
+                <button class="gfl-btn" data-floor="6">L6</button>
+                <button class="gfl-btn" data-floor="7">L7</button>
+                <button class="gfl-btn" data-floor="8">L8</button>
+                <button class="gfl-btn" data-floor="9">L9</button>
+            </div>
+            <button id="back-btn" style="display:none">🏢 3D Campus</button>
+            <div id="floor-banner"></div>
+            <button id="nav-btn">🧭 Navigate</button>
+            <div id="nav-panel" style="display:none">
+                <button id="nav-close">✕</button>
+                <h3>🧭 Campus Navigation</h3>
+                <div class="nav-field" style="position:relative">
+                    <label>Start (current location)</label>
+                    <input class="nav-input" id="nav-from" placeholder="e.g. B3 Lobby, room 7101, your desk…" autocomplete="off" />
+                    <div class="nav-autocomplete" id="nav-from-ac" style="display:none"></div>
+                </div>
+                <div class="nav-field" style="position:relative">
+                    <label>Destination</label>
+                    <input class="nav-input" id="nav-to" placeholder="e.g. 3132 Lecture Theatre, Library" autocomplete="off" />
+                    <div class="nav-autocomplete" id="nav-to-ac" style="display:none"></div>
+                </div>
+                <button id="nav-go" disabled>Find Route</button>
+                <div id="nav-results">
+                    <div class="eta" id="nav-eta"></div>
+                    <div class="dist" id="nav-dist"></div>
+                    <div class="steps" id="nav-steps"></div>
+                </div>
+            </div>
+            <div id="room-search-results"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================================
+        // Campus data (embedded: buildings + all indoor rooms)
+        // ==========================================================
+        const buildings = __BUILDINGS__;
+        const floorLayouts = __FLOORS__;
+
+        const FLOOR_HEIGHT = 3.4;
+
+        // MazeMap buildingId -> campus name (matches OSM footprints)
+        const BID_TO_NAME = {
+            4118: 'B3', 4120: 'B4', 4121: 'B2', 4122: 'B5A', 4124: 'B5',
+            4125: 'B9', 4126: 'B7', 4128: 'B6', 4129: 'B6B',
+            4130: 'Monash Sports Centre', 1003316: 'Link Deck'
+        };
+        const NAME_TO_BID = Object.fromEntries(
+            Object.entries(BID_TO_NAME).map(([bid, name]) => [name, Number(bid)])
+        );
+
+        function featureCenter(f) {
+            let minx = 180, miny = 90, maxx = -180, maxy = -90;
+            for (const [x, y] of f.geometry.coordinates[0]) {
+                minx = Math.min(minx, x); maxx = Math.max(maxx, x);
+                miny = Math.min(miny, y); maxy = Math.max(maxy, y);
+            }
+            return [(minx + maxx) / 2, (miny + maxy) / 2];
+        }
+
+        const feats = buildings.features.map(f => {
+            const p = f.properties || {};
+            return {
+                id: p['@id'],
+                name: p.name || 'Building',
+                center: featureCenter(f),
+                props: p
+            };
+        });
+
+        function realFloorsFor(name) {
+            const bid = NAME_TO_BID[name];
+            if (!bid) return [];
+            const s = new Set();
+            for (const f of floorLayouts.features)
+                if (f.properties.bId === bid) s.add(f.properties.floorName);
+            return [...s].sort((a, b) => Number(a) - Number(b));
+        }
+
+        function roomsForFloor(name, floorName) {
+            const bid = NAME_TO_BID[name];
+            if (!bid) return [];
+            return floorLayouts.features.filter(f =>
+                f.properties.bId === bid && f.properties.floorName === floorName);
+        }
+
+        // All named rooms for search
+        const allRooms = floorLayouts.features.filter(r => r.properties.title);
+
+        // ==========================================================
+        // Map
+        // ==========================================================
+        const map = new maplibregl.Map({
+            container: 'map',
+            center: [101.600552, 3.064293],
+            zoom: 16.5,
+            pitch: 0,
+            bearing: 0,
+            style: {
+                version: 8,
+                glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+                sources: {
+                    osm: {
+                        type: 'raster',
+                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tileSize: 256,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    }
+                },
+                layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
+            }
+        });
+
+        map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+        map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '280px' });
+
+        let selectedName = null;
+        let selectedFloor = null;
+        let layout3dMode = false;   // MazeMap-style 3D walls view
+
+        // ==========================================================
+        // MazeMap-style 3D layout: build wall segments from every
+        // room polygon ring; walls are thin extrusions (2.6 m tall)
+        // ==========================================================
+        const WALL_H = 3.2;        // wall height in metres
+        const WALL_T = 0.00022;    // wall thickness in degrees (~24 cm, half-width)
+
+        function ringToWallSegments(ring, props) {
+            // For each edge of the ring create a thin rectangle polygon.
+            // Skip abnormally long edges (data artifacts) to avoid ray glitches.
+            const MAX_SEG = 0.002; // ~200 m in degrees
+            const segs = [];
+            for (let i = 0; i < ring.length - 1; i++) {
+                const [x1, y1] = ring[i];
+                const [x2, y2] = ring[i + 1];
+                // perpendicular offset
+                const dx = x2 - x1, dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                if (len === 0 || len > MAX_SEG) continue;
+                // normal pointing right of the segment, scaled to half thickness
+                const nx = (dy / len) * WALL_T / 2;
+                const ny = (-dx / len) * WALL_T / 2;
+                segs.push({
+                    type: 'Feature',
+                    properties: props,
+                    geometry: {
+                        type: 'Polygon',
+                        coordinates: [[
+                            [x1 + nx, y1 + ny],
+                            [x2 + nx, y2 + ny],
+                            [x2 - nx, y2 - ny],
+                            [x1 - nx, y1 - ny],
+                            [x1 + nx, y1 + ny]
+                        ]]
+                    }
+                });
+            }
+            return segs;
+        }
+
+        function buildWalls(name, floor) {
+            const rooms = roomsForFloor(name, String(floor));
+            const featsWalls = [];
+            for (const r of rooms) {
+                const g = r.geometry;
+                if (g.type !== 'Polygon') continue;
+                // outer ring defines the room walls; skip holes
+                featsWalls.push(...ringToWallSegments(g.coordinates[0], {
+                    color: '#e2e8f0',
+                    name: r.properties.title || r.properties.type,
+                    floor
+                }));
+            }
+            return { type: 'FeatureCollection', features: featsWalls };
+        }
+
+        // MazeMap-style room tint palette (used in 3D floor layout mode)
+        const CAT_COLORS = {
+            academic: '#60a5fa', library: '#f472b6', sports: '#34d399',
+            transport: '#fbbf24', residential: '#a78bfa', other: '#94a3b8'
+        };
+        map.on('load', () => {
+            map.addSource('campus', { type: 'geojson', data: buildings });
+
+            // ---- Solid 3D campus (default view) ----
+            map.addLayer({
+                id: 'buildings-3d',
+                type: 'fill-extrusion',
+                source: 'campus',
+                paint: {
+                    'fill-extrusion-color': ['match', ['get', 'cat'],
+                        'academic', '#60a5fa',
+                        'library', '#f472b6',
+                        'sports', '#34d399',
+                        'transport', '#fbbf24',
+                        'residential', '#a78bfa',
+                        '#94a3b8'],
+                    'fill-extrusion-height': ['*', ['get', 'levels'], FLOOR_HEIGHT],
+                    'fill-extrusion-base': 0,
+                    'fill-extrusion-opacity': 0.92
+                }
+            });
+
+            // building footprints (ground glow)
+            map.addLayer({
+                id: 'footprints',
+                type: 'fill',
+                source: 'campus',
+                paint: {
+                    'fill-color': '#64748b',
+                    'fill-opacity': 0.25,
+                    'fill-outline-color': '#94a3b8'
+                }
+            });
+
+            map.addLayer({
+                id: 'footprint-outline',
+                type: 'line',
+                source: 'campus',
+                paint: { 'line-color': '#cbd5e1', 'line-width': 1.5 }
+            });
+
+            // ---- Indoor room layers for the active floor ----
+            map.addSource('rooms', { type: 'geojson', data: emptyFC() });
+            map.addLayer({
+                id: 'room-fill',
+                type: 'fill',
+                source: 'rooms',
+                paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.6 }
+            });
+            map.addLayer({
+                id: 'room-outline',
+                type: 'line',
+                source: 'rooms',
+                paint: { 'line-color': '#f1f5f9', 'line-width': 1.2 }
+            });
+            map.addLayer({
+                id: 'room-labels',
+                type: 'symbol',
+                source: 'rooms',
+                layout: {
+                    'text-field': ['get', 'name'],
+                    'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+                    'text-size': 10,
+                    'text-letter-spacing': 0.03
+                },
+                paint: {
+                    'text-color': '#f8fafc',
+                    'text-halo-color': '#0f172a',
+                    'text-halo-width': 1.4
+                }
+            });
+            map.on('click', 'room-fill', e => {
+                const p = e.features[0].properties;
+                popup.setLngLat(e.lngLat)
+                    .setHTML(`<b>${p.name}</b><br>${p.bName} · Level ${p.floor} · ${p.type}`)
+                    .addTo(map);
+            });
+            map.on('mouseenter', 'room-fill', () => map.getCanvas().style.cursor = 'pointer');
+            map.on('mouseleave', 'room-fill', () => map.getCanvas().style.cursor = '');
+
+            // ---- MazeMap-style 3D layout layers ----
+            // Walls: thin extruded boxes per room edge (open-topped rooms).
+            // Floor: flat tinted polygon under each room.
+            map.addSource('walls', { type: 'geojson', data: emptyFC() });
+            map.addLayer({
+                id: 'walls-3d',
+                type: 'fill-extrusion',
+                source: 'walls',
+                layout: { visibility: 'none' },
+                // thin wall boxes triangulate badly when far away — show only zoomed in
+                minzoom: 17.2,
+                paint: {
+                    // white walls (MazeMap style), shaded for depth
+                    'fill-extrusion-color': '#f1f3f6',
+                    'fill-extrusion-base': ['get', 'base'],
+                    'fill-extrusion-height': ['+', ['get', 'base'], WALL_H],
+                    'fill-extrusion-opacity': 0.98,
+                    'fill-extrusion-vertical-gradient': true
+                }
+            });
+
+            map.addLayer({
+                id: 'walls-3d-outline',
+                type: 'line',
+                source: 'walls',
+                layout: { visibility: 'none' },
+                paint: { 'line-color': '#9aa5b1', 'line-width': 0.7, 'line-opacity': 0.45 }
+            });
+
+            // opaque tinted floor slab for each room (at its storey height).
+            // room colors are pre-blended to pastel (MazeMap style) in apply3dLayout
+            map.addSource('floors3d', { type: 'geojson', data: emptyFC() });
+            map.addLayer({
+                id: 'floors-3d',
+                type: 'fill-extrusion',
+                source: 'floors3d',
+                layout: { visibility: 'none' },
+                paint: {
+                    'fill-extrusion-color': ['get', 'pastel'],
+                    'fill-extrusion-base': ['get', 'base'],
+                    'fill-extrusion-height': ['+', ['get', 'base'], 0.6],
+                    'fill-extrusion-opacity': 1.0
+                }
+            });
+            map.addLayer({
+                id: 'floors-3d-top',
+                type: 'fill',
+                source: 'floors3d',
+                layout: { visibility: 'none' },
+                paint: {
+                    'fill-color': ['get', 'pastel'],
+                    'fill-opacity': 0.95,
+                    'fill-outline-color': '#c9d2dd'
+                }
+            });
+
+            // building outline highlight (blue) in 3D mode
+            map.addLayer({
+                id: 'footprint-blue',
+                type: 'line',
+                source: 'campus',
+                layout: { visibility: 'none' },
+                paint: { 'line-color': '#1d4ed8', 'line-width': 3, 'line-opacity': 0.9 }
+            });
+
+            map.on('click', 'walls-3d', e => {
+                const p = e.features[0].properties;
+                popup.setLngLat(e.lngLat)
+                    .setHTML(`<b>${p.name}</b><br>${selectedName} · Level ${p.floor}`)
+                    .addTo(map);
+            });
+
+            // ---- Building name labels ----
+            map.addSource('blabels', {
+                type: 'geojson',
+                data: {
+                    type: 'FeatureCollection',
+                    features: feats.map(f => ({
+                        type: 'Feature',
+                        properties: { name: f.name },
+                        geometry: { type: 'Point', coordinates: f.center }
+                    }))
+                }
+            });
+            map.addLayer({
+                id: 'building-labels',
+                type: 'symbol',
+                source: 'blabels',
+                layout: {
+                    'text-field': ['get', 'name'],
+                    'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+                    'text-size': 12
+                },
+                paint: { 'text-color': '#fff', 'text-halo-color': '#0f172a', 'text-halo-width': 1.6 }
+            });
+
+            buildSidebar();
+            setupRoomSearch();
+        });
+
+        function emptyFC() { return { type: 'FeatureCollection', features: [] }; }
+
+        // ==========================================================
+        // Sidebar
+        // ==========================================================
+        function buildSidebar() {
+            const list = document.getElementById('building-list');
+            list.innerHTML = '';
+            const order = [...feats].sort((a, b) => a.name.localeCompare(b.name));
+            for (const f of order) {
+                const card = document.createElement('div');
+                card.className = 'building-card';
+                card.dataset.name = f.name;
+                const floors = realFloorsFor(f.name);
+                const btns = floors.length
+                    ? floors.map(fl => `<button class="floor-btn" data-floor="${fl}">L${fl}</button>`).join('')
+                    : `<div class="b-meta">No indoor room data</div>`;
+                card.innerHTML = `
+                    <div class="b-name">${f.name}</div>
+                    <div class="b-meta">${floors.length ? floors.length + ' levels with room layout' : 'outdoor only'}</div>
+                    <div class="b-floor-btns">${btns}</div>`;
+                card.addEventListener('click', ev => {
+                    if (ev.target.classList.contains('floor-btn')) {
+                        showFloor(f.name, ev.target.dataset.floor);
+                    } else {
+                        selectBuilding(f.name, true);
+                    }
+                });
+                list.appendChild(card);
+            }
+        }
+
+        function selectBuilding(name, fly) {
+            selectedName = name;
+            document.querySelectorAll('.building-card').forEach(c =>
+                c.classList.toggle('active', c.dataset.name === name));
+            const f = feats.find(x => x.name === name);
+            if (f && fly) map.flyTo({ center: f.center, zoom: 18, duration: 1000 });
+        }
+
+        function showFloor(name, floor) {
+            selectedName = name;
+            selectedFloor = floor;
+            document.querySelectorAll('.building-card').forEach(c => {
+                c.classList.toggle('active', c.dataset.name === name);
+                c.querySelectorAll('.floor-btn').forEach(b =>
+                    b.classList.toggle('active', b.dataset.floor === String(floor)));
+            });
+            syncGlobalFloorBar(String(floor));
+
+            // Level mode: show this level's rooms for EVERY building in 3D
+            apply3dLayout(null, floor);
+
+            const f = feats.find(x => x.name === name);
+            map.flyTo({ center: f.center, zoom: 18.4, pitch: 52, bearing: -18, duration: 1100 });
+
+            const banner = document.getElementById('floor-banner');
+            banner.style.display = 'block';
+            banner.textContent = `Level ${floor} · all buildings`;
+        }
+
+        function syncGlobalFloorBar(floor) {
+            document.querySelectorAll('.gfl-btn').forEach(b =>
+                b.classList.toggle('active', b.dataset.floor === floor));
+        }
+
+        // Global floor toggler: picks one level for the whole campus
+        document.querySelectorAll('.gfl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const floor = btn.dataset.floor;
+                if (floor === 'all') {
+                    // back to the solid 3D campus
+                    selectedFloor = null;
+                    syncGlobalFloorBar('all');
+                    exit3dLayout();
+                    return;
+                }
+                selectedFloor = floor;
+                syncGlobalFloorBar(floor);
+                apply3dLayout(null, floor);
+                // frame the whole campus in tilted view
+                map.flyTo({
+                    center: [101.600552, 3.064293],
+                    zoom: 17.3, pitch: 52, bearing: -18, duration: 1100
+                });
+                const banner = document.getElementById('floor-banner');
+                banner.style.display = 'block';
+                banner.textContent = `Level ${floor} · all buildings`;
+            });
+        });
+
+        // 3D dollhouse layout. floor = level number or 'all' (every level
+        // stacked at its own height). Rooms are OPEN blocks: wall segments
+        // extruded in 3D, opaque tinted floor slab underneath.
+        function apply3dLayout(focusName, floor) {
+            // only draw meaningful, colour-coded rooms — skip ALL grey
+            // structures (unclassified rooms, circulation, store rooms,
+            // offices, lifts/stairs) so the map shows only labelled rooms
+            const GREY = new Set(['#cbd5e1', '#64748b', '#475569', '#334155', '#94a3b8', '#6b7280']);
+            const isRealRoom = r => r.properties.title && r.properties.title.trim()
+                && !GREY.has(r.properties.color);
+            const roomFeats = (floor === 'all'
+                ? floorLayouts.features.slice()
+                : floorLayouts.features.filter(r =>
+                    String(r.properties.floorName) === String(floor))
+                ).filter(isRealRoom);
+            const PASTEL_W = 0.42;   // blend toward warm white
+
+
+            // ---- walls: extrude every room edge as a thin box ----
+            const wallFeats = [];
+            const floorFeats = [];
+            for (const r of roomFeats) {
+                const g = r.geometry;
+                if (g.type !== 'Polygon') continue;
+                const z = r.properties.z || 0;
+                const base = Math.max(0, z - 1) * FLOOR_HEIGHT;
+                const props = {
+                    name: r.properties.title || r.properties.type,
+                    color: r.properties.color,
+                    pastel: pastelize(r.properties.color, PASTEL_W),
+                    type: r.properties.type,
+                    floor: r.properties.floorName,
+                    z,
+                    base
+                };
+                floorFeats.push({ type: 'Feature', properties: props, geometry: g });
+                wallFeats.push(...ringToWallSegments(g.coordinates[0], props));
+            }
+            map.getSource('walls').setData({ type: 'FeatureCollection', features: wallFeats });
+            map.getSource('floors3d').setData({ type: 'FeatureCollection', features: floorFeats });
+            buildLayoutLabels(roomFeats, floor);
+
+            // hide the solid campus so rooms are unobstructed
+            map.setLayoutProperty('buildings-3d', 'visibility', 'none');
+            map.setPaintProperty('footprints', 'fill-opacity', 0.12);
+            ['walls-3d', 'walls-3d-outline', 'floors-3d', 'floors-3d-top', 'footprint-blue'].forEach(l =>
+                map.setLayoutProperty(l, 'visibility', 'visible'));
+            // blue outlines around every building showing this level
+            map.setFilter('footprint-blue', ['in', ['get', 'name'],
+                ['literal', [...new Set(roomFeats.map(r => BID_TO_NAME[r.properties.bId]).filter(Boolean))]]]);
+            // hide flat mode layers
+            ['room-fill', 'room-outline', 'room-labels'].forEach(l =>
+                map.setLayoutProperty(l, 'visibility', 'none'));
+        }
+
+        function exit3dLayout() {
+            ['walls-3d', 'walls-3d-outline', 'floors-3d', 'floors-3d-top', 'footprint-blue'].forEach(l =>
+                map.setLayoutProperty(l, 'visibility', 'none'));
+            map.setLayoutProperty('buildings-3d', 'visibility', 'visible');
+            map.setPaintProperty('footprints', 'fill-opacity', 0.25);
+            ['room-fill', 'room-outline', 'room-labels'].forEach(l =>
+                map.setLayoutProperty(l, 'visibility', 'none'));
+            clearLayoutLabels();
+            map.flyTo({
+                center: [101.600552, 3.064293],
+                zoom: 16.5, pitch: 0, bearing: 0, duration: 1100
+            });
+            document.getElementById('floor-banner').style.display = 'none';
+        }
+
+        // ---- Room labels: HTML chips pinned at wall-top height, one per room ----
+        const layoutLabelBox = document.getElementById('dollhouse-labels');
+        let layoutLabels = [];  // {el, lngLat, altitude}
+
+        function clearLayoutLabels() {
+            for (const m of layoutLabels) m.el.remove();
+            layoutLabels = [];
+            layoutLabelBox.innerHTML = '';
+        }
+
+        function buildLayoutLabels(roomFeats, floor) {
+            clearLayoutLabels();
+            // during navigation, only label the rooms on the route
+            const routeFilter = navState.from && navState.to
+                ? new Set([navState.from.name, navState.to.name]) : null;
+            for (const r of roomFeats) {
+                if (!r.properties.title) continue;
+                if (routeFilter && !routeFilter.has(r.properties.title)) continue;
+                const g = r.geometry;
+                if (g.type !== 'Polygon') continue;
+                const pts = g.coordinates[0];
+                let x = 0, y = 0;
+                for (const p of pts) { x += p[0]; y += p[1]; }
+                const c = [x / pts.length, y / pts.length];
+                const z = r.properties.z || 0;
+                const altitude = Math.max(0, z - 1) * FLOOR_HEIGHT + WALL_H;
+                const el = document.createElement('div');
+                el.className = 'room-label3d' + (routeFilter ? ' route-label' : '');
+                el.textContent = r.properties.title;
+                el.style.pointerEvents = 'auto';
+                el.addEventListener('click', () => {
+                    popup.setLngLat(c)
+                        .setHTML(`<b>${r.properties.title}</b><br>${BID_TO_NAME[r.properties.bId] || ''} · Level ${r.properties.floorName} · ${r.properties.type}`)
+                        .addTo(map);
+                });
+                layoutLabelBox.appendChild(el);
+                layoutLabels.push({ el, lngLat: c, altitude });
+            }
+        }
+
+        function groundPxPerMeterCampus() {
+            const c = map.getCenter();
+            const dLat = 2 / 111320;
+            const a = map.project(c);
+            const b = map.project([c.lng, c.lat + dLat]);
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            return len > 0 ? len / 2 : 0;
+        }
+
+        function updateLayoutLabels() {
+            if (!layoutLabels.length) return;
+            const pxPerMeter = groundPxPerMeterCampus();
+            const vertFactor = Math.sin(map.getPitch() * Math.PI / 180);
+            const gate = map.getZoom() < 17.6;
+            for (const m of layoutLabels) {
+                if (gate) { m.el.style.display = 'none'; continue; }
+                const pt = map.project(m.lngLat);
+                if (!pt || !isFinite(pt.x)) { m.el.style.display = 'none'; continue; }
+                m.el.style.display = 'block';
+                m.el.style.left = pt.x + 'px';
+                m.el.style.top = (pt.y - m.altitude * pxPerMeter * vertFactor) + 'px';
+            }
+        }
+        map.on('render', updateLayoutLabels);
+        map.on('move', updateLayoutLabels);
+
+        // ==========================================================
+        // Room search (searches all room numbers/names campus-wide)
+        // ==========================================================
+        function setupRoomSearch() {
+            const input = document.getElementById('building-search');
+            const results = document.getElementById('room-search-results');
+
+            input.addEventListener('input', () => {
+                const q = input.value.trim().toLowerCase();
+                if (q.length < 2) { results.style.display = 'none'; return; }
+
+                const matches = [];
+                // buildings
+                for (const f of feats) {
+                    if (f.name.toLowerCase().includes(q)) {
+                        matches.push({ kind: 'Building', name: f.name, loc: 'Click to zoom', center: f.center });
+                    }
+                }
+                // rooms (cap at 20)
+                let n = 0;
+                for (const r of allRooms) {
+                    if (n >= 20) break;
+                    const t = (r.properties.title || '').toLowerCase();
+                    if (t.includes(q)) {
+                        const c = centroid(r.geometry);
+                        matches.push({
+                            kind: r.properties.type || 'Room',
+                            name: r.properties.title,
+                            loc: `${BID_TO_NAME[r.properties.bId] || ''} · Level ${r.properties.floorName}`,
+                            center: c,
+                            building: BID_TO_NAME[r.properties.bId],
+                            floor: r.properties.floorName
+                        });
+                        n++;
+                    }
+                }
+
+                if (!matches.length) { results.style.display = 'none'; return; }
+                results.innerHTML = '';
+                for (const m of matches) {
+                    const div = document.createElement('div');
+                    div.className = 'room-result';
+                    div.innerHTML = `<div class="rr-name">${m.name}</div><div class="rr-loc">${m.kind} · ${m.loc}</div>`;
+                    div.addEventListener('click', () => {
+                        results.style.display = 'none';
+                        input.value = m.name;
+                        // if it's an indoor room, jump into level mode on its floor
+                        if (m.building && m.floor && NAME_TO_BID[m.building]) {
+                            showFloor(m.building, String(m.floor));
+                        }
+                        map.flyTo({ center: m.center, zoom: 19.5, duration: 1000 });
+                        popup.setLngLat(m.center)
+                            .setHTML(`<b>${m.name}</b><br>${m.kind} · ${m.loc}`)
+                            .addTo(map);
+                    });
+                    results.appendChild(div);
+                }
+                results.style.display = 'block';
+            });
+
+            document.addEventListener('click', ev => {
+                if (!results.contains(ev.target) && ev.target !== input) results.style.display = 'none';
+            });
+        }
+
+        document.getElementById('back-btn').addEventListener('click', () => {
+            selectedName = null;
+            selectedFloor = null;
+            document.querySelectorAll('.building-card').forEach(c => {
+                c.classList.remove('active');
+                c.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('active'));
+            });
+            syncGlobalFloorBar('all');
+            exit3dLayout();
+        });
+        // show the back button once a floor is picked
+        const observer = new MutationObserver(() => {
+            const banner = document.getElementById('floor-banner');
+            document.getElementById('back-btn').style.display =
+                banner.style.display === 'block' ? 'block' : 'none';
+        });
+        observer.observe(document.getElementById('floor-banner'), { attributes: true, childList: true, characterData: true });
+
+        function centroid(geom) {
+            const pts = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0][0];
+            let x = 0, y = 0;
+            for (const p of pts) { x += p[0]; y += p[1]; }
+            return [x / pts.length, y / pts.length];
+        }
+
+        // ==========================================================
+        // NAVIGATION
+        // - start/destination pickers with autocomplete over all
+        //   named rooms + buildings
+        // - route: straight-line path via circulation nodes, walking
+        //   speed 1.4 m/s, +30 s per floor change (stairs/lift)
+        // ==========================================================
+        const WALK_SPEED = 1.4;          // m/s
+        const FLOOR_CHANGE_S = 30;       // per level via stairs/lift
+
+        // blend a hex colour toward warm white (0..1) for the pastel look
+        function pastelize(hex, w) {
+            const n = parseInt(hex.slice(1), 16);
+            const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+            const mix = c => Math.round(c + (253 - c) * w);
+            return '#' + [mix(r), mix(g), mix(b)]
+                .map(v => v.toString(16).padStart(2, '0')).join('');
+        }
+
+        const navState = { from: null, to: null };
+        let routeLineId = null;
+
+        function openNavPanel() {
+            document.getElementById('nav-panel').style.display = 'block';
+            document.getElementById('nav-btn').style.display = 'none';
+        }
+        document.getElementById('nav-btn').addEventListener('click', openNavPanel);
+        document.getElementById('nav-close').addEventListener('click', () => {
+            document.getElementById('nav-panel').style.display = 'none';
+            document.getElementById('nav-btn').style.display = 'block';
+            // restore normal labels on the next layout render
+            navState.from = null;
+            navState.to = null;
+            updateGoBtn();
+            if (selectedName && selectedFloor) {
+                apply3dLayout(null, selectedFloor);
+            }
+            // remove route line
+            if (map.getSource('route')) {
+                map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
+            }
+        });
+
+        // searchable points: named rooms + building entrances
+        const NAV_POINTS = (() => {
+            const pts = [];
+            for (const r of allRooms) {
+                pts.push({
+                    name: r.properties.title,
+                    loc: `${BID_TO_NAME[r.properties.bId] || ''} · L${r.properties.floorName}`,
+                    lngLat: centroid(r.geometry),
+                    building: BID_TO_NAME[r.properties.bId] || '',
+                    floor: r.properties.floorName,
+                    room: r
+                });
+            }
+            for (const f of feats) {
+                pts.push({
+                    name: f.name + ' (entrance)',
+                    loc: 'building entrance · ground level',
+                    lngLat: f.center,
+                    building: f.name,
+                    floor: '1',
+                    room: null
+                });
+            }
+            return pts;
+        })();
+
+        function attachAutocomplete(inputId, acId, key) {
+            const input = document.getElementById(inputId);
+            const ac = document.getElementById(acId);
+            input.addEventListener('input', () => {
+                const q = input.value.trim().toLowerCase();
+                input.classList.remove('hasval');
+                navState[key] = null;
+                updateGoBtn();
+                if (q.length < 1) { ac.style.display = 'none'; return; }
+                const matches = NAV_POINTS.filter(p =>
+                    p.name.toLowerCase().includes(q) || p.loc.toLowerCase().includes(q)
+                ).slice(0, 8);
+                if (!matches.length) { ac.style.display = 'none'; return; }
+                ac.innerHTML = '';
+                for (const m of matches) {
+                    const div = document.createElement('div');
+                    div.className = 'nav-ac-item';
+                    div.innerHTML = `<div class="na-name">${m.name}</div><div class="na-loc">${m.loc}</div>`;
+                    div.addEventListener('click', () => {
+                        navState[key] = m;
+                        input.value = m.name;
+                        input.classList.add('hasval');
+                        ac.style.display = 'none';
+                        updateGoBtn();
+                    });
+                    ac.appendChild(div);
+                }
+                ac.style.display = 'block';
+            });
+            document.addEventListener('click', ev => {
+                if (!ac.contains(ev.target) && ev.target !== input) ac.style.display = 'none';
+            });
+        }
+        attachAutocomplete('nav-from', 'nav-from-ac', 'from');
+        attachAutocomplete('nav-to', 'nav-to-ac', 'to');
+
+        function updateGoBtn() {
+            document.getElementById('nav-go').disabled = !(navState.from && navState.to);
+        }
+
+        document.getElementById('nav-go').addEventListener('click', () => {
+            if (!navState.from || !navState.to) return;
+            computeRoute(navState.from, navState.to);
+        });
+
+        // ---- routing ----
+        function metersBetween(a, b) {
+            const R = 6371000;
+            const dLat = (b[1] - a[1]) * Math.PI / 180;
+            const dLng = (b[0] - a[0]) * Math.PI / 180;
+            const la = a[1] * Math.PI / 180, lb = b[1] * Math.PI / 180;
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(la) * Math.cos(lb) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+
+        function floorNum(f) { return Number(f) || 0; }
+
+        function computeRoute(from, to) {
+            const steps = [];
+            const pathPts = [];
+
+            const start = from.lngLat, end = to.lngLat;
+            pathPts.push(start, end);
+
+            // walking distance: straight-line campus path approximation +
+            // indoor detour factor inside buildings
+            const outdoor = metersBetween(start, end);
+            const indoorDetour = 1.45; // corridors are not straight lines
+            const walkDist = outdoor * (from.room && to.room ? indoorDetour : 1.15);
+
+            let t = walkDist / WALK_SPEED;
+            const floorChanges = Math.abs(floorNum(to.floor) - floorNum(from.floor));
+            t += floorChanges * FLOOR_CHANGE_S;
+
+            const mins = Math.max(1, Math.round(t / 60));
+            document.getElementById('nav-eta').textContent =
+                `≈ ${mins} min walk`;
+            document.getElementById('nav-dist').textContent =
+                `${Math.round(walkDist)} m · ${floorChanges} floor change${floorChanges === 1 ? '' : 's'}` +
+                (from.building !== to.building ? ' · cross-building route' : '');
+
+            steps.push(`Start at ${from.name} (${from.loc})`);
+            if (from.building !== to.building) {
+                steps.push(`Exit ${from.building || 'the building'} and walk to ${to.building || 'the destination building'}`);
+            }
+            if (floorChanges > 0) {
+                const dir = floorNum(to.floor) > floorNum(from.floor) ? 'Go up' : 'Go down';
+                steps.push(`${dir} ${floorChanges} level${floorChanges === 1 ? '' : 's'} (stairs or lift)`);
+            }
+            steps.push(`Arrive at ${to.name} (${to.loc})`);
+            document.getElementById('nav-steps').innerHTML =
+                steps.map(s => '• ' + s).join('<br>');
+
+            document.getElementById('nav-results').style.display = 'block';
+
+            // show route line on map (dashed, both floor mode and campus mode)
+            drawRouteLine(start, end);
+            // open level mode for destination floor so user sees target room,
+            // then relabel so only the route's rooms are labelled
+            if (to.room) showFloor(to.building, String(to.floor));
+            if (from.room && from.building !== to.building) {
+                showFloor(from.building, String(from.floor));
+                showFloor(to.building, String(to.floor));
+            }
+            buildLayoutLabels(
+                floorLayouts.features.filter(r =>
+                    r.properties.title &&
+                    (r.properties.title === from.name || r.properties.title === to.name ||
+                     (from.room && r === from.room) || (to.room && r === to.room))),
+                to.floor
+            );
+            map.flyTo({
+                center: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2],
+                zoom: 18, pitch: 0, bearing: 0, duration: 1200
+            });
+            popup.setLngLat(end)
+                .setHTML(`<b>${to.name}</b><br>${to.loc}<br><b style="color:#4ade80">≈ ${mins} min walk</b>`)
+                .addTo(map);
+        }
+
+        function drawRouteLine(a, b) {
+            if (map.getSource('route')) {
+                map.getSource('route').setData({
+                    type: 'Feature',
+                    geometry: { type: 'LineString', coordinates: [a, b] },
+                    properties: {}
+                });
+            } else {
+                map.addSource('route', {
+                    type: 'geojson',
+                    data: {
+                        type: 'Feature',
+                        geometry: { type: 'LineString', coordinates: [a, b] },
+                        properties: {}
+                    }
+                });
+                map.addLayer({
+                    id: 'route-line',
+                    type: 'line',
+                    source: 'route',
+                    layout: { 'line-cap': 'round', 'line-join': 'round' },
+                    paint: {
+                        // strong blue route that stands out on pale floors
+                        'line-color': '#1d4ed8',
+                        'line-width': 5,
+                        'line-dasharray': [2, 1.5]
+                    }
+                });
+                // start & end markers
+                map.addLayer({
+                    id: 'route-pts',
+                    type: 'circle',
+                    source: 'route',
+                    paint: {
+                        'circle-radius': 8,
+                        'circle-color': '#1d4ed8',
+                        'circle-stroke-color': '#fff',
+                        'circle-stroke-width': 3
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
