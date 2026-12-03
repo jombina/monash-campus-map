@@ -18,7 +18,7 @@ MODEL = "ilmu-tts-v2.1"
 def synthesize(
     text,
     voice="voice_1",
-    language="auto",
+    language="en",
     speed=1.0,
     response_format="mp3",
     sample_rate=None,
