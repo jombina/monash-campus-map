@@ -1274,7 +1274,7 @@
                     from: from.building || from.name,
                     to: to.building || to.name
                 });
-                const res = await fetch(`/api/route?${q}`);
+                const res = await fetch(`${API_BASE}/api/route?${q}`);
                 if (!res.ok) return null;
                 const data = await res.json();
                 if (!data.steps || !data.steps.length) return null;
