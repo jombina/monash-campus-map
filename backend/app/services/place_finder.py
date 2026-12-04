@@ -51,12 +51,18 @@ def find_place(text: str) -> dict | None:
 
 
 def plan_route(from_ref, to_ref) -> dict | None:
-    """Route plan between two places; None when an endpoint is unresolved."""
+    """Route plan between two places; None when an endpoint is unresolved.
+
+    The result carries the resolved endpoints (from/to place dicts) alongside
+    the route options so /ask can report them like GET /route does.
+    """
     from_place = _resolve_ref(from_ref)
     to_place = _resolve_ref(to_ref)
     if from_place is None or to_place is None:
         return None
-    return route_planner.plan(from_place, to_place)
+    return {"source": route_planner.SOURCE,
+            "from": from_place, "to": to_place,
+            **route_planner.plan(from_place, to_place)}
 
 
 def _resolve_ref(ref) -> dict | None:

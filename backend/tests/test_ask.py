@@ -234,9 +234,14 @@ def test_ask_rain_chooses_covered(client, weather, mazemap_paths, model,
     assert "fallback" not in body          # fully live pipeline, no fallback
     assert body["reply"] == REPLY_COVERED
     assert body["chosen"] == "covered"
-    assert body["options"]["covered"]["via"] == "B6A-B7 bridge" or \
-        "bridge" in (body["options"]["covered"]["via"] or "").lower()
+    covered_via = (body["options"]["covered"]["via"] or {})
+    assert "bridge" in covered_via["name"].lower()
+    # full options (same shape as GET /route): segments + endpoints
+    assert body["options"]["fastest"]["segments"]
+    assert body["options"]["covered"]["segments"]
     assert body["options"]["fastest"]["minutes"] >= 1
+    assert body["from"]["placeId"] == "1000776049"
+    assert body["to"]["placeId"] == "1000774330"
     assert body["weather"]["forecast"]["condition"] == "rain"
     assert body["audioUrl"] is None        # speak not requested
     assert tts["calls"] == []              # no synthesis without speak=true
@@ -423,8 +428,16 @@ def test_ask_ilmu_failure_returns_prepared_answer(client, weather,
     body = r.json()
     assert body["fallback"] is True
     assert body["chosen"] == "covered"
-    assert body["options"]["covered"]["via"] == "B6A-B7 Level 3 bridge" or \
-        "bridge" in body["options"]["covered"]["via"]
+    covered_via = (body["options"]["covered"]["via"] or {})
+    assert "bridge" in covered_via["name"].lower()
+    # full prepared route: fastest + covered options with segments, plus the
+    # endpoints, same shape as GET /route
+    assert body["options"]["fastest"]["segments"]
+    assert body["options"]["covered"]["segments"]
+    assert body["options"]["fastest"]["minutes"] == 3
+    assert body["options"]["covered"]["minutes"] == 5
+    assert body["from"]["placeId"] == "1000776049"
+    assert body["to"]["placeId"] == "1000774330"
     assert "stay dry" in body["reply"]
     assert _get_trace(body, "fallback")["reason"] == "ilmu-or-weather-unavailable"
 

@@ -3,9 +3,15 @@
 Returns a prepared SUCCESS answer for the standard scenario (rainy day,
 Auditorium 2 -> Library) so the app stays usable. "fallback": true is for
 logs/observability only; the client treats it as a normal answer.
+
+The route options come from the full prepared route JSON (same shape as
+GET /route, segments included), so the client can draw the route.
 """
 
-from app.data.loaders import COVERED
+import json
+from pathlib import Path
+
+_ROUTE_FILE = Path(__file__).resolve().parent / "route_aud2_to_library.json"
 
 # The scenario the frontend shows under the Ask box: rojak question about
 # getting to the Library without getting wet.
@@ -26,18 +32,24 @@ _REPLY = ("Take the covered bridge on Level 3 to the Library, "
           "2 min longer, you'll stay dry. Jom!")
 
 
+def _prepared_route() -> dict:
+    """Full fastest + covered options for the standard scenario."""
+    with open(_ROUTE_FILE, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def ask_failure(trace: list, detail: str = "") -> dict:
     """Prepared weather-aware answer: covered route via the B6A-B7 L3 bridge."""
     trace.append({"step": "fallback", "reason": "ilmu-or-weather-unavailable",
                   "detail": detail[:200]})
-    bridge = next(b for b in COVERED if b["id"] == "bridge-b6a-b7-l3")
+    route = _prepared_route()
     return {
         "reply": _REPLY,
         "chosen": "covered",
-        "options": {
-            "fastest": None,
-            "covered": {"minutes": 2, "via": bridge["name"]},
-        },
+        "options": {"fastest": route["fastest"],
+                    "covered": route["covered"]},
+        "from": route["from"],
+        "to": route["to"],
         "weather": _PREPARED_WEATHER,
         "audioUrl": None,
         "trace": trace,

@@ -52,6 +52,8 @@ def put(question: str, payload: dict) -> None:
         "fastest": options.get("fastest"),
         "covered": options.get("covered"),
         "weather": payload.get("weather"),
+        "from": payload.get("from"),
+        "to": payload.get("to"),
     }
     try:
         CACHE_FILE.write_text(json.dumps(data, indent=1), encoding="utf-8")

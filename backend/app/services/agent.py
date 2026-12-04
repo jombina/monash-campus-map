@@ -136,7 +136,9 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
                         chosen=cached.get("chosen"),
                         fastest=cached.get("fastest"),
                         covered=cached.get("covered"),
-                        weather=cached.get("weather"))
+                        weather=cached.get("weather"),
+                        from_place=cached.get("from"),
+                        to_place=cached.get("to"))
 
     messages = [
         {"role": "system", "content": _SYSTEM_PROMPT},
@@ -182,7 +184,9 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
     out = _payload(reply=reply, speak=speak, trace=trace, chosen=chosen,
                    fastest=_state.get("fastest"),
                    covered=_state.get("covered"),
-                   weather=_state.get("weather"))
+                   weather=_state.get("weather"),
+                   from_place=_state.get("from"),
+                   to_place=_state.get("to"))
     answer_cache.put(question, out)
     return out
 
@@ -236,6 +240,8 @@ def _run_tool(tool_call: dict, trace: list):
     if name == "planRoute" and result:
         _state["fastest"] = result.get("fastest")
         _state["covered"] = result.get("covered")
+        _state["from"] = result.get("from")
+        _state["to"] = result.get("to")
     if name == "getWeather" and result:
         _state["weather"] = result
     return _compact(name, result)
@@ -270,19 +276,21 @@ def _option(option: dict | None) -> dict | None:
 # --- payload assembly ---
 
 def _payload(reply: str, speak: bool, trace: list, chosen, fastest, covered,
-             weather) -> dict:
+             weather, from_place=None, to_place=None) -> dict:
     """Assemble the response payload; speech only when speak=true."""
     options = None
     if chosen == "covered" and covered is None:
         chosen = "fastest"        # covered: null -> fastest is sheltered
     if fastest is not None or covered is not None:
-        options = {"fastest": _option(fastest), "covered": _option(covered)}
+        options = {"fastest": fastest, "covered": covered}
     else:
         chosen = None             # no route plan -> no choice to report
     return {
         "reply": reply,
         "chosen": chosen,
         "options": options,
+        "from": from_place,
+        "to": to_place,
         "weather": weather,
         "audioUrl": answer_cache.audio_url(reply) if (speak and reply) else None,
         "trace": trace,
