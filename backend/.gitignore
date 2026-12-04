@@ -1,0 +1,6 @@
+.env
+events.json
+audio_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
