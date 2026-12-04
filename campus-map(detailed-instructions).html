@@ -88,13 +88,6 @@
         }
         .gfl-btn:hover { background: #475569; }
         .gfl-btn.active { background: #0ea5e9; color: #fff; }
-        #back-btn {
-            position: absolute; top: 10px; left: 10px; z-index: 6;
-            background: #ef4444; color: #fff; border: none; border-radius: 20px;
-            padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
-            box-shadow: 0 2px 10px rgba(0,0,0,.4);
-        }
-        #back-btn:hover { background: #dc2626; }
         #layout3d-btn {
             position: absolute; top: 10px; left: 10px; z-index: 6;
             background: #22c55e; color: #fff; border: none; border-radius: 20px;
@@ -240,12 +233,11 @@
         .gfl-btn { padding: 4px 8px; font-size: 11px; }
         .gfl-title { font-size: 11px; }
 
-        /* buttons stack — keep above the sidebar sheet (z-9) so they stay
+        /* keep the Navigate button above the sidebar sheet (z-9) so it stays
            tappable when the building list is open on a phone */
-        #back-btn, #nav-btn {
+        #nav-btn {
             top: auto; bottom: 64px; right: 10px; z-index: 11;
         }
-        #back-btn { left: 10px; }
 
         /* nav panel fills width as a bottom sheet */
         #nav-panel {
@@ -325,7 +317,6 @@
                 <button class="gfl-btn" data-floor="8">L8</button>
                 <button class="gfl-btn" data-floor="9">L9</button>
             </div>
-            <button id="back-btn" style="display:none">🏢 3D Campus</button>
             <div id="floor-banner"></div>
             <button id="nav-btn">🧭 Navigate</button>
             <div id="nav-panel" style="display:none">
@@ -992,23 +983,6 @@
             document.getElementById('sidebar').classList.toggle('open');
         });
 
-        document.getElementById('back-btn').addEventListener('click', () => {
-            selectedName = null;
-            selectedFloor = null;
-            document.querySelectorAll('.building-card').forEach(c => {
-                c.classList.remove('active');
-                c.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('active'));
-            });
-            syncGlobalFloorBar('all');
-            exit3dLayout();
-        });
-        // show the back button once a floor is picked
-        const observer = new MutationObserver(() => {
-            const banner = document.getElementById('floor-banner');
-            document.getElementById('back-btn').style.display =
-                banner.style.display === 'block' ? 'block' : 'none';
-        });
-        observer.observe(document.getElementById('floor-banner'), { attributes: true, childList: true, characterData: true });
 
         function centroid(geom) {
             const pts = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0][0];
@@ -1114,7 +1088,6 @@
             // hide route preview so the navigation view is clear
             document.getElementById('nav-results').style.display = 'none';
             document.getElementById('nav-start').style.display = 'none';
-            document.getElementById('back-btn').style.display = 'none';
             if (map.getLayer('route-line')) map.setLayoutProperty('route-line', 'visibility', 'none');
             if (map.getLayer('route-pts')) map.setLayoutProperty('route-pts', 'visibility', 'none');
             popup.remove();
@@ -1127,8 +1100,6 @@
             stopAudio();
             document.getElementById('nav-instruction').style.display = 'none';
             document.getElementById('nav-start').style.display = 'none';
-            // restore the 3D Campus button if a floor view is active
-            if (selectedName) document.getElementById('back-btn').style.display = '';
             // restore route line layers
             if (map.getLayer('route-line')) map.setLayoutProperty('route-line', 'visibility', 'visible');
             if (map.getLayer('route-pts')) map.setLayoutProperty('route-pts', 'visibility', 'visible');
