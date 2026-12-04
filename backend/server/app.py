@@ -146,11 +146,14 @@ def audio():
     if not text:
         return jsonify({"error": "Missing 'text' query parameter."}), 400
 
-    key = hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
+    # English is forced for all navigation audio; include the language in the
+    # cache key so audio synthesized under a previous language is never reused.
+    lang = "en"
+    key = hashlib.sha256(f"{lang}|{text}".encode("utf-8")).hexdigest()[:24]
     path = os.path.join(AUDIO_DIR, key)
     if not os.path.exists(f"{path}.mp3"):
         try:
-            tts.synthesize(text, out_path=path)
+            tts.synthesize(text, language=lang, out_path=path)
         except Exception as exc:  # surface TTS failure to the client
             return jsonify({"error": f"TTS synthesis failed: {exc}"}), 502
     return send_from_directory(AUDIO_DIR, f"{path.split(os.sep)[-1]}.mp3", mimetype="audio/mpeg")

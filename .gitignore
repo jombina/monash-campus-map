@@ -1,0 +1,4 @@
+
+# TTS audio cache (generated at runtime)
+backend/server/audio_cache/
+backend/server/__pycache__/
