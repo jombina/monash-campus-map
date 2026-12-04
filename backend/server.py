@@ -63,9 +63,19 @@ def find_room(code: str):
     q = code.strip()
     if not q:
         return None, 0.0
+    # Verbose Allocate+ names like 'MA_Active Learning Classroom_9501':
+    # the trailing 4-digit code is the real room identifier — try it first.
+    m = re.search(r"(\d{4})(?!.*\d)", q)
+    if m and len(q) > 6:
+        room, score = find_room(m.group(1))
+        if room and score >= 0.9:
+            return room, score
     variants = _search_variants(q)
+    vup = {v.upper() for v in variants}
     for r in ROOMS:
-        if r["title"].upper() in variants or r["roomId"].upper() in variants:
+        # exact match on roomId, full title, or the base code before ' | '
+        base = r["title"].split(" | ")[0].strip().upper()
+        if r["title"].upper() in vup or r["roomId"].upper() in vup or base in vup:
             return r, 1.0
     ql = q.lower()
     for r in ROOMS:                          # alias / exact-title containment
