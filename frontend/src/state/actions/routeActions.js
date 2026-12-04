@@ -1,9 +1,8 @@
-import { route, routeFallback } from '../../api/routeClient.js'
+import { route } from '../../api/routeClient.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption, recommended } from '../routeSteps.js'
 
-// Routing orchestration: GET /route between two place ids, with the sample
-// route fallback, plus the planFromTo / planToClass /
+// Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass /
 // planToEvent entry points used by the UI.
 
 export function makeRouteActions(dispatch, weather, snapPosition) {
@@ -21,12 +20,8 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       res = { fastest: graphOption(res, fromPlace, toPlace), covered: null }
       source = 'waypoint-graph'
     }
-    if (!res?.fastest?.segments?.length) {
-      res = routeFallback(fromPlace.id, toPlace.id)
-      source = 'sample'
-    }
     // No real geometry for this pair: keep the current map rather than draw a fake line.
-    if (!res) {
+    if (!res?.fastest?.segments?.length) {
       dispatch({ type: 'busy', busy: null })
       return null
     }
@@ -40,7 +35,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       source,
       trace: [],
     })
-    return res
+    return options
   }
 
   const chooseRoute = (chosen) => dispatch({ type: 'choose', chosen })

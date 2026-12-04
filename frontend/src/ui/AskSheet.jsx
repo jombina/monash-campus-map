@@ -62,6 +62,13 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
           <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
             <p className="text-title-md font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
           </div>
+          <div className="flex flex-wrap gap-gutter-xs">
+            {SUGGESTIONS.map((q) => (
+              <button key={q} type="button" onClick={() => onAskText(q)} className="btn-spring min-h-[44px] px-gutter-md rounded-full bg-lavender/80 text-label-md font-semibold text-ink">
+                {q}
+              </button>
+            ))}
+          </div>
         </>
       )}
 

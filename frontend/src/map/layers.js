@@ -93,6 +93,15 @@ export const roomLayers = [
 
 const lineLayout = { 'line-cap': 'round', 'line-join': 'round' }
 
+// The option not picked, drawn faintly under the chosen route.
+export const altRouteLayer = {
+  id: 'route-alt',
+  type: 'line',
+  source: 'route-alt',
+  layout: { 'line-cap': 'round', 'line-join': 'round' },
+  paint: { 'line-color': '#8DA2F5', 'line-width': 4, 'line-opacity': 0.4 },
+}
+
 // Route: covered (periwinkle, glowing) vs open (dashed coral). The whole
 // route is always drawn.
 export const routeLayers = [

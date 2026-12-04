@@ -23,10 +23,13 @@ export function useTrip() {
   // Actions are rebuilt when weather or the snapped position changes, so
   // each call resolves with the values from the latest render (no stale
   // closures, no refs handed to the action factories).
-  const { runAsk } = useMemo(() => makeAskActions(dispatch, weather), [weather])
-  const { chooseRoute, planFromTo, planToClass, planToEvent } = useMemo(
+  const { planRoute, chooseRoute, originFromSnap, planFromTo, planToClass, planToEvent } = useMemo(
     () => makeRouteActions(dispatch, weather, state.snapPosition),
     [weather, state.snapPosition],
+  )
+  const { runAsk, routeAsk } = useMemo(
+    () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null }),
+    [planRoute, originFromSnap, state.snapPosition],
   )
   const { runSnap, pickAlternative } = makeSnapActions(dispatch)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch)
@@ -68,6 +71,11 @@ export function useTrip() {
 
   const { steps, path } = stepData ?? {}
 
+  const altPath = useMemo(() => {
+    const other = state.chosen === 'covered' ? state.options?.fastest : state.options?.covered
+    return other ? buildSteps(other, state.from, state.to).path : null
+  }, [state.options, state.chosen, state.from, state.to])
+
   return {
     ...state,
     weather,
@@ -75,6 +83,7 @@ export function useTrip() {
     cycleWeather,
     steps,
     path,
+    altPath,
     stepData,
     tickStep,
     rewindStep,
@@ -88,6 +97,7 @@ export function useTrip() {
     applyTimetable,
     sendEvent,
     runAsk,
+    routeAsk,
     planFromTo,
     planToClass,
     planToEvent,

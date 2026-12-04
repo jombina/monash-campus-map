@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import campusBuildings from '../data/campusBuildings.json'
 import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
+import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
 import { buildingLabels, routeLines } from './toGeoJson.js'
 import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
+import { useRadarOverlay } from './useRadarOverlay.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
 const EMPTY = { type: 'FeatureCollection', features: [] }
@@ -17,33 +18,37 @@ function hideBasemapBuildings(map) {
   }
 }
 
-export default function CampusMap({ path, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition }) {
+export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const deckRef = useRef(null)
+  const [map, setMap] = useState(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const map = new maplibregl.Map({ container: containerRef.current, style: BASEMAP_STYLE, ...HOME, attributionControl: { compact: true } })
-    mapRef.current = map
-    map.on('load', () => {
-      hideBasemapBuildings(map)
-      map.addSource('campus', { type: 'geojson', data: campusBuildings })
-      map.addSource('rooms', { type: 'geojson', data: EMPTY })
-      map.addSource('route', { type: 'geojson', data: routeLines([]) })
-      roomLayers.forEach((l) => map.addLayer(l))
-      buildingLayers.forEach((l) => map.addLayer(l))
-      map.addLayer(ghostLayer)
-      routeLayers.forEach((l) => map.addLayer(l))
-      map.addSource('campus-labels', { type: 'geojson', data: buildingLabels(campusBuildings) })
-      map.addLayer(buildingLabelLayer)
-      deckRef.current = createRouteDeck(map)
+    const instance = new maplibregl.Map({ container: containerRef.current, style: BASEMAP_STYLE, ...HOME, attributionControl: { compact: true } })
+    mapRef.current = instance
+    setMap(instance)
+    instance.on('load', () => {
+      hideBasemapBuildings(instance)
+      instance.addSource('campus', { type: 'geojson', data: campusBuildings })
+      instance.addSource('rooms', { type: 'geojson', data: EMPTY })
+      instance.addSource('route', { type: 'geojson', data: routeLines([]) })
+      instance.addSource('route-alt', { type: 'geojson', data: routeLines([]) })
+      roomLayers.forEach((l) => instance.addLayer(l))
+      buildingLayers.forEach((l) => instance.addLayer(l))
+      instance.addLayer(ghostLayer)
+      instance.addLayer(altRouteLayer)
+      routeLayers.forEach((l) => instance.addLayer(l))
+      instance.addSource('campus-labels', { type: 'geojson', data: buildingLabels(campusBuildings) })
+      instance.addLayer(buildingLabelLayer)
+      deckRef.current = createRouteDeck(instance)
       setReady(true)
-      import('../data/campusRooms.json').then((m) => map.getSource('rooms')?.setData(m.default))
+      import('../data/campusRooms.json').then((m) => instance.getSource('rooms')?.setData(m.default))
     })
     return () => {
       deckRef.current?.destroy()
-      map.remove()
+      instance.remove()
     }
   }, [])
 
@@ -86,9 +91,13 @@ export default function CampusMap({ path, steps, stepIndex, arrived, from, to, r
   useEffect(() => {
     if (!ready) return
     mapRef.current.getSource('route').setData(routeLines(path ?? []))
+    mapRef.current.getSource('route-alt').setData(routeLines(altPath ?? []))
     if (path?.length > 1) deckRef.current?.show(path)
     else deckRef.current?.clear()
-  }, [ready, path])
+  }, [ready, path, altPath])
+
+  // Live rain radar (RainViewer): fades in under the buildings while on.
+  useRadarOverlay(map, ready, radarOn)
 
   return <div ref={containerRef} className="map-tilt-in h-full w-full" />
 }
@@ -98,4 +107,3 @@ function pinLabel(target) {
   if (target.sub) return `${target.name} · ${target.sub}`
   return target.name
 }
-

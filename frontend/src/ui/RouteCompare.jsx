@@ -2,11 +2,11 @@ import { motion } from 'motion/react'
 import Sheet, { Pill } from './Sheet.jsx'
 import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
-import { roundTo5, wholeMinutes } from './format/routeLabel.js'
+import { roundTo5, routeSummary, wholeMinutes } from './format/routeLabel.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
-export default function RouteCompare({ options, chosen, weather, onChoose, destination, onClose }) {
+export default function RouteCompare({ options, chosen, weather, onChoose, destination, onClose, fromAsk, onSpeak }) {
   if (!options?.fastest) return null
   const rainy = weather !== 'Clear'
   const { fastest, covered } = options
@@ -24,6 +24,17 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
         </button>
       </div>
 
+      {fromAsk && (
+        <div className="rounded-lg bg-white/90 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+          <p className="flex-1 text-label-lg font-bold text-ink">{routeSummary(options)}</p>
+          {onSpeak && (
+            <motion.button {...press} type="button" onClick={() => onSpeak(routeSummary(options))} aria-label="Read reply aloud" className="w-11 h-11 rounded-full bg-lavender text-periwinkle-deep flex items-center justify-center shrink-0">
+              <span className="icon text-[20px]" aria-hidden="true">volume_up</span>
+            </motion.button>
+          )}
+        </div>
+      )}
+
       <motion.div variants={staggerList} initial="hidden" animate="show" className="flex flex-col gap-gutter-sm">
         {covered && (
           <RouteCard
@@ -31,7 +42,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
             option={covered}
             countFrom={fastest.openMetres}
             selected={chosen === 'covered'}
-            badge={rainy && chosen !== 'fastest' ? 'Recommended' : null}
+            badge={rainy ? 'Recommended' : null}
             onChoose={onChoose}
           />
         )}
@@ -40,7 +51,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           option={fastest}
           countFrom={fastest.openMetres}
           selected={chosen === 'fastest' || !covered}
-          badge={!rainy && !covered ? 'Recommended' : null}
+          badge={!rainy || !covered ? 'Recommended' : null}
           warn={rainy}
           onChoose={onChoose}
         />
@@ -70,12 +81,14 @@ function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose })
         <span className="icon text-[24px]" aria-hidden="true">{c.icon}</span>
       </span>
       <span className="min-w-0 flex-1 flex flex-col">
-        <span className="text-label-md font-bold text-ink-2">{c.title}</span>
+        <span className="flex items-center gap-gutter-xs">
+          <span className="text-label-md font-bold text-ink-2">{c.title}</span>
+          {badge && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success">{badge}</span>}
+        </span>
         <span className="text-title-lg font-extrabold text-ink tabular-nums whitespace-nowrap">
           {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundTo5(open)} m open</span>
         </span>
       </span>
-      {badge && <span className="px-gutter-sm py-gutter-xs rounded-full bg-mint text-label-sm font-bold text-success shrink-0">{badge}</span>}
     </motion.button>
   )
 }

@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
+import { matchPlaces } from '../search/parseAskPlaces.js'
 
 // Search sheet: From / To fields and a short list of mapped places only.
 // Manglish/room-code input is accepted; matching is on the place list.
-export default function PlacePicker({ places, snapPosition, onGo, onClose }) {
+export default function PlacePicker({ places, snapPosition, initialQuery = '', onGo, onClose }) {
   const [from, setFrom] = useState(snapPosition ? { name: snapPosition.description ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null)
   const [to, setTo] = useState(null)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [picking, setPicking] = useState('to')
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return places.filter((p) => !q || p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q))
+    return matchPlaces(places, query)
   }, [places, query])
 
   const pick = (place) => {

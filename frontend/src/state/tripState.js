@@ -59,21 +59,8 @@ export function reducer(state, action) {
         notice: action.notice ?? null,
         runId: state.runId + 1,
       }
-    case 'ask':
-      return {
-        ...state,
-        busy: null,
-        askAnswer: action.answer,
-        from: action.from ?? state.from,
-        to: action.to ?? state.to,
-        options: action.options ?? state.options,
-        chosen: action.chosen ?? state.chosen,
-        routeSource: action.source ?? state.routeSource,
-        stepIndex: 0,
-        trace: action.trace,
-        notice: action.notice ?? null,
-        runId: state.runId + 1,
-      }
+    case 'askReply':
+      return { ...state, busy: null, askAnswer: action.answer, trace: action.trace }
     case 'timetable':
       return {
         ...state,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import CampusMap from './map/CampusMap.jsx'
 import TopBar from './ui/TopBar.jsx'
 import NextClassCard from './ui/NextClassCard.jsx'
@@ -11,7 +12,11 @@ import RouteCompare from './ui/RouteCompare.jsx'
 import StepSheet from './ui/StepSheet.jsx'
 import EventsSheet, { EventMiniCard } from './ui/EventsSheet.jsx'
 import ClarifyCard from './ui/ClarifyCard.jsx'
+import Toast from './ui/Toast.jsx'
+import StartPicker from './ui/StartPicker.jsx'
+import { canSpeak, speak } from './device/speech.js'
 import { useTrip, traceChips } from './state/useTrip.js'
+import { radarVisible } from './state/radarVisible.js'
 import { findPlace } from './data/places.js'
 import { APP_NAME } from './config.js'
 
@@ -24,6 +29,11 @@ export default function App() {
   const [timetablePreview, setTimetablePreview] = useState(null)
   const undoRef = useRef(0)
   const [focusPin, setFocusPin] = useState(null)
+  // Steps show only after a route card is picked for the current options.
+  const [walkingFor, setWalkingFor] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [pendingAsk, setPendingAsk] = useState(null) // { to, answer } while asking where the user is
+  const walking = walkingFor !== null && walkingFor === trip.options
 
   // page title follows APP_NAME
   useEffect(() => {
@@ -84,31 +94,51 @@ export default function App() {
     setAskPhase('listening')
   }, [])
 
+  // Ask never picks a route for the user: it ends in RouteCompare, the
+  // "where are you" picker, or place search prefilled with their words.
+  const afterAsk = useCallback((r) => {
+    setAskPhase(null)
+    if (r.status === 'needStart') {
+      setPendingAsk({ to: r.to, answer: r.answer })
+      setSheet('start')
+    } else if (r.status === 'needPlace') {
+      setSearchQuery(r.text ?? '')
+      setSheet('search')
+    } else {
+      setSheet(null)
+    }
+  }, [])
+
   const finishListening = useCallback(async () => {
     setAskPhase('thinking')
-    await trip.runAsk({ text: '' })
-    setAskPhase('answer')
-  }, [trip])
+    afterAsk(await trip.runAsk({ text: '' }))
+  }, [trip, afterAsk])
 
   const askText = useCallback(
     async (text) => {
       if (!text?.trim()) return
       setSheet('ask')
       setAskPhase('thinking')
-      await trip.runAsk({ text })
-      setAskPhase('answer')
+      afterAsk(await trip.runAsk({ text }))
     },
-    [trip],
+    [trip, afterAsk],
+  )
+
+  const pickStart = useCallback(
+    async (start) => {
+      if (!pendingAsk) return
+      setSheet(null)
+      afterAsk(await trip.routeAsk(start, pendingAsk.to, pendingAsk.answer))
+      setPendingAsk(null)
+    },
+    [trip, pendingAsk, afterAsk],
   )
 
   // ----- routing helpers -----
   const routeTo = useCallback(
     async (fromPlace, toPlace) => {
       const r = await trip.planFromTo(fromPlace, toPlace)
-      if (!r.ok) {
-        trip.setNotice("That place isn't mapped yet — try another.")
-        return
-      }
+      if (!r.ok) return
       setSheet(null)
     },
     [trip],
@@ -129,7 +159,7 @@ export default function App() {
     async (text) => {
       const dest = findPlace(text)
       if (!dest) {
-        trip.setNotice("Couldn't find that place — try 6307, Library, Aud 2...")
+        setSheet('search')
         return
       }
       setSheet(null)
@@ -143,11 +173,11 @@ export default function App() {
 
   const tickStep = useCallback(() => {
     undoRef.current = trip.stepIndex
-    setUndoable(true)
     trip.tickStep()
   }, [trip])
 
   const weatherSweep = trip.weatherSweep
+  const radarOn = radarVisible(trip.weather, walking)
 
   return (
     <main className="relative h-full w-full max-w-[390px] mx-auto overflow-hidden flex flex-col bg-canvas">
@@ -155,6 +185,7 @@ export default function App() {
       <div className="absolute inset-0 z-0">
         <CampusMap
           path={trip.path}
+          altPath={walking ? null : trip.altPath}
           steps={trip.steps}
           stepIndex={trip.stepIndex}
           arrived={arrived}
@@ -165,6 +196,7 @@ export default function App() {
           events={sheet === 'events' ? [] : trip.events}
           onEventTap={onEventTap}
           snapPosition={trip.snapPosition}
+          radarOn={radarOn}
         />
         <div key={weatherSweep} className={`weather-tint pointer-events-none absolute inset-0 tint-${trip.weather.toLowerCase()}`} />
         {weatherSweep > 0 && <div key={`sweep-${weatherSweep}`} className="weather-sweep pointer-events-none absolute inset-0" />}
@@ -210,35 +242,40 @@ export default function App() {
           )}
         </div>
 
+        <AnimatePresence>
         {trip.eventMini && (
           <EventMiniCard
             event={trip.eventMini}
             onRoute={() => {
               setFocusPin(null)
               trip.planToEvent(trip.eventMini)
+              trip.setEventMini(null)
             }}
             onClose={() => trip.setEventMini(null)}
           />
         )}
+        </AnimatePresence>
       </div>
 
       {/* toast */}
-      {trip.notice && (
-        <div className="relative z-20 mt-auto px-gutter-lg pb-gutter-sm">
-          <div className="glass-strong rounded-full px-gutter-md py-gutter-xs text-label-sm font-semibold text-ink text-center">{trip.notice}</div>
-        </div>
-      )}
+      <div className="relative z-20 mt-auto pb-gutter-sm">
+        <AnimatePresence>{trip.notice && <Toast key={trip.notice}>{trip.notice}</Toast>}</AnimatePresence>
+      </div>
 
       {/* bottom: floating pill + active sheet */}
-      <div className="relative z-20 flex flex-col gap-gutter-sm mt-auto">
+      <div className="relative z-20 flex flex-col gap-gutter-sm">
         {(sheet || trip.options || timetablePreview) && (
-          <div className="px-gutter-lg">
+          <div className="px-gutter-sm">
+            <AnimatePresence mode="wait">
             {sheet === 'search' && (
-              <PlacePicker places={trip.places} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => setSheet(null)} />
+              <PlacePicker key="search" initialQuery={searchQuery} places={trip.places} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setSheet(null); setSearchQuery('') }} />
             )}
-            {sheet === 'week' && <ThisWeekSheet classes={trip.timetable} onPick={routeToClass} onClose={() => setSheet(null)} />}
+            {sheet === 'start' && (
+              <StartPicker key="start" places={trip.places} destination={pendingAsk?.to} onPick={pickStart} onClose={() => setSheet(null)} />
+            )}
+            {sheet === 'week' && <ThisWeekSheet key="week" classes={trip.timetable} onPick={routeToClass} onClose={() => setSheet(null)} />}
             {sheet === 'snap' && (
-              <>
+              <div key="snap">
                 <SnapSheet
                   busy={trip.busy}
                   onTimetablePhoto={(photo) => runTimetable({ photo })}
@@ -263,10 +300,11 @@ export default function App() {
                     <ClarifyCard question={clarify.question} known={clarify.known} onAnswer={answerClarify} />
                   </div>
                 )}
-              </>
+              </div>
             )}
             {sheet === 'ask' && (
               <AskSheet
+                key="ask"
                 phase={askPhase}
                 answer={trip.askAnswer}
                 chips={traceChips(trip.trace)}
@@ -280,6 +318,7 @@ export default function App() {
             )}
             {sheet === 'events' && (
               <EventsSheet
+                key="events"
                 events={trip.events}
                 onPick={(ev) => {
                   setSheet(null)
@@ -289,8 +328,9 @@ export default function App() {
                 onClose={() => setSheet(null)}
               />
             )}
-            {!sheet && trip.steps?.length > 0 ? (
+            {!sheet && walking && trip.steps?.length > 0 ? (
               <StepSheet
+                key="steps"
                 steps={trip.steps}
                 stepIndex={trip.stepIndex}
                 onTick={tickStep}
@@ -301,15 +341,22 @@ export default function App() {
             ) : (
               !sheet && trip.options && (
                 <RouteCompare
+                  key="compare"
                   options={trip.options}
                   chosen={trip.chosen}
                   weather={trip.weather}
                   destination={trip.to}
-                  onChoose={trip.chooseRoute}
+                  onChoose={(kind) => {
+                    trip.chooseRoute(kind)
+                    setWalkingFor(trip.options)
+                  }}
                   onClose={() => trip.setNotice(null)}
+                  fromAsk={!!trip.askAnswer && trip.askAnswer.options === trip.options}
+                  onSpeak={canSpeak(trip.askAnswer?.audioUrl) ? (text) => speak(text, trip.askAnswer?.audioUrl) : null}
                 />
               )
             )}
+            </AnimatePresence>
           </div>
         )}
 
