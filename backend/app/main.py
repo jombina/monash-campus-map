@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routes import events, health, rooms, snap, timetable, voice
+from app.routes import ask, events, health, rooms, snap, timetable, voice
 
 app = FastAPI(title="Campus Agent Backend", version="1.0")
 
@@ -13,6 +13,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(rooms.router)
+app.include_router(ask.router)
 app.include_router(timetable.router)
 app.include_router(events.router)
 app.include_router(snap.router)

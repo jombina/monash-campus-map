@@ -1,6 +1,16 @@
-"""Environment configuration. Read from env only — never from committed files."""
+"""Environment configuration. Read from env only — never from committed files.
+
+A backend/.env file (gitignored) is loaded first via python-dotenv so local
+development doesn't need exported env vars; real environment variables still
+win over .env values.
+"""
 
 import os
+
+from dotenv import load_dotenv
+
+# Load backend/.env if present; existing env vars are NOT overridden.
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 API_KEY = os.environ.get("ILMU_API_KEY", "")
 BASE_URL = os.environ.get("ILMU_BASE_URL", "https://api.ilmu.ai/v1")

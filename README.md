@@ -115,6 +115,21 @@ are served for Auditorium 2 -> 6307 and Auditorium 2 -> Library
 
 Indoor routes: MazeMap (competition terms 9.4).
 
+## Ask agent (backend)
+
+`POST /ask` answers a rojak weather/route question in one shot. Send either a
+`text` form field or an `audio` file (the clip is transcribed first). The agent
+pipeline runs ILMU chat (extract from/to places from the question) → MetMalaysia
+weather via data.gov.my (`api.data.gov.my/weather/forecast` for Subang Jaya +
+`/weather/warning`, open data, credit "MET Malaysia via data.gov.my") → the
+cached MazeMap route above → a reply that recommends the covered option when
+the forecast is rain/haze and a covered route exists, else the fastest route.
+The response carries `reply`, `weather`, `route` (with both options), and a
+`trace` of the agent steps (heard → understand → weather → route). If ILMU or
+MetMalaysia is unreachable, a prepared covered-route answer is served with
+`"fallback": true` (logs only). API keys are read from the environment or a
+gitignored `backend/.env` (python-dotenv; real env vars still win).
+
 ## Known limitations
 
 - Map walking times are straight-line approximations with a corridor detour
