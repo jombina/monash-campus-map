@@ -81,6 +81,11 @@ def find_room(code: str):
 
     # 1. exact: roomId, full title, or base code before ' | '
     variants = {v.upper() for v in _search_variants(q)}
+    # MazeMap prefixes Link Deck rooms with M: 'LD31' <-> 'MLD31'
+    mld = re.fullmatch(r"M?LD(\d)", q.strip(), re.I) or re.fullmatch(r"M?LD(\d{2})", q.strip(), re.I)
+    if mld:
+        variants.add(("MLD" + mld.group(1)).upper())
+        variants.add(("LD" + mld.group(1)).upper())
     for r in ROOMS:
         base = r["title"].split(" | ")[0].strip().upper()
         if r["title"].upper() in variants or r["roomId"].upper() in variants or base in variants:
@@ -150,8 +155,17 @@ VISION_PROMPT = """You are reading a university timetable image or room sign.
 Extract every class as a JSON array. Each item:
 {"unitCode": "FIT1045", "unitName": "...", "room": "6-3-04", "day": "Thursday",
  "startTime": "14:00", "endTime": "16:00", "type": "Tutorial"}
-Room codes are building-level-room (e.g. 6-3-04) or 4-digit (e.g. 6304) or M-codes.
-Days: Monday..Friday. Times 24h HH:MM. Return ONLY the JSON array, no prose."""
+Rules:
+- Copy text VERBATIM. The unitCode is the code before the colon on the bold header
+  line (e.g. "FIT1058: Workshop" -> unitCode "FIT1058"). Never invent or guess codes.
+- unitName is the text after the colon on the header line (e.g. "Workshop").
+- The room is the first token of the location line (e.g. "LD31" from
+  "LD31, ALC LD31, Level 03, Link Deck", "6-3-04" from "6-3-04, Building 6").
+- If the location says "Zoom" or online, set room to "Online".
+- Room codes are building-level-room (6-3-04), 4-digit (6304), LD/other prefixes
+  (LD31), or M-codes (M2308).
+- Days: Monday..Friday. Times 24h HH:MM (8-10am -> 08:00-10:00).
+Return ONLY the JSON array, no prose."""
 
 def call_vision(image_bytes: str | None, text: str | None, trace: list):
     """Extract classes via ilmu-vision-v1.3 (image) or ilmu-v3.1 (text)."""
