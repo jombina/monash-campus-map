@@ -38,6 +38,34 @@ def chat(prompt: str, max_tokens: int = 2000, trace: list | None = None,
     return raw
 
 
+def chat_with_tools(tools: list | None, messages: list,
+                    max_tokens: int = 200) -> dict:
+    """One chat-completions round with optional tools.
+
+    Returns a normalized message dict {role, content, tool_calls} meant to be
+    appended to `messages` as-is; tool results go back as
+    {"role": "tool", "tool_call_id", "content"}. `tools=None` forces a plain
+    text answer (no more tool calls). Raises on transport/API errors.
+    """
+    r = _get_client().chat.completions.create(
+        model=config.CHAT_MODEL,
+        messages=messages,
+        tools=tools,
+        max_tokens=max_tokens,
+        timeout=config.CHAT_TIMEOUT_S,
+    )
+    msg = r.choices[0].message
+    out = {"role": "assistant", "content": msg.content, "tool_calls": []}
+    for tc in (msg.tool_calls or []):
+        out["tool_calls"].append({
+            "id": tc.id,
+            "type": "function",
+            "function": {"name": tc.function.name,
+                         "arguments": tc.function.arguments},
+        })
+    return out
+
+
 def chat_vision(prompt: str, image_b64: str, max_tokens: int = 2000,
                 trace: list | None = None, step: str = "vision") -> str:
     """Run a prompt + base64 JPEG through the vision model, return raw reply."""

@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 route_cache.json
+agent_cache.json

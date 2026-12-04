@@ -1,11 +1,15 @@
-"""Tests for POST /ask: agent pipeline, weather-aware routing, fallbacks.
+"""Tests for POST /ask: ILMU tool-calling agent, weather-aware routing,
+fallbacks.
 
-All ILMU, MetMalaysia and MazeMap calls are mocked — no network in tests.
+All ILMU (chat, embeddings, rerank, ASR, TTS), MetMalaysia and MazeMap calls
+are mocked — no network in tests, no real ILMU credit.
 """
+
+import json
 
 import pytest
 
-from app.services import route_planner
+from app.services import agent, route_planner
 
 WAV_BYTES = b"RIFF0000WAVEfmt "  # tiny non-valid header; client is stubbed
 
@@ -21,12 +25,25 @@ FORECAST_CLEAR = dict(FORECAST_RAIN, afternoon_forecast="Tiada Hujan",
 FORECAST_HAZE = dict(FORECAST_RAIN, afternoon_forecast="Berjerebu",
                      summary_forecast="Berjerebu")
 
+REPLY_COVERED = ("Take the Level 3 covered bridge to the Library, +2 min, "
+                 "you'll stay dry. Jom!")
+REPLY_FASTEST = "Fastest route to the Library, 2 min."
+REPLY_FASTEST_SHELTERED = "Fastest route to the Library, 2 min, already sheltered."
+
 
 @pytest.fixture(autouse=True)
-def isolated_route_cache(monkeypatch, tmp_path):
-    """route_planner caches per (from, to) — start each test cold."""
+def isolated_caches(monkeypatch, tmp_path):
+    """route_planner and agent caches are on disk — start each test cold,
+    and keep synthesized audio out of the repo's audio_cache dir."""
+    from app.data import loaders
     monkeypatch.setattr(route_planner, "CACHE_FILE", tmp_path / "route_cache.json")
     monkeypatch.setattr(route_planner, "_cache", {})
+    monkeypatch.setattr(agent, "_CACHE_FILE", tmp_path / "agent_cache.json")
+    monkeypatch.setattr(agent, "_query_cache", {})
+    monkeypatch.setattr(agent, "_corpus_vectors", [])
+    monkeypatch.setattr(agent, "_corpus", None)
+    monkeypatch.setattr(agent, "_state", {})
+    monkeypatch.setattr(loaders, "AUDIO_CACHE_DIR", tmp_path / "audio")
     yield
 
 
@@ -36,8 +53,6 @@ def weather(monkeypatch):
     state = {"entry": FORECAST_RAIN, "warnings": []}
 
     def fake_weather_now():
-        from app.clients import metmalaysia as mm
-        mm._cache["forecast"] = None
         return {"forecast": _forecast_from(state["entry"]),
                 "warnings": state["warnings"]}
 
@@ -53,8 +68,7 @@ def weather(monkeypatch):
                 "maxTempC": e.get("max_temp"),
                 "source": "MET Malaysia via data.gov.my"}
 
-    import app.routes.ask as ask_route
-    monkeypatch.setattr(ask_route.metmalaysia, "weather_now", fake_weather_now)
+    monkeypatch.setattr(agent.metmalaysia, "weather_now", fake_weather_now)
     state["set"] = lambda entry: state.update(entry=entry)
     return state
 
@@ -92,115 +106,334 @@ def mazemap_paths(monkeypatch):
     return fake_get_path
 
 
+class ScriptedModel:
+    """Fake ilmu-v3.1: serves scripted tool-calling turns per question.
+
+    Rounds are dicts: {"tools": [(name, args), ...]} or {"reply": "..."}.
+    Recordings land in self.messages for assertion.
+    """
+
+    def __init__(self, script, question_replies=None):
+        self.script = script            # list of turns (rounds)
+        self.turn = 0
+        self.calls = 0
+        self.messages = []
+
+    def __call__(self, tools, messages, max_tokens=200):
+        self.calls += 1
+        self.messages = messages
+        assert max_tokens <= 300          # small token budget
+        if tools is None:
+            assert self.turn < len(self.script)
+        turn = self.script[min(self.turn, len(self.script) - 1)]
+        self.turn += 1
+        if "reply" in turn:
+            return {"role": "assistant", "content": turn["reply"],
+                    "tool_calls": []}
+        tool_calls = [{
+            "id": f"call_{i}",
+            "type": "function",
+            "function": {"name": name, "arguments": json.dumps(args)},
+        } for i, (name, args) in enumerate(turn["tools"])]
+        return {"role": "assistant", "content": None,
+                "tool_calls": tool_calls}
+
+
 @pytest.fixture
-def ilmu_places(monkeypatch):
-    """ILMU chat 'understand' step returns from/to for the demo question."""
-    import app.routes.ask as ask_route
+def model(monkeypatch):
+    """Swap the ILMU chat client for a ScriptedModel; tests set .script."""
+    holder = {"model": None}
 
-    def fake_chat(prompt, max_tokens=2000, trace=None, step="chat"):
-        question = prompt.split("Question:")[-1]
-        if "Library" in question:
-            return '{"from": "Auditorium 2", "to": "Library"}'
-        return '{"from": null, "to": null}'
+    def make(script):
+        holder["model"] = ScriptedModel(script)
+        monkeypatch.setattr(agent.ilmu_chat, "chat_with_tools",
+                            holder["model"])
+        return holder["model"]
 
-    monkeypatch.setattr(ask_route.ilmu_chat, "chat", fake_chat)
-    return fake_chat
+    make.script = None
+    return make
+
+
+@pytest.fixture
+def embeddings(monkeypatch):
+    """Mock bge-m3 embed + bge-reranker: deterministic vectors and ranks.
+
+    Corpus vectors encode a simple pattern so cosine puts 'Library Learning
+    & Commons' on top for library-ish queries; rerank picks the best
+    shortlist name by token overlap.
+    """
+    state = {"queries": [], "rerank_calls": [], "prefer": None}
+    monkeypatch.setattr(agent.config, "API_KEY", "test-key")
+
+    def fake_embed(texts):
+        state["queries"].extend(texts)
+        # library-ish text -> [1,1,0,0]; everything else -> [0,0,1,1] —
+        # non-parallel so cosine actually separates them
+        return [[1.0, 1.0, 0.0, 0.0] if "librar" in t.lower()
+                else [0.0, 0.0, 1.0, 1.0] for t in texts]
+
+    def fake_rerank(query, documents, top_n=None, return_documents=False):
+        state["rerank_calls"].append((query, list(documents)))
+        prefer = state["prefer"]
+        if prefer:
+            match = next((d for d in documents if prefer in d), None)
+            if match is not None:
+                return [{"index": documents.index(match),
+                         "relevance_score": 0.9}]
+        if documents:
+            return [{"index": 0, "relevance_score": 0.02}]  # below threshold
+        return []
+
+    monkeypatch.setattr(agent.ilmu_embed, "embed", fake_embed)
+    monkeypatch.setattr(agent.ilmu_embed, "rerank", fake_rerank)
+    return state
+
+
+@pytest.fixture
+def tts(monkeypatch):
+    """Mock ILMU TTS synthesis -> canned mp3 bytes."""
+    state = {"calls": []}
+
+    def fake_synthesize(text, voice="voice_1", language="en",
+                        speed=1.0, response_format="mp3"):
+        state["calls"].append(text)
+        return b"mp3-bytes"
+
+    monkeypatch.setattr(agent.ilmu_tts, "synthesize", fake_synthesize)
+    return state
 
 
 def _get_trace(body, step):
     return next(t for t in body["trace"] if t["step"] == step)
 
 
-def test_ask_text_rain_recommends_covered(client, weather, mazemap_paths,
-                                          ilmu_places):
+def _lib_route_script():
+    """A full happy-path conversation: find both places, check the weather,
+    plan the route, then answer."""
+    return [
+        {"tools": [("findPlace", {"text": "Auditorium 2"})]},
+        {"tools": [("getWeather", {}),
+                   ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+        {"reply": REPLY_COVERED},
+    ]
+
+
+# --- the agent pipeline ---
+
+def test_ask_rain_chooses_covered(client, weather, mazemap_paths, model,
+                                  embeddings, tts):
+    m = model(_lib_route_script())
     r = client.post("/ask", data={"text": "Hujan, how to go Library tak basah?"})
     assert r.status_code == 200
     body = r.json()
     assert "fallback" not in body          # fully live pipeline, no fallback
-    assert body["route"]["recommended"] == "covered"
-    assert body["route"]["via"]["id"] == "bridge-b6a-b7-l3"
-    assert "stay dry" in body["reply"] and "Jom!" in body["reply"]
+    assert body["reply"] == REPLY_COVERED
+    assert body["chosen"] == "covered"
+    assert body["options"]["covered"]["via"] == "B6A-B7 bridge" or \
+        "bridge" in (body["options"]["covered"]["via"] or "").lower()
+    assert body["options"]["fastest"]["minutes"] >= 1
     assert body["weather"]["forecast"]["condition"] == "rain"
-    # agent trace: heard -> understand -> weather -> route
+    assert body["audioUrl"] is None        # speak not requested
+    assert tts["calls"] == []              # no synthesis without speak=true
+    # agent trace: heard -> chat -> tool -> chat -> answer
     steps = [t["step"] for t in body["trace"]]
-    assert steps == ["heard", "understand", "weather", "route"]
-    assert body["route"]["fromPlaceId"] == "1000776049"   # Auditorium 2
-    assert body["route"]["toPlaceId"] == "1000774330"     # Library L3
+    assert steps[0] == "heard"
+    assert steps.count("chat") == 3        # 2 tool rounds + final reply
+    assert m.calls == 3
 
 
-def test_ask_clear_weather_recommends_fastest(client, weather, mazemap_paths,
-                                              ilmu_places):
+def test_ask_clear_chooses_fastest(client, weather, mazemap_paths, model,
+                                   embeddings, tts):
     weather["set"](FORECAST_CLEAR)
+    script = [
+        {"tools": [("getWeather", {}),
+                   ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+        {"reply": REPLY_FASTEST},
+    ]
+    model(script)
     r = client.post("/ask", data={"text": "How to go Library?"})
     assert r.status_code == 200
     body = r.json()
-    assert body["route"]["recommended"] == "fastest"
-    assert "Fastest route" in body["reply"]
-    assert "covered shortcut" not in body["reply"]   # clear day: no caveat
+    assert body["chosen"] == "fastest"
+    assert body["reply"] == REPLY_FASTEST
+    assert body["options"]["covered"] is not None   # options are still both there
+    assert body["weather"]["forecast"]["condition"] == "clear"
 
 
-def test_ask_haze_also_recommends_covered(client, weather, mazemap_paths,
-                                          ilmu_places):
+def test_ask_haze_chooses_covered(client, weather, mazemap_paths, model,
+                                  embeddings, tts):
     weather["set"](FORECAST_HAZE)
+    model([
+        {"tools": [("getWeather", {}),
+                   ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+        {"reply": REPLY_COVERED},
+    ])
     r = client.post("/ask", data={"text": "Jerebu, how to go Library?"})
     body = r.json()
     assert body["weather"]["forecast"]["condition"] == "haze"
-    assert body["route"]["recommended"] == "covered"
+    assert body["chosen"] == "covered"
 
 
-def test_ask_audio_question(client, weather, mazemap_paths, ilmu_places,
-                            monkeypatch):
-    import app.routes.ask as ask_route
+def test_ask_covered_null_answer_is_fastest(client, weather, model,
+                                            embeddings, tts, monkeypatch):
+    """covered: null in the plan -> fastest is already sheltered."""
+    embeddings["prefer"] = "Auditorium 2"
+    monkeypatch.setattr(route_planner, "plan", lambda f, t: {
+        "source": "test", "fastest": {"minutes": 2, "openMetres": 0.0},
+        "covered": None})
+    model([
+        {"tools": [("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+        {"reply": REPLY_FASTEST_SHELTERED},
+    ])
+    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["options"]["covered"] is None
+    assert body["chosen"] == "fastest"
+    assert "already sheltered" in body["reply"]
+
+
+def test_chosen_detected_from_reply():
+    """chosen is inferred from the model's own wording."""
+    covered = {"minutes": 3, "via": "bridge"}
+    assert agent._chosen(REPLY_COVERED, covered) == "covered"
+    assert agent._chosen(REPLY_FASTEST, covered) == "fastest"
+    # covered null pins fastest regardless of wording
+    assert agent._chosen(REPLY_COVERED, None) == "fastest"
+    assert agent._chosen("", None) == "fastest"
+
+
+def test_ask_speak_returns_audio_url(client, weather, mazemap_paths, model,
+                                     embeddings, tts, tmp_path):
+    model(_lib_route_script())
+    r = client.post("/ask",
+                    data={"text": "Hujan, how to go Library tak basah?",
+                          "speak": "true"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["audioUrl"] is not None
+    assert body["audioUrl"].startswith("/api/audio?text=")
+    assert tts["calls"] == [REPLY_COVERED]   # synthesized once, cached per text
+    # second identical request: answer served from cache, no new synthesis
+    r2 = client.post("/ask",
+                     data={"text": "Hujan, how to go Library tak basah?",
+                           "speak": "true"})
+    assert r2.json()["audioUrl"] == body["audioUrl"]
+    assert len(tts["calls"]) == 1
+
+
+def test_ask_answer_cached_no_new_chat_calls(client, weather, mazemap_paths,
+                                             model, embeddings, tts):
+    """A repeated question is served from the answer cache — zero ILMU chat
+    calls the second time."""
+    m = model(_lib_route_script())
+    q = {"text": "Hujan, how to go Library tak basah?"}
+    r1 = client.post("/ask", data=q)
+    assert r1.status_code == 200
+    assert m.calls == 3
+    r2 = client.post("/ask", data=q)
+    assert r2.status_code == 200
+    assert m.calls == 3                      # no additional chat calls
+    assert _get_trace(r2.json(), "answer")["source"] == "cache"
+    assert r2.json()["reply"] == r1.json()["reply"]
+
+
+def test_ask_max_three_chat_calls(client, weather, mazemap_paths, model,
+                                  embeddings, tts):
+    """The model keeps requesting tools — the loop still stops at 3 calls."""
+    m = model([{"tools": [("getWeather", {})]}] * 5)
+    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
+    assert r.status_code == 200
+    assert m.calls == 3
+    body = r.json()
+    assert "fallback" not in body or body.get("fallback") is True
+
+
+def test_ask_audio_question(client, weather, mazemap_paths, model,
+                            embeddings, tts, monkeypatch):
+    from app.routes import ask as ask_route
     monkeypatch.setattr(ask_route.ilmu_asr, "transcribe",
                         lambda *a, **k: "Hujan, how to go Library tak basah?")
+    model(_lib_route_script())
     r = client.post("/ask", files={"audio": ("clip.webm", WAV_BYTES,
                                              "audio/webm")})
     assert r.status_code == 200
     body = r.json()
     assert _get_trace(body, "heard")["input"] == "audio"
-    assert body["route"]["recommended"] == "covered"
+    assert body["chosen"] == "covered"
 
 
-def test_ask_unknown_place_clarifies(client, weather, mazemap_paths,
-                                     ilmu_places):
+def test_ask_unknown_place_no_options(client, weather, mazemap_paths, model,
+                                      embeddings, tts):
+    """Endpoints unresolved -> no options, model answers plainly."""
+    model([
+        {"tools": [("findPlace", {"text": "Narnia"})]},
+        {"reply": "Which place do you mean? I know Auditorium, Library, "
+                  "B4-B6, Canteen."},
+    ])
     r = client.post("/ask", data={"text": "Where is Narnia?"})
     assert r.status_code == 200
     body = r.json()
-    assert body["route"] is None
-    assert "Which place do you mean?" in body["reply"]
-    assert "Library" in body["reply"]
-    assert _get_trace(body, "route")["skipped"] == "missing endpoint"
+    assert body["options"] is None
+    assert "Which place" in body["reply"]
+    assert body["chosen"] is None
 
+
+# --- fallbacks ---
 
 def test_ask_ilmu_failure_returns_prepared_answer(client, weather,
-                                                  mazemap_paths, monkeypatch):
+                                                  mazemap_paths, model,
+                                                  embeddings, tts, monkeypatch):
     """ILMU chat down -> prepared covered-route answer, fallback: true."""
-    import app.routes.ask as ask_route
     def boom(*a, **k):
         raise RuntimeError("ilmu down")
-    monkeypatch.setattr(ask_route.ilmu_chat, "chat", boom)
+    monkeypatch.setattr(agent.ilmu_chat, "chat_with_tools", boom)
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
     body = r.json()
     assert body["fallback"] is True
-    assert body["route"]["recommended"] == "covered"
-    assert body["route"]["toPlaceId"] == "1000774330"
+    assert body["chosen"] == "covered"
+    assert body["options"]["covered"]["via"] == "B6A-B7 Level 3 bridge" or \
+        "bridge" in body["options"]["covered"]["via"]
     assert "stay dry" in body["reply"]
     assert _get_trace(body, "fallback")["reason"] == "ilmu-or-weather-unavailable"
 
 
-def test_ask_weather_failure_returns_prepared_answer(client, mazemap_paths,
-                                                     ilmu_places, monkeypatch):
-    """MetMalaysia down -> prepared answer too (never a hard 5xx)."""
-    import app.routes.ask as ask_route
-    def boom():
-        raise RuntimeError("weather down")
-    monkeypatch.setattr(ask_route.metmalaysia, "weather_now", boom)
+def test_ask_weather_failure_model_answers_without_weather(client, mazemap_paths,
+                                                            model, embeddings,
+                                                            tts, monkeypatch):
+    """MetMalaysia down -> the tool returns an error to the model, which
+    still answers; weather stays null (never a hard 5xx)."""
+    monkeypatch.setattr(agent.metmalaysia, "weather_now",
+                        lambda: (_ for _ in ()).throw(RuntimeError("down")))
+    model([
+        {"tools": [("getWeather", {}), ("planRoute", {"from": "Auditorium 2",
+                                                      "to": "Library"})]},
+        {"reply": REPLY_COVERED},
+    ])
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
-    assert body["weather"]["forecast"]["condition"] == "rain"
+    assert "fallback" not in body
+    assert body["weather"] is None
+    assert body["reply"] == REPLY_COVERED
+
+
+def test_ask_mazemap_failure_model_answers_without_route(client, weather,
+                                                          model, embeddings,
+                                                          tts, monkeypatch):
+    """MazeMap down -> the tool returns an error to the model, which still
+    answers (no options, never a hard 5xx)."""
+    def boom(*a, **k):
+        raise RuntimeError("mazemap down")
+    monkeypatch.setattr(route_planner.mazemap, "getPath", boom)
+    model(_lib_route_script())
+    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert "fallback" not in body
+    assert body["options"] is None
+    assert body["reply"] == REPLY_COVERED
 
 
 def test_ask_requires_input(client):
@@ -214,17 +447,54 @@ def test_ask_rejects_non_audio_upload(client):
     assert r.status_code == 415
 
 
-def test_ask_mazemap_failure_returns_prepared_answer(client, weather,
-                                                     ilmu_places, monkeypatch):
-    """MazeMap down -> prepared answer (no live route, fallback: true)."""
-    def boom(*a, **k):
-        raise RuntimeError("mazemap down")
-    monkeypatch.setattr(route_planner.mazemap, "getPath", boom)
-    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
-    assert r.status_code == 200
-    body = r.json()
-    assert body["fallback"] is True
-    assert "stay dry" in body["reply"]
+# --- findPlace: embeddings + rerank over place names ---
+
+def test_find_place_exact_room_code():
+    place = agent.find_place("6304")
+    assert place is not None
+    assert place["placeId"] and place["lat"] and place["lon"]
+
+
+def test_find_place_exact_name():
+    place = agent.find_place("Auditorium 2")
+    assert place is not None
+    assert "Auditorium" in place["name"]
+
+
+def test_find_place_rerank_picks_library(embeddings):
+    """Rojak phrasing resolved via embeddings + reranker over place names."""
+    embeddings["prefer"] = "Library"
+    place = agent.find_place("library tak basah")
+    assert place is not None
+    assert "Library" in place["name"]
+    assert any("librar" in q.lower() for q in embeddings["queries"])
+    assert embeddings["rerank_calls"]     # the reranker actually ran
+
+
+def test_find_place_unknown_returns_none(monkeypatch, embeddings):
+    """No exact match, and rerank finds nothing relevant -> None."""
+    monkeypatch.setattr(agent.ilmu_embed, "rerank",
+                        lambda q, d, top_n=None, return_documents=False: [])
+    assert agent.find_place("the moon") is None
+
+
+def test_find_place_low_relevance_rejected(monkeypatch, embeddings):
+    """Below-threshold rerank scores resolve to None, not a guess."""
+    def low(query, documents, top_n=None, return_documents=False):
+        return [{"index": 0, "relevance_score": 0.05}]
+    monkeypatch.setattr(agent.ilmu_embed, "rerank", low)
+    assert agent.find_place("library tak basah") is None
+
+
+def test_find_place_embed_failure_uses_lexical_fallback(monkeypatch,
+                                                         embeddings):
+    """Embedding call down -> lexical shortlist keeps findPlace working."""
+    def boom(texts):
+        raise RuntimeError("embed down")
+    monkeypatch.setattr(agent.ilmu_embed, "embed", boom)
+    place = agent.find_place("library")
+    assert place is not None
+    assert "Library" in place["name"]
 
 
 # --- MetMalaysia client unit tests (classify + parse, no network) ---
