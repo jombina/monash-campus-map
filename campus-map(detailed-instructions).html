@@ -1114,6 +1114,7 @@
             // hide route preview so the navigation view is clear
             document.getElementById('nav-results').style.display = 'none';
             document.getElementById('nav-start').style.display = 'none';
+            document.getElementById('back-btn').style.display = 'none';
             if (map.getLayer('route-line')) map.setLayoutProperty('route-line', 'visibility', 'none');
             if (map.getLayer('route-pts')) map.setLayoutProperty('route-pts', 'visibility', 'none');
             popup.remove();
@@ -1126,6 +1127,8 @@
             stopAudio();
             document.getElementById('nav-instruction').style.display = 'none';
             document.getElementById('nav-start').style.display = 'none';
+            // restore the 3D Campus button if a floor view is active
+            if (selectedName) document.getElementById('back-btn').style.display = '';
             // restore route line layers
             if (map.getLayer('route-line')) map.setLayoutProperty('route-line', 'visibility', 'visible');
             if (map.getLayer('route-pts')) map.setLayoutProperty('route-pts', 'visibility', 'visible');
