@@ -58,43 +58,85 @@ def _search_variants(code: str):
         out.add(f"{b}-{lvl}-{num}")          # 6-3-04
     return out
 
+def _alternates(cands, n=3):
+    return [{"roomId": r["roomId"], "title": r["title"], "building": r["building"],
+             "level": r["level"]} for r in cands[:n]]
+
 def find_room(code: str):
-    """Resolve a room code/title -> room dict, or closest match. Returns (room, score)."""
+    """Resolve a room code/title -> (room|None, score, quality, alternates).
+
+    Stages: exact -> decoded 4-digit from verbose names -> digit-prefix match
+    -> nearest numbered room in the decoded building/level -> name substring.
+    """
     q = code.strip()
     if not q:
-        return None, 0.0
-    # Verbose Allocate+ names like 'MA_Active Learning Classroom_9501':
-    # the trailing 4-digit code is the real room identifier — try it first.
-    m = re.search(r"(\d{4})(?!.*\d)", q)
-    if m and len(q) > 6:
-        room, score = find_room(m.group(1))
-        if room and score >= 0.9:
-            return room, score
-    variants = _search_variants(q)
-    vup = {v.upper() for v in variants}
-    for r in ROOMS:
-        # exact match on roomId, full title, or the base code before ' | '
-        base = r["title"].split(" | ")[0].strip().upper()
-        if r["title"].upper() in vup or r["roomId"].upper() in vup or base in vup:
-            return r, 1.0
+        return None, 0.0, "none", []
     ql = q.lower()
-    for r in ROOMS:                          # alias / exact-title containment
-        if ql == r["title"].lower() or ql in (a.lower() for a in r["aliases"]):
-            return r, 0.95
-    scored = []
+
+    # 4-digit room number, from '9501' or trailing digits of verbose names
+    m4 = None
+    if len(q) > 6:
+        m4 = re.search(r"(\d{4})(?!.*\d)", q)
+    digits = (m4.group(1) if m4 else (q if re.fullmatch(r"\d{4}", q) else "")).lower()
+
+    # 1. exact: roomId, full title, or base code before ' | '
+    variants = {v.upper() for v in _search_variants(q)}
     for r in ROOMS:
-        t = r["title"].lower()
-        if ql in t or t in ql:
-            scored.append((0.8, r))
-    if scored:
-        return sorted(scored, key=lambda x: -x[0])[0][1], 0.8
-    # fuzzy: title starting with same digits (e.g. '6304' vs '6304 | ALC')
-    m = re.match(r"^(\d{4})", ql)
-    if m:
+        base = r["title"].split(" | ")[0].strip().upper()
+        if r["title"].upper() in variants or r["roomId"].upper() in variants or base in variants:
+            return r, 1.0, "exact", []
+    for r in ROOMS:
+        if ql == r["title"].lower() or ql in (a.lower() for a in r["aliases"]):
+            return r, 0.95, "exact", []
+
+    # 2. decoded 4-digit from verbose Allocate+ names
+    if m4:
+        r, s, quality, _ = find_room(m4.group(1))
+        if r and s >= 0.9:
+            return r, s, "decoded", []
+
+    # 3. digit-prefix: titles starting with the room number (6117 -> 6117A/6117B)
+    if digits:
+        cands = [r for r in ROOMS if r["title"].lower().startswith(digits)]
+        if cands:
+            bnum, lvl = digits[0], digits[1]
+            def rank(r):
+                s = 0.85
+                if not r["title"].lower().startswith("m"):   # M-codes are MazeMap internals
+                    s += 0.02
+                if r["buildingNum"].lower().startswith(bnum) or bnum in r["buildingNum"].lower():
+                    s += 0.01
+                if str(r["level"]) == lvl:
+                    s += 0.01
+                return min(s, 0.89)
+            cands.sort(key=rank, reverse=True)
+            return cands[0], rank(cands[0]), "digit", _alternates(cands)
+
+    # 4. number not in index: nearest numbered room in the same building+level
+    if digits:
+        bnum, lvl = digits[0], int(digits[1])
+        pat = re.compile(rf"^{bnum}{lvl}\d{{2}}")
+        same = [r for r in ROOMS if pat.match(r["title"].lower())]
+        if same:
+            same.sort(key=lambda r: abs(int(pat.match(r["title"].lower()).group(0)[2:]) - int(digits[2:])))
+            return same[0], 0.6, "nearest", _alternates(same)
+
+    # 5. name substring (only when no room number was present)
+    if not digits:
+        scored = []
         for r in ROOMS:
-            if r["title"].lower().startswith(m.group(1)):
-                return r, 0.7
-    return None, 0.0
+            t = r["title"].lower()
+            if ql in t or t in ql:
+                scored.append((0.8, r))
+        if scored:
+            scored.sort(key=lambda x: -x[0])
+            return scored[0][1], 0.8, "fuzzy", _alternates([r for _, r in scored])
+
+    # 6. unresolved; offer same-building guesses if we can decode anything
+    alts = []
+    if digits:
+        alts = _alternates([r for r in ROOMS if r["buildingNum"].lower().startswith(digits[0])][:3])
+    return None, 0.0, "none", alts
 
 def walk_minutes(from_lat, from_lng, to_lat, to_lng):
     """Straight-line with detour factor, matching the map's own ETA heuristic."""
@@ -182,7 +224,7 @@ def enrich(items: list, trace: list):
     now = dt.datetime.now()
     unresolved = []
     for it in items:
-        room, score = find_room(it["room"])
+        room, score, quality, alts = find_room(it["room"])
         it["resolved"] = room is not None
         if room:
             it["roomId"] = room["roomId"]
@@ -190,11 +232,20 @@ def enrich(items: list, trace: list):
             it["level"] = room["level"]
             it["lat"] = room["lat"]
             it["lng"] = room["lng"]
+            it["matchQuality"] = quality
+            if alts:
+                it["alternatives"] = alts
             trace.append({"step": "findRoom", "tool": "findRoom",
                           "args": {"code": it["room"]},
-                          "result": {"roomId": room["roomId"], "score": score}})
+                          "result": {"roomId": room["roomId"], "score": score,
+                                     "quality": quality}})
         else:
             unresolved.append(it["room"])
+            if alts:
+                it["alternatives"] = alts
+            trace.append({"step": "findRoom", "tool": "findRoom",
+                          "args": {"code": it["room"]},
+                          "result": {"unresolved": True, "alternatives": alts}})
         # parse day+time -> datetime
         try:
             idx = next(i for i, d in enumerate(DAY_NAMES) if d.startswith(it["day"][:3]))
@@ -242,11 +293,15 @@ def ping():
 
 @app.get("/find-room")
 def get_find_room(code: str):
-    room, score = find_room(code)
+    room, score, quality, alts = find_room(code)
     if not room:
-        raise HTTPException(404, {"error": "room not found", "code": code})
+        return JSONResponse({"error": "room not found", "code": code,
+                             "alternatives": alts}, status_code=404)
     room = dict(room)
     room["score"] = score
+    room["matchQuality"] = quality
+    if alts:
+        room["alternatives"] = alts
     return room
 
 @app.get("/route")
