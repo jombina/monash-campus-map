@@ -4,3 +4,4 @@ audio_cache/
 __pycache__/
 *.pyc
 .pytest_cache/
+route_cache.json

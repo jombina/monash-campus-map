@@ -3,7 +3,7 @@
 plan(from, to) returns two options:
 - "fastest": direct MazeMap path between the two points.
 - "covered": start -> nearest roofed bridge door -> straight line across the
-  bridge -> other door -> end. MazeMap has no bridge edges, so the crossing
+  bridge -> other door -> target. MazeMap has no bridge edges, so the crossing
   itself is drawn as a straight line counted as coveredMetres (~1.3 s per
   metre); only the approach legs use MazeMap. Every bridge is tried in both
   door orders, and the option with the least openMetres wins — or covered is
@@ -12,12 +12,21 @@ plan(from, to) returns two options:
   bridge door; indoor metres stay indoor, other outdoor metres stay open.
 
 Each option carries total metres, minutes, openMetres, indoorMetres and floors.
+
+The fastest path and all bridge legs are fetched from MazeMap in parallel (a
+cold plan is 17 calls; at ~0.5 s each that keeps plan() under ~3 s). Results
+are cached per (from, to) pair in memory and mirrored to a small JSON file so
+a restart starts warm — cached pairs return instantly without network calls.
 """
 
+import copy
+import json
 import math
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 from app.clients import mazemap
-from app.data.loaders import COVERED
+from app.data.loaders import BACKEND_DIR, COVERED
 
 SOURCE = "Indoor routes: MazeMap"
 
@@ -31,6 +40,48 @@ BRIDGE_SECONDS_PER_M = 1.3
 # reported distances come from MazeMap).
 _M_PER_DEG_LAT = 111320.0
 _M_PER_DEG_LNG = 111320.0 * math.cos(math.radians(3.064))
+
+# MazeMap calls issued concurrently per plan(): one worker per call (fastest +
+# 16 bridge legs), so a cold plan takes as long as the slowest single call.
+_MAX_WORKERS = 17
+
+# plan() result cache: memory dict mirrored to this file (key "from|to").
+CACHE_FILE = BACKEND_DIR / "route_cache.json"
+
+_cache_lock = threading.Lock()
+
+
+def _load_cache() -> dict:
+    """Read the on-disk cache; missing or corrupt file means empty cache."""
+    try:
+        return json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+_cache: dict = _load_cache()
+
+
+def _cache_key(place: dict) -> str:
+    """Stable per-place key: POI id when known, else rounded coordinates."""
+    if place.get("placeId"):
+        return str(place["placeId"])
+    return f"{round(place['lat'], 6)},{round(place['lon'], 6)},{place.get('z')}"
+
+
+def _cache_get(key: str) -> dict | None:
+    with _cache_lock:
+        return _cache.get(key)
+
+
+def _cache_put(key: str, result: dict) -> None:
+    with _cache_lock:
+        _cache[key] = copy.deepcopy(result)
+        data = dict(_cache)
+    try:
+        CACHE_FILE.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    except OSError:
+        pass  # memory cache still serves; disk mirror is best-effort
 
 
 def _point_dist_m(lat1, lon1, lat2, lon2) -> float:
@@ -79,46 +130,26 @@ def _summarise(segments: list, bridge: dict | None = None,
     }
 
 
-def _plan_covered(from_place: dict, to_place: dict, fastest_open_m: float) -> dict | None:
-    """Try every bridge (both door orders); keep the least-openMetres option.
-
-    MazeMap legs: start -> endA, endB -> target; the endA->endB crossing is a
-    straight line. Returns None when no bridge beats the fastest route's
-    open-air metres. Raises on MazeMap failure.
-    """
-    best = None
-    for bridge in COVERED:
-        for enter, exit_ in ((bridge["endA"], bridge["endB"]),
-                             (bridge["endB"], bridge["endA"])):
-            segs_a = mazemap.getPath(from_place["lat"], from_place["lon"],
-                                     from_place["z"], enter["lat"], enter["lon"],
-                                     enter["z"])
-            segs_b = mazemap.getPath(exit_["lat"], exit_["lon"], exit_["z"],
-                                     to_place["lat"], to_place["lon"], to_place["z"])
-            all_segments = segs_a + segs_b
-            line_m = _bridge_line_m(bridge)
-            summary = _summarise(all_segments, bridge=bridge, bridge_line_m=line_m)
-            candidate = {
-                "type": "covered",
-                "via": {"id": bridge["id"], "name": bridge["name"]},
-                "segments": all_segments,
-                "bridgeLine": {
-                    "coords": [[enter["lon"], enter["lat"]],
-                               [exit_["lon"], exit_["lat"]]],
-                    "metres": round(line_m, 1),
-                    "seconds": round(line_m * BRIDGE_SECONDS_PER_M, 1),
-                    "floor": enter["z"],
-                    "indoor": False,
-                    "covered": True,
-                },
-                **summary,
-            }
-            if best is None or candidate["openMetres"] < best["openMetres"]:
-                best = candidate
-
-    if best is None or best["openMetres"] >= fastest_open_m:
-        return None
-    return best
+def _covered_candidate(bridge: dict, enter: dict, exit_: dict,
+                       segments: list) -> dict:
+    """One covered option: MazeMap approach legs + straight bridge crossing."""
+    line_m = _bridge_line_m(bridge)
+    summary = _summarise(segments, bridge=bridge, bridge_line_m=line_m)
+    return {
+        "type": "covered",
+        "via": {"id": bridge["id"], "name": bridge["name"]},
+        "segments": segments,
+        "bridgeLine": {
+            "coords": [[enter["lon"], enter["lat"]],
+                       [exit_["lon"], exit_["lat"]]],
+            "metres": round(line_m, 1),
+            "seconds": round(line_m * BRIDGE_SECONDS_PER_M, 1),
+            "floor": enter["z"],
+            "indoor": False,
+            "covered": True,
+        },
+        **summary,
+    }
 
 
 def plan(from_place: dict, to_place: dict) -> dict:
@@ -126,19 +157,53 @@ def plan(from_place: dict, to_place: dict) -> dict:
 
     Each place: {lat, lon, z} (z = MazeMap floor). covered is None when no
     bridge option beats the fastest route. Raises RuntimeError if MazeMap is
-    unreachable — callers fall back.
+    unreachable — callers fall back (a cached result still wins over failure).
+
+    All MazeMap calls (fastest + every bridge leg, both door orders) run in
+    parallel. Cached per (from, to) pair; cached results are deep copies, so
+    callers may mutate them freely.
     """
-    fastest_segments = mazemap.getPath(from_place["lat"], from_place["lon"],
-                                       from_place["z"],
-                                       to_place["lat"], to_place["lon"], to_place["z"])
+    key = f"{_cache_key(from_place)}|{_cache_key(to_place)}"
+    cached = _cache_get(key)
+    if cached is not None:
+        return copy.deepcopy(cached)
+
+    with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as pool:
+        fastest_future = pool.submit(
+            mazemap.getPath, from_place["lat"], from_place["lon"],
+            from_place["z"], to_place["lat"], to_place["lon"], to_place["z"])
+        bridge_jobs = []
+        for bridge in COVERED:
+            for enter, exit_ in ((bridge["endA"], bridge["endB"]),
+                                 (bridge["endB"], bridge["endA"])):
+                segs_a = pool.submit(mazemap.getPath,
+                                     from_place["lat"], from_place["lon"],
+                                     from_place["z"],
+                                     enter["lat"], enter["lon"], enter["z"])
+                segs_b = pool.submit(mazemap.getPath,
+                                     exit_["lat"], exit_["lon"], exit_["z"],
+                                     to_place["lat"], to_place["lon"],
+                                     to_place["z"])
+                bridge_jobs.append((bridge, enter, exit_, segs_a, segs_b))
+
+        fastest_segments = fastest_future.result()
+        candidates = [_covered_candidate(bridge, enter, exit_,
+                                         segs_a.result() + segs_b.result())
+                      for bridge, enter, exit_, segs_a, segs_b in bridge_jobs]
+
     fastest = {"type": "fastest", "segments": fastest_segments,
                **_summarise(fastest_segments)}
 
-    covered = _plan_covered(from_place, to_place, fastest["openMetres"])
-    if covered:
+    best = min(candidates, key=lambda c: c["openMetres"], default=None)
+    covered = None
+    if best is not None and best["openMetres"] < fastest["openMetres"]:
+        covered = best
         # re-summarise the fastest path with covered attribution so both
         # options share the same openMetres definition
         bridge = next(b for b in COVERED if b["id"] == covered["via"]["id"])
         fastest = {"type": "fastest", "segments": fastest_segments,
                    **_summarise(fastest_segments, bridge=bridge)}
-    return {"source": SOURCE, "fastest": fastest, "covered": covered}
+
+    result = {"source": SOURCE, "fastest": fastest, "covered": covered}
+    _cache_put(key, result)
+    return copy.deepcopy(result)

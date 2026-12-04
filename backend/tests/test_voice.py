@@ -61,9 +61,8 @@ def test_tts_failure_returns_reply_text(client, monkeypatch):
     assert r.status_code == 200
     body = r.json()
     assert body["fallback"] is True
-    assert "covered bridge" in body["text"]
-    assert "stay dry" in body["text"]
-    assert "Jom!" in body["text"]
+    assert body["text"] == ("Take the covered bridge on Level 3 to the Library, "
+                            "2 min longer, you'll stay dry. Jom!")
 
 
 def test_tts_validation(client, with_key):

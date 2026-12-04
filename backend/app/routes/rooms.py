@@ -14,10 +14,10 @@ router = APIRouter(tags=["rooms"])
 FALLBACK_DIR = Path(__file__).resolve().parent.parent / "fallbacks"
 
 # Prepared fallback routes for when MazeMap is unreachable, keyed by
-# (fromPlaceId, toPlaceId). Library defaults to its Level 1 POI.
+# (fromPlaceId, toPlaceId). Library = its Level 3 POI (1000774330).
 PREPARED_ROUTES = {
     ("1000776049", "1000776134"): FALLBACK_DIR / "route_aud2_to_6307.json",
-    ("1000776049", "1000774553"): FALLBACK_DIR / "route_aud2_to_library.json",
+    ("1000776049", "1000774330"): FALLBACK_DIR / "route_aud2_to_library.json",
 }
 
 

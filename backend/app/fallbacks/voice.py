@@ -19,8 +19,8 @@ def asr_failure(detail: str = "") -> dict:
     }
 
 
-FALLBACK_TTS_REPLY = ("Take the covered bridge on Level 1 to the Library, "
-                      "2 min, you'll stay dry. Jom!")
+FALLBACK_TTS_REPLY = ("Take the covered bridge on Level 3 to the Library, "
+                      "2 min longer, you'll stay dry. Jom!")
 
 
 def tts_failure_text(text: str) -> str:

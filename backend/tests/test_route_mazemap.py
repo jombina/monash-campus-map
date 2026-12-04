@@ -3,6 +3,8 @@
 MazeMap responses are mocked — no network calls in tests.
 """
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -40,6 +42,14 @@ ROOM6307 = {"placeId": "1000776134", "name": "6307",
             "lat": 3.0638020353837883, "lon": 101.60033192975588, "z": "3"}
 
 
+@pytest.fixture(autouse=True)
+def isolated_route_cache(monkeypatch, tmp_path):
+    """plan() caches per (from, to) — give every test a cold, isolated cache."""
+    monkeypatch.setattr(route_planner, "CACHE_FILE", tmp_path / "route_cache.json")
+    monkeypatch.setattr(route_planner, "_cache", {})
+    yield
+
+
 @pytest.fixture
 def mock_mazemap(monkeypatch):
     """Path-shape mock: bridge-door approaches come back indoor, the direct
@@ -48,7 +58,7 @@ def mock_mazemap(monkeypatch):
     The direct path has one outdoor segment on floor 3 near the B6A-B7 L3
     bridge endA (3.063922, 101.600302) — within the 15 m covered-proximity
     band — and one far away on floor 1, so covered/open splitting is
-    exercised. Call count: fastest (1) + covered (8 bridge legs) = 9.
+    exercised. Call count: fastest (1) + 4 bridges x 2 orders x 2 legs (16) = 17.
     """
     doors = {(d["lat"], d["lon"]) for b in COVERED_BRIDGES
              for d in (b["endA"], b["endB"])}
@@ -104,6 +114,35 @@ def test_plan_returns_fastest_and_covered(mock_mazemap):
     assert result["covered"]["via"]["id"] == "bridge-b6a-b7-l3"
     # fastest: 1 call; covered: 4 bridges x 2 directions x 2 legs = 16 calls
     assert len(mock_mazemap) == 17
+
+
+def test_plan_is_cached_per_from_to_pair(mock_mazemap):
+    """Second plan() for the same pair is instant: no new MazeMap calls."""
+    first = route_planner.plan(AUD2, ROOM6307)
+    assert len(mock_mazemap) == 17
+    second = route_planner.plan(AUD2, ROOM6307)
+    assert len(mock_mazemap) == 17          # still 17 — served from cache
+    assert second == first
+    # deep copy: mutating the result must not poison the cache
+    second["fastest"]["segments"].clear()
+    third = route_planner.plan(AUD2, ROOM6307)
+    assert third["fastest"]["segments"] == first["fastest"]["segments"]
+    # a different pair misses the cache
+    route_planner.plan(ROOM6307, AUD2)
+    assert len(mock_mazemap) == 34
+
+
+def test_plan_cache_persists_to_disk(mock_mazemap, monkeypatch):
+    """The memory cache is mirrored to a JSON file a restart can warm up from."""
+    route_planner.plan(AUD2, ROOM6307)
+    assert route_planner.CACHE_FILE.exists()
+    on_disk = json.loads(route_planner.CACHE_FILE.read_text(encoding="utf-8"))
+    assert "1000776049|1000776134" in on_disk
+
+    # simulate a restart: memory cache reloaded from the same cache file
+    monkeypatch.setattr(route_planner, "_cache", route_planner._load_cache())
+    route_planner.plan(AUD2, ROOM6307)
+    assert len(mock_mazemap) == 17          # no new network calls
 
 
 def test_plan_metrics(mock_mazemap):
@@ -176,6 +215,34 @@ def test_route_fallback_502_when_no_prepared_route(monkeypatch):
     monkeypatch.setattr(route_planner.mazemap, "getPath", boom)
     resp = client.get("/route", params={"from": "1000776134", "to": "1000776049"})
     assert resp.status_code == 502
+
+
+def test_route_fallback_library_level_3(monkeypatch):
+    """MazeMap down -> prepared Aud2 -> Library (Level 3, POI 1000774330) route."""
+    def boom(*a, **k):
+        raise RuntimeError("mazemap down")
+    monkeypatch.setattr(route_planner.mazemap, "getPath", boom)
+    resp = client.get("/route", params={"from": "1000776049", "to": "1000774330"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["fallback"] is True
+    assert body["to"]["placeId"] == "1000774330"
+    assert int(body["to"]["z"]) == 3
+    assert body["covered"]["via"]["id"] == "bridge-b6a-b7-l3"
+    # the covered option crosses on Level 3 and reaches the Library dry
+    assert 3 in body["covered"]["floors"]
+    assert body["covered"]["openMetres"] == 0.0
+
+
+def test_route_cached_beats_mazemap_failure(mock_mazemap, monkeypatch):
+    """A pair routed once while MazeMap is up serves from cache when it's down."""
+    route_planner.plan(AUD2, ROOM6307)
+    def boom(*a, **k):
+        raise RuntimeError("mazemap down")
+    monkeypatch.setattr(route_planner.mazemap, "getPath", boom)
+    resp = client.get("/route", params={"from": "1000776049", "to": "1000776134"})
+    assert resp.status_code == 200
+    assert resp.json()["source"] == "Indoor routes: MazeMap"
 
 
 def test_route_graph_mode_still_works():
