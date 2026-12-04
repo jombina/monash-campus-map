@@ -1,12 +1,33 @@
 """Room lookup and routing routes: /find-room, /route, /api/buildings."""
 
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.data import loaders
-from app.services import room_matcher
+from app.services import room_matcher, route_planner
 from app.services.room_matcher import WP_NODES
 
 router = APIRouter(tags=["rooms"])
+
+FALLBACK_DIR = Path(__file__).resolve().parent.parent / "fallbacks"
+
+# Prepared fallback routes for when MazeMap is unreachable, keyed by
+# (fromPlaceId, toPlaceId). Library defaults to its Level 1 POI.
+PREPARED_ROUTES = {
+    ("1000776049", "1000776134"): FALLBACK_DIR / "route_aud2_to_6307.json",
+    ("1000776049", "1000774553"): FALLBACK_DIR / "route_aud2_to_library.json",
+}
+
+
+def _place(place_id: str) -> dict:
+    poi = loaders.POIS_BY_ID.get(place_id)
+    if not poi or not poi.get("point"):
+        raise HTTPException(404, {"error": "place not found", "placeId": place_id})
+    lon, lat = poi["point"]["coordinates"]
+    return {"placeId": place_id, "name": poi.get("title") or place_id,
+            "lat": lat, "lon": lon, "z": poi.get("floorName")}
 
 
 @router.get("/find-room")
@@ -27,8 +48,28 @@ def get_find_room(code: str = Query(..., min_length=1, max_length=200)):
 def get_route(from_: str = Query(None, alias="from"), to: str = "",
               fromLat: float = None, fromLng: float = None,
               fromNode: str = None):
-    """Graph-based route when both endpoints are waypoint nodes (or resolvable to
-    them); falls back to straight-line estimate otherwise."""
+    """Place-id request -> MazeMap indoor routing (fastest + covered options).
+
+    Otherwise graph-based route when both endpoints are waypoint nodes (or
+    resolvable to them); falls back to straight-line estimate otherwise.
+    """
+    if from_ and to and from_.isdigit() and to.isdigit():
+        src = _place(from_)
+        dst = _place(to)
+        try:
+            result = route_planner.plan(src, dst)
+        except Exception as exc:
+            fallback_path = PREPARED_ROUTES.get((from_, to))
+            if not fallback_path:
+                raise HTTPException(502, {"error": "mazemap routing unavailable",
+                                          "detail": str(exc)[:200]}) from exc
+            result = json.loads(fallback_path.read_text(encoding="utf-8"))
+            result["fallback"] = True
+            result.pop("preparedFor", None)
+        result["from"] = src
+        result["to"] = dst
+        return result
+
     trace = []
     # resolve 'to' -> waypoint node or room coordinates
     dst_node = to if to in WP_NODES else None

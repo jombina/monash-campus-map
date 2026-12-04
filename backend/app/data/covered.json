@@ -1,0 +1,66 @@
+[
+ {
+  "id": "bridge-b6a-b7-l3",
+  "name": "B6A–B7 Level 3 bridge",
+  "roofed": true,
+  "indoor": false,
+  "endA": {
+   "lat": 3.063922,
+   "lon": 101.600302,
+   "z": 3
+  },
+  "endB": {
+   "lat": 3.063922,
+   "lon": 101.600502,
+   "z": 3
+  }
+ },
+ {
+  "id": "bridge-b5-b4-l1",
+  "name": "B5-B4 Level 1 bridge",
+  "roofed": true,
+  "indoor": false,
+  "endA": {
+   "lat": 3.06385,
+   "lon": 101.60093,
+   "z": 1
+  },
+  "endB": {
+   "lat": 3.06391,
+   "lon": 101.60102,
+   "z": 1
+  }
+ },
+ {
+  "id": "bridge-b5-b3-l1",
+  "name": "B5-B3 Level 1 bridge",
+  "roofed": true,
+  "indoor": false,
+  "endA": {
+   "lat": 3.0643,
+   "lon": 101.60091,
+   "z": 1
+  },
+  "endB": {
+   "lat": 3.06437,
+   "lon": 101.601,
+   "z": 1
+  }
+ },
+ {
+  "id": "link-deck-b5a-b6b-l3",
+  "name": "Link Deck B5A-B6B Level 3",
+  "roofed": true,
+  "indoor": false,
+  "endA": {
+   "lat": 3.06321,
+   "lon": 101.60055,
+   "z": 3
+  },
+  "endB": {
+   "lat": 3.06327,
+   "lon": 101.60064,
+   "z": 3
+  }
+ }
+]

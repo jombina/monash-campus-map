@@ -17,6 +17,10 @@ CHAT_TIMEOUT_S = 45
 AUDIO_TIMEOUT_S = 120
 EMBED_TIMEOUT_S = 60
 
+# MazeMap routing API (indoor walking paths, campus 415).
+MAZEMAP_CAMPUS_ID = 415
+MAZEMAP_TIMEOUT_S = 10
+
 
 def has_api_key() -> bool:
     return bool(API_KEY)

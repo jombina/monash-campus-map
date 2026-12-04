@@ -49,10 +49,12 @@ def test_timetable_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
     monkeypatch.setattr(ic, "chat", boom, raising=False)
     monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
     r = client.post("/timetable", data={"text": "FIT1045 Tutorial 6-3-04 Thu 14:00-16:00"})
-    assert r.status_code == 503
+    assert r.status_code == 200
     body = r.json()
-    assert body["items"] == []
-    assert "message" in body
+    assert body["fallback"] is True
+    assert body["items"], "sample week must be non-empty"
+    assert any(it["room"] == "6307" for it in body["items"])
+    assert body["needsClarification"] is False
 
 
 def test_timetable_regex_fallback(client, fake_key, monkeypatch):

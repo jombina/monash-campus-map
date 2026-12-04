@@ -49,7 +49,8 @@ async def asr(audio: UploadFile = File(...)):
             data, filename=audio.filename or "audio.webm",
             content_type=audio.content_type or "audio/webm")
     except Exception as e:
-        return JSONResponse(fb.asr_failure(str(e)), status_code=503)
+        # Prepared rojak question with fallback: true (logs only) — never a hard 5xx.
+        return fb.asr_failure(str(e))
     return {"text": text}
 
 
@@ -60,12 +61,8 @@ def tts(body: TTSBody):
         audio_bytes = ilmu_tts.synthesize(
             body.text, voice=body.voice, language=body.language, speed=body.speed)
     except Exception as e:
-        fallback = fb.tts_failure_text(body.text)
-        try:
-            audio_bytes = ilmu_tts.synthesize(fallback)
-        except Exception:
-            return JSONResponse({"error": "TTS synthesis failed", "detail": str(e)[:200]},
-                                status_code=503)
+        # Prepared reply text (no audio) with fallback: true (logs only).
+        return {"text": fb.tts_failure_text(body.text), "fallback": True}
     return Response(content=audio_bytes, media_type="audio/mpeg")
 
 

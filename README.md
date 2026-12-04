@@ -87,8 +87,37 @@ MazeMap API used: `https://api.mazemap.com/api/campus/415/pois/?srid=4326&fromid
 (campus 415 = Monash Malaysia). Usage for a public deployment should be cleared
 with Monash/MazeMap.
 
+## Indoor routing (backend)
+
+`GET /route?from=<placeId>&to=<placeId>` calls the MazeMap routing API
+(`routing.mazemap.com/routing/path`, campus 415) for real corridor-level walking
+paths. Place ids are MazeMap poiIds from `pois_all.json` — e.g. Auditorium 2 =
+`1000776049`, room 6307 = `1000776134`, Library (Level 1) = `1000774553`.
+
+The response has two options:
+
+- `fastest` — the direct MazeMap path.
+- `covered` — the path forced through a roofed bridge
+  (`backend/app/data/covered.json`, each bridge has two door endpoints
+  `endA`/`endB`: B6A–B7 L3, B5-B4 L1, B5-B3 L1, Link Deck B5A-B6B L3).
+  MazeMap has no bridge edges, so the route is MazeMap(start -> endA) + a
+  straight line across the bridge + MazeMap(endB -> target); every bridge is
+  tried in both door directions and the one with the least open air wins.
+  "Covered" metres = the bridge line plus outdoor segments within 15 m of a
+  door: rain-safe but **not** haze-safe. Each option reports `openMetres`
+  (outdoor, away from any bridge), `indoorMetres`, `coveredMetres`, `floors`
+  and totals. If no bridge beats the fastest route, `covered` is `null`.
+
+Each segment carries `coords`, `metres`, `seconds`, `floor` and `indoor`
+(MazeMap `buildingId` set). If MazeMap is unreachable, prepared fallback routes
+are served for Auditorium 2 -> 6307 and Auditorium 2 -> Library
+(`backend/app/fallbacks/`), marked `"fallback": true`.
+
+Indoor routes: MazeMap (competition terms 9.4).
+
 ## Known limitations
 
-- Routes are straight-line approximations with a corridor detour factor — not
-  turn-by-turn through the real path network (MazeMap's routing graph isn't public).
+- Map walking times are straight-line approximations with a corridor detour
+  factor; the backend `/route` endpoint uses the MazeMap routing graph instead.
+- MazeMap terms of use for the routing API not checked yet.
 - Basemap tiles from OpenStreetMap; attribution shown on the map.

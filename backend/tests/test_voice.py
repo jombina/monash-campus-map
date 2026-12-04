@@ -37,10 +37,10 @@ def test_asr_failure_returns_fallback(client, with_key, monkeypatch):
         raise RuntimeError("asr down")
     monkeypatch.setattr(ia, "transcribe", boom)
     r = client.post("/api/asr", files={"audio": ("clip.webm", WAV_BYTES, "audio/webm")})
-    assert r.status_code == 503
+    assert r.status_code == 200
     body = r.json()
-    assert body["text"] == ""
-    assert "message" in body
+    assert body["fallback"] is True
+    assert body["text"] == "Hujan, how to go Library tak basah?"
 
 
 def test_tts_success(client, with_key, monkeypatch):
@@ -50,6 +50,20 @@ def test_tts_success(client, with_key, monkeypatch):
     assert r.status_code == 200
     assert r.content == b"MP3DATA"
     assert r.headers["content-type"] == "audio/mpeg"
+
+
+def test_tts_failure_returns_reply_text(client, monkeypatch):
+    import app.clients.ilmu_tts as it
+    def boom(*a, **k):
+        raise RuntimeError("tts down")
+    monkeypatch.setattr(it, "synthesize", boom)
+    r = client.post("/api/tts", json={"text": "Hujan, how to go Library?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["fallback"] is True
+    assert "covered bridge" in body["text"]
+    assert "stay dry" in body["text"]
+    assert "Jom!" in body["text"]
 
 
 def test_tts_validation(client, with_key):

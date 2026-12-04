@@ -24,6 +24,13 @@ WALK_SPEED = WP["meta"]["walkSpeedMPerMin"]
 
 CAMPUS = load_json(DATA_DIR / "campus.json")
 
+# Hand-tagged roofed bridge segments (rain-safe but not haze-safe).
+COVERED = load_json(DATA_DIR / "covered.json")
+
+# MazeMap POI export: place ids -> lat/lon/floor for routing endpoints.
+POIS = load_json(APP_DIR.parent.parent / "pois_all.json")["pois"]
+POIS_BY_ID = {str(p["poiId"]): p for p in POIS if p.get("poiId") is not None}
+
 
 def load_events() -> list:
     if not EVENTS_FILE.exists():

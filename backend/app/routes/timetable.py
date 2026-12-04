@@ -3,7 +3,6 @@
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
 
 from app.clients import ilmu_chat
 from app.fallbacks import timetable as fb
@@ -51,7 +50,8 @@ async def timetable(
     except HTTPException:
         raise
     except Exception as e:
-        return JSONResponse(fb.timetable_failure(trace, str(e)), status_code=503)
+        # Prepared sample week with fallback: true (logs only) — never a hard 5xx.
+        return fb.timetable_failure(trace, str(e))
 
     items, next_class, unresolved = timetable_reader.enrich(items, trace)
     missing = timetable_reader.validate_items(items)

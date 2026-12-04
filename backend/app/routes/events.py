@@ -3,7 +3,6 @@
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import JSONResponse
 
 from app.data import loaders
 from app.fallbacks import events as fb
@@ -48,7 +47,8 @@ async def event(
     except HTTPException:
         raise
     except Exception as e:
-        return JSONResponse(fb.event_failure(trace, str(e)), status_code=503)
+        # Prepared sample event with fallback: true (logs only) — never a hard 5xx.
+        return fb.event_failure(trace, str(e))
 
     # resolve venues -> lat/lng
     items = [_normalize(e) for e in items]

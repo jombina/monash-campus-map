@@ -41,7 +41,9 @@ def test_snap_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
         raise RuntimeError("vision timeout")
     monkeypatch.setattr(iv, "identify_location", boom)
     r = client.post("/snap", files={"photo": ("door.png", PNG_1PX, "image/png")})
-    assert r.status_code == 503
+    assert r.status_code == 200
     body = r.json()
-    assert body["position"] is None
-    assert "message" in body
+    assert body["fallback"] is True
+    assert body["position"]["building"] == "Building 6A"
+    assert body["position"]["level"] == 1
+    assert "canteen" in body["position"]["description"].lower()

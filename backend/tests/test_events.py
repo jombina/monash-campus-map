@@ -78,7 +78,9 @@ def test_event_ilmu_failure_returns_fallback(client, fake_key, monkeypatch, tmp_
     monkeypatch.setattr(ic, "chat", boom, raising=False)
     monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
     r = client.post("/event", data={"text": "some poster text"})
-    assert r.status_code == 503
+    assert r.status_code == 200
     body = r.json()
-    assert body["items"] == []
-    assert "message" in body
+    assert body["fallback"] is True
+    assert len(body["items"]) == 1
+    assert body["items"][0]["venue"] == "6307"
+    assert body["items"][0]["date"]

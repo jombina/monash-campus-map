@@ -3,7 +3,6 @@
 import base64
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
 
 from app.clients import ilmu_vision
 from app.fallbacks import snap as fb
@@ -31,7 +30,8 @@ async def snap(photo: UploadFile = File(...)):
         if seen is None:
             raise ValueError("no JSON in vision output")
     except Exception as e:
-        return JSONResponse(fb.snap_failure(trace, str(e)), status_code=503)
+        # Prepared answer with fallback: true (logs only) — never a hard 5xx.
+        return fb.snap_failure(trace, str(e))
 
     candidates = room_matcher.snap_position(seen)
     if not candidates:
