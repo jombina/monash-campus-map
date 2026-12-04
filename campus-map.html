@@ -329,7 +329,19 @@
         #ev-list .loc { color: #94a3b8; }
         .ev-marker { background: #f472b6; border: 2px solid #fff; border-radius: 50%;
             width: 16px; height: 16px; box-shadow: 0 0 8px #f472b6; }
-        /* event upload page */
+        /* snap location page */
+        #snap-upload {
+            position: fixed; inset: 0; z-index: 40; display: none;
+            background: #0b1220; color: #e2e8f0; padding: 24px; box-sizing: border-box;
+        }
+        #snap-upload h2 { color: #7dd3fc; margin: 0 0 6px; }
+        #snap-upload .sub { color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
+        #snap-upload input[type=file] { color: #94a3b8; margin: 12px 0; }
+        #snap-upload button { background: #16a34a; color: #fff; border: none;
+            border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
+        #snap-upload button.secondary { background: #1e293b; color: #7dd3fc; }
+        #snap-upload .status { margin-top: 14px; color: #facc15; font-size: 13px; min-height: 18px; }
+
         #ev-upload {
             position: fixed; inset: 0; z-index: 40; display: none;
             background: #0b1220; color: #e2e8f0; padding: 24px; box-sizing: border-box;
@@ -459,7 +471,25 @@
             <div id="cam-sheet">
                 <div class="cam-opt" data-act="timetable">📅 Upload timetable</div>
                 <div class="cam-opt" data-act="poster">🎪 Event poster</div>
-                <div class="cam-opt" data-act="snap">📍 Snap current location (coming soon)</div>
+                <div class="cam-opt" data-act="snap">📍 Snap my location</div>
+            </div>
+            <!-- snap location page -->
+            <div id="snap-upload">
+                <button class="secondary" id="snap-back" style="float:right">✕ Back to map</button>
+                <h2>Snap My Location</h2>
+                <div class="sub">Take a photo of your surroundings (room door display, canteen, lift…) and I'll figure out where you are.</div>
+                <input type="file" id="snap-photo" accept="image/*" capture="environment">
+                <div>
+                    <button id="snap-submit">Find my location</button>
+                    <span class="status" id="snap-status"></span>
+                </div>
+                <div id="snap-result" style="display:none;margin-top:16px">
+                    <div id="snap-desc" style="color:#7dd3fc;font-size:15px;margin-bottom:4px"></div>
+                    <div id="snap-alt" style="color:#94a3b8;font-size:12px;margin-bottom:10px"></div>
+                    <label style="font-size:12px;color:#94a3b8;text-transform:uppercase">Destination</label>
+                    <input id="snap-dest" placeholder="e.g. 6305 or library" style="width:100%;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:10px;box-sizing:border-box;font-size:14px">
+                    <button id="snap-go" style="margin-top:10px">🧭 Navigate</button>
+                </div>
             </div>
             <div id="ev-filter-bar">
                 <button data-p="today">Today</button>
@@ -874,7 +904,11 @@
                         document.getElementById('ev-done').textContent = '';
                         document.getElementById('ev-qbox').style.display = 'none';
                     }
-                    // 'snap' is a placeholder for a future feature
+                    if (opt.dataset.act === 'snap') {
+                        document.getElementById('snap-upload').style.display = 'block';
+                        document.getElementById('snap-result').style.display = 'none';
+                        document.getElementById('snap-status').textContent = '';
+                    }
                 });
             });
             document.getElementById('tt-back').addEventListener('click', () => {
@@ -934,6 +968,110 @@
                 });
             });
             refreshEvents();          // show saved events + filter bar on load
+            setupSnapUI();
+        }
+
+        // ==========================================================
+        // P2: snap-to-locate — photo -> position -> navigate panel
+        // ==========================================================
+        let snapPosition = null;
+
+        function setupSnapUI() {
+            document.getElementById('snap-back').addEventListener('click', () => {
+                document.getElementById('snap-upload').style.display = 'none';
+            });
+            document.getElementById('snap-submit').addEventListener('click', doSnap);
+            document.getElementById('snap-go').addEventListener('click', doSnapRoute);
+        }
+
+        async function doSnap() {
+            const status = document.getElementById('snap-status');
+            const file = document.getElementById('snap-photo').files[0];
+            if (!file) { status.textContent = 'Take or choose a photo first.'; return; }
+            status.textContent = 'Working out where you are…';
+            try {
+                const fd = new FormData();
+                fd.append('photo', file);
+                const r = await fetch(API + '/snap', { method: 'POST', body: fd });
+                const d = await r.json();
+                status.textContent = '';
+                if (!d.position) {
+                    status.textContent = d.message || 'Could not identify the location — try a room door display or a clear landmark.';
+                    return;
+                }
+                snapPosition = d.position;
+                document.getElementById('snap-result').style.display = 'block';
+                document.getElementById('snap-desc').textContent =
+                    `📍 ${d.position.description} (Building ${d.position.building}, Level ${d.position.level})`;
+                const alts = (d.candidates || []).slice(1)
+                    .map(c => `${c.description}`).join(' · ');
+                document.getElementById('snap-alt').textContent =
+                    alts ? `Also possible: ${alts}` : '';
+            } catch (e) {
+                status.textContent = 'Could not reach the backend — is it running?';
+            }
+        }
+
+        async function doSnapRoute() {
+            const dest = document.getElementById('snap-dest').value.trim();
+            if (!dest || !snapPosition) return;
+            document.getElementById('snap-status').textContent = 'Finding the route…';
+            try {
+                const r = await fetch(`${API}/route?fromNode=${encodeURIComponent(snapPosition.node)}&to=${encodeURIComponent(dest)}`);
+                const d = await r.json();
+                document.getElementById('snap-status').textContent = '';
+                if (d.error) { document.getElementById('snap-status').textContent = d.error; return; }
+                document.getElementById('snap-upload').style.display = 'none';
+                showGraphRoute(d, snapPosition);
+            } catch (e) {
+                document.getElementById('snap-status').textContent = 'Could not reach the backend.';
+            }
+        }
+
+        // draw the waypoint-graph route on the map + list segments
+        let routeLineSrc = null, segMarkers = [];
+        function showGraphRoute(route, fromPos) {
+            // blue glowing line along the path nodes
+            const coords = route.nodes.map(n => [n.lng, n.lat]);
+            if (!map.getSource('p2-route')) {
+                map.addSource('p2-route', { type: 'geojson', data: emptyFC() });
+                map.addLayer({
+                    id: 'p2-route-line', type: 'line', source: 'p2-route',
+                    layout: { 'line-cap': 'round', 'line-join': 'round' },
+                    paint: { 'line-color': '#38bdf8', 'line-width': 5,
+                             'line-opacity': 0.9, 'line-blur': 1 }
+                });
+            }
+            map.getSource('p2-route').setData({
+                type: 'Feature', geometry: { type: 'LineString', coordinates: coords }
+            });
+            // popup at destination
+            const end = route.nodes[route.nodes.length - 1];
+            popup.remove();
+            popup.setLngLat(coords[coords.length - 1])
+                .setHTML(`<b>🧭 ${route.totalMinutes} min walk</b><br>` +
+                    route.segments.map(s => `${s.id}: ${s.instruction}`).join('<br>'))
+                .addTo(map);
+            map.flyTo({ center: coords[Math.floor(coords.length / 2)], zoom: 18.5, pitch: 50, duration: 1200 });
+            // store for the instruction-list teammate's tick feature
+            window.P2_ROUTE = { from: fromPos, route: route };
+            // tap the route line again -> show the instructions popup again
+            if (!map.__p2RouteClickBound) {
+                map.__p2RouteClickBound = true;
+                map.on('click', 'p2-route-line', (e) => {
+                    const r = window.P2_ROUTE && window.P2_ROUTE.route;
+                    if (!r) return;
+                    const lngs = r.nodes.map(n => n.lng);
+                    const mid = r.nodes[Math.floor(r.nodes.length / 2)];
+                    popup.setLngLat([mid.lng, mid.lat])
+                        .setHTML(`<b>🧭 ${r.totalMinutes} min walk</b><br>` +
+                            r.segments.map(s => `${s.id}: ${s.instruction}`).join('<br>'))
+                        .addTo(map);
+                });
+                // pointer feedback on hover
+                map.on('mouseenter', 'p2-route-line', () => map.getCanvas().style.cursor = 'pointer');
+                map.on('mouseleave', 'p2-route-line', () => map.getCanvas().style.cursor = '');
+            }
         }
 
         async function refreshEvents() {

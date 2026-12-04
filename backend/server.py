@@ -348,14 +348,46 @@ def get_find_room(code: str):
     return room
 
 @app.get("/route")
-def get_route(from_: str = None, to: str = "", fromLat: float = None, fromLng: float = None):
-    dest, _ = find_room(to)
-    if not dest:
-        raise HTTPException(404, {"error": "destination room not found", "to": to})
+def get_route(from_: str = None, to: str = "", fromLat: float = None, fromLng: float = None,
+              fromNode: str = None):
+    """Graph-based route when both endpoints are waypoint nodes (or resolvable to them);
+    falls back to straight-line estimate otherwise."""
+    trace = []
+    # resolve 'to' -> waypoint node or room coordinates
+    dst_node = to if to in WP_NODES else None
+    dest = None
+    if not dst_node:
+        dest, score, quality, alts = find_room(to)
+        if not dest:
+            raise HTTPException(404, {"error": "destination not found", "to": to})
+        # map destination room onto nearest graph node on the same level+building
+        dst_node = min(
+            (n for n, p in WP_NODES.items()
+             if p.get("building") == dest.get("buildingNum") and p.get("level") == dest.get("level")),
+            key=lambda n: (WP_NODES[n]["lat"] - dest["lat"]) ** 2 + (WP_NODES[n]["lng"] - dest["lng"]) ** 2,
+            default=None)
+
+    # resolve 'from' -> waypoint node
+    src_node = fromNode if fromNode in WP_NODES else None
+    if not src_node:
+        for n, p in WP_NODES.items():     # nearest node to given GPS point
+            if fromLat is not None:
+                src_node = min(WP_NODES, key=lambda n:
+                    (WP_NODES[n]["lat"] - fromLat) ** 2 + (WP_NODES[n]["lng"] - (fromLng or 0)) ** 2)
+                break
+
+    if src_node and dst_node:
+        gr = graph_route(src_node, dst_node)
+        if gr:
+            gr["source"] = "waypoint-graph"
+            return gr
+    # fallback: straight line
+    if dest is None:
+        raise HTTPException(404, {"error": "no route", "to": to})
     if fromLat is None and from_:
         fromLat, fromLng = map(float, from_.split(","))
     if fromLat is None:
-        fromLat, fromLng = 3.0652, 101.6071   # campus centre default
+        fromLat, fromLng = 3.0652, 101.6071
     return route_between(fromLat, fromLng, dest["lat"], dest["lng"], dest["roomId"])
 
 @app.post("/timetable")
@@ -628,6 +660,183 @@ def _extract_events(image_b64: str | None, text: str | None, trace: list):
             "organizer": str(a.get("organizer", "")).strip(),
         })
     return out
+
+# ---------------------------------------------------------------- waypoint graph
+WP = json.load(open(BASE / "waypoints.json"))
+WP_NODES = WP["nodes"]
+WP_EDGES = WP["edges"]
+WALK_SPEED = WP["meta"]["walkSpeedMPerMin"]
+
+def _graph_adj():
+    adj = {n: [] for n in WP_NODES}
+    for a, b, mins in WP_EDGES:
+        adj[a].append((b, float(mins)))
+        adj[b].append((a, float(mins)))
+    return adj
+
+def graph_route(src: str, dst: str):
+    """Dijkstra over the waypoint graph. Returns (segments, totalMinutes) or None."""
+    if src not in WP_NODES or dst not in WP_NODES:
+        return None
+    import heapq
+    adj = _graph_adj()
+    dist = {src: 0.0}
+    prev = {}
+    pq = [(0.0, src)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist.get(u, 1e9):
+            continue
+        if u == dst:
+            break
+        for v, w in adj[u]:
+            nd = d + w
+            if nd < dist.get(v, 1e9):
+                dist[v] = nd
+                prev[v] = u
+                heapq.heappush(pq, (nd, v))
+    if dst not in prev and src != dst:
+        return None
+    # walk back the path
+    path = [dst]
+    while path[-1] != src:
+        path.append(prev[path[-1]])
+    path.reverse()
+
+    def node_info(n):
+        p = WP_NODES[n]
+        return {"id": n, "desc": p.get("desc", n), "building": p.get("building"),
+                "level": p.get("level"), "lat": p["lat"], "lng": p["lng"]}
+
+    segments, seg_id = [], 1
+    for a, b in zip(path, path[1:]):
+        pa, pb = WP_NODES[a], WP_NODES[b]
+        if pa["type"] == "lift" or pb["type"] == "lift":
+            t = "lift"
+        elif pa.get("level") != pb.get("level"):
+            t = "stairs"
+        else:
+            t = "walk"
+        mins = next(w for x, y, w in WP_EDGES if {x, y} == {a, b})
+        if t == "stairs":
+            direction = "up" if (pb.get("level") or 0) > (pa.get("level") or 0) else "down"
+            inst = f"Take the stairs {direction} to Level {pb.get('level')}"
+        elif t == "lift":
+            inst = f"Take the lift to Level {pb.get('level')}"
+        else:
+            inst = f"Walk from {pa.get('desc', a)} to {pb.get('desc', b)}"
+        segments.append({"id": f"s{seg_id}", "instruction": inst, "type": t,
+                         "from": node_info(a), "to": node_info(b), "minutes": round(mins, 1)})
+        seg_id += 1
+    # merge consecutive lift segments into one (lift shafts chain across levels)
+    merged = []
+    for s in segments:
+        if merged and s["type"] == "lift" and merged[-1]["type"] == "lift":
+            m = merged[-1]
+            m["to"] = s["to"]
+            m["minutes"] = round(m["minutes"] + s["minutes"], 1)
+            m["instruction"] = f"Take the lift from Level {m['from']['level']} to Level {s['to']['level']}"
+        else:
+            merged.append(s)
+
+    # renumber so IDs are consecutive (s1, s2, ...) for the tick-list feature
+    for i, s in enumerate(merged, 1):
+        s["id"] = f"s{i}"
+
+    return {"segments": merged,
+            "totalMinutes": round(sum(s["minutes"] for s in merged), 1),
+            "nodes": [node_info(n) for n in path]}
+
+SNAP_PROMPT = """This photo was taken inside or around Monash University Malaysia Building 6A
+(or the walkway to the Library). Identify WHERE the photographer is standing.
+Read any visible room identifiers: door LCD displays show e.g. "Tutorial 6305 (42)",
+wall signs show room codes like 6-3-04 or 6304.
+Also note landmarks: canteen/food stalls, lifts (blue "6" directory board), stairs,
+toilets, water dispenser, Maybank/kkmart, Monash EI Hub, O.W.L, prayer room,
+Library Learning Commons glass entrance.
+Return ONLY JSON: {"roomId": "<room code or empty>", "landmark": "<one of canteen,
+lift, stairs, toilets, water dispenser, maybank, ei hub, owl, prayer room, library
+entrance, corridor, or empty>", "level": <1|2|3|null>, "clues": "<what you read>"}"""
+
+@app.post("/snap")
+async def snap(photo: UploadFile = File(...)):
+    """Photo of surroundings -> inferred position (building/level/node)."""
+    if not client:
+        raise HTTPException(503, "ILMU_API_KEY not configured")
+    trace = []
+    t0 = time.time()
+    try:
+        img = await photo.read()
+        b64 = __import__("base64").b64encode(img).decode()
+        messages = [{"role": "user", "content": [
+            {"type": "text", "text": SNAP_PROMPT},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+        ]}]
+        r = client.chat.completions.create(model=VISION_MODEL, messages=messages, max_tokens=500)
+        raw = r.choices[0].message.content
+        trace.append({"step": "snap", "model": VISION_MODEL,
+                      "ms": round((time.time() - t0) * 1000), "output_preview": raw[:400]})
+        m = re.search(r"\{.*\}", raw, re.S)
+        if not m:
+            raise ValueError("no JSON in vision output")
+        seen = json.loads(m.group(0))
+    except Exception as e:
+        trace.append({"step": "error", "error": str(e)[:200]})
+        return JSONResponse({"error": "snap failed", "detail": str(e)[:200], "trace": trace},
+                            status_code=502)
+
+    candidates = []
+    room_id = str(seen.get("roomId", "")).strip()
+    if room_id:
+        room, score, quality, alts = find_room(room_id)
+        if room:
+            # nearest waypoint node on that level
+            lvl = room["level"]
+            node = min((n for n, p in WP_NODES.items()
+                        if p.get("level") == lvl and p.get("building") == room["buildingNum"]),
+                       key=lambda n: (WP_NODES[n]["lat"] - room["lat"]) ** 2 +
+                                     (WP_NODES[n]["lng"] - room["lng"]) ** 2, default=None)
+            candidates.append({"source": "room-sign", "read": room_id, "confidence": 0.9,
+                               "node": node or "L" + str(lvl), "roomId": room["roomId"],
+                               "building": room["building"], "level": lvl,
+                               "lat": room["lat"], "lng": room["lng"],
+                               "description": f"Outside room {room['title']}"})
+    landmark = str(seen.get("landmark", "")).strip().lower()
+    level = seen.get("level")
+    if landmark:
+        alias = {"canteen": "canteen", "lift": "liftL1", "stairs": "L1",
+                 "toilets": "toiletL1", "toilet": "toiletL1",
+                 "water dispenser": "toiletL1", "maybank": "maybank",
+                 "ei hub": "eiHub", "owl": "owl", "prayer room": "prayerRoom",
+                 "library entrance": "libEntranceL1", "corridor": "L1"}
+        for key, node in alias.items():
+            if key in landmark:
+                p = WP_NODES[node]
+                lvl = level if level in (1, 2, 3) else p.get("level")
+                # pick the level-matching node for lifts/toilets (same shaft each level)
+                lvl_map = {"liftL1": "liftL1 liftL2 liftL3".split(),
+                           "toiletL1": "toiletL1 toiletL2 toiletL3".split()}
+                if node in lvl_map.get(node, []) or (node.startswith("lift") or node.startswith("toilet")):
+                    base = node.rstrip("123") if node.startswith("lift") else node[:7] + "L"
+                else:
+                    base = None
+                nnode = node
+                if node.startswith("lift") and lvl in (1, 2, 3):
+                    nnode = {"1": "liftL1", "2": "liftL2", "3": "liftL3"}[str(lvl)]
+                if node == "toiletL1" and lvl in (1, 2, 3):
+                    nnode = {"1": "toiletL1", "2": "toiletL2", "3": "toiletL3"}[str(lvl)]
+                pp = WP_NODES[nnode]
+                candidates.append({"source": "landmark", "read": landmark, "confidence": 0.7,
+                                   "node": nnode, "roomId": None, "building": pp["building"],
+                                   "level": lvl, "lat": pp["lat"], "lng": pp["lng"],
+                                   "description": pp["desc"]})
+                break
+    if not candidates:
+        return JSONResponse({"position": None, "candidates": [],
+                             "message": "Could not identify the location. Try a photo showing a room door display or a clear landmark.",
+                             "seen": seen, "trace": trace})
+    candidates.sort(key=lambda c: -c["confidence"])
+    return {"position": candidates[0], "candidates": candidates, "seen": seen, "trace": trace}
 
 @app.get("/demo")
 def demo():
