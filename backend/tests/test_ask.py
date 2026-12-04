@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from app.services import agent, route_planner
+from app.services import agent, answer_cache, place_finder, route_planner
 
 WAV_BYTES = b"RIFF0000WAVEfmt "  # tiny non-valid header; client is stubbed
 
@@ -38,10 +38,10 @@ def isolated_caches(monkeypatch, tmp_path):
     from app.data import loaders
     monkeypatch.setattr(route_planner, "CACHE_FILE", tmp_path / "route_cache.json")
     monkeypatch.setattr(route_planner, "_cache", {})
-    monkeypatch.setattr(agent, "_CACHE_FILE", tmp_path / "agent_cache.json")
-    monkeypatch.setattr(agent, "_query_cache", {})
-    monkeypatch.setattr(agent, "_corpus_vectors", [])
-    monkeypatch.setattr(agent, "_corpus", None)
+    monkeypatch.setattr(answer_cache, "CACHE_FILE", tmp_path / "agent_cache.json")
+    monkeypatch.setattr(place_finder, "_query_cache", {})
+    monkeypatch.setattr(place_finder, "_corpus_vectors", [])
+    monkeypatch.setattr(place_finder, "_corpus", None)
     monkeypatch.setattr(agent, "_state", {})
     monkeypatch.setattr(loaders, "AUDIO_CACHE_DIR", tmp_path / "audio")
     yield
@@ -163,7 +163,7 @@ def embeddings(monkeypatch):
     shortlist name by token overlap.
     """
     state = {"queries": [], "rerank_calls": [], "prefer": None}
-    monkeypatch.setattr(agent.config, "API_KEY", "test-key")
+    monkeypatch.setattr(place_finder.config, "API_KEY", "test-key")
 
     def fake_embed(texts):
         state["queries"].extend(texts)
@@ -184,8 +184,8 @@ def embeddings(monkeypatch):
             return [{"index": 0, "relevance_score": 0.02}]  # below threshold
         return []
 
-    monkeypatch.setattr(agent.ilmu_embed, "embed", fake_embed)
-    monkeypatch.setattr(agent.ilmu_embed, "rerank", fake_rerank)
+    monkeypatch.setattr(place_finder.ilmu_embed, "embed", fake_embed)
+    monkeypatch.setattr(place_finder.ilmu_embed, "rerank", fake_rerank)
     return state
 
 
@@ -199,8 +199,13 @@ def tts(monkeypatch):
         state["calls"].append(text)
         return b"mp3-bytes"
 
-    monkeypatch.setattr(agent.ilmu_tts, "synthesize", fake_synthesize)
+    monkeypatch.setattr(answer_cache.ilmu_tts, "synthesize", fake_synthesize)
     return state
+
+
+def _json_reply(chosen, text):
+    """The final answer the model must produce: {"chosen": ..., "reply": ...}."""
+    return json.dumps({"chosen": chosen, "reply": text})
 
 
 def _get_trace(body, step):
@@ -214,7 +219,7 @@ def _lib_route_script():
         {"tools": [("findPlace", {"text": "Auditorium 2"})]},
         {"tools": [("getWeather", {}),
                    ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
-        {"reply": REPLY_COVERED},
+        {"reply": _json_reply("covered", REPLY_COVERED)},
     ]
 
 
@@ -248,7 +253,7 @@ def test_ask_clear_chooses_fastest(client, weather, mazemap_paths, model,
     script = [
         {"tools": [("getWeather", {}),
                    ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
-        {"reply": REPLY_FASTEST},
+        {"reply": _json_reply("fastest", REPLY_FASTEST)},
     ]
     model(script)
     r = client.post("/ask", data={"text": "How to go Library?"})
@@ -266,7 +271,7 @@ def test_ask_haze_chooses_covered(client, weather, mazemap_paths, model,
     model([
         {"tools": [("getWeather", {}),
                    ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
-        {"reply": REPLY_COVERED},
+        {"reply": _json_reply("covered", REPLY_COVERED)},
     ])
     r = client.post("/ask", data={"text": "Jerebu, how to go Library?"})
     body = r.json()
@@ -276,14 +281,15 @@ def test_ask_haze_chooses_covered(client, weather, mazemap_paths, model,
 
 def test_ask_covered_null_answer_is_fastest(client, weather, model,
                                             embeddings, tts, monkeypatch):
-    """covered: null in the plan -> fastest is already sheltered."""
+    """covered: null in the plan -> chosen is forced to fastest even when
+    the model says covered."""
     embeddings["prefer"] = "Auditorium 2"
     monkeypatch.setattr(route_planner, "plan", lambda f, t: {
         "source": "test", "fastest": {"minutes": 2, "openMetres": 0.0},
         "covered": None})
     model([
         {"tools": [("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
-        {"reply": REPLY_FASTEST_SHELTERED},
+        {"reply": _json_reply("covered", REPLY_FASTEST_SHELTERED)},
     ])
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
@@ -293,14 +299,37 @@ def test_ask_covered_null_answer_is_fastest(client, weather, model,
     assert "already sheltered" in body["reply"]
 
 
-def test_chosen_detected_from_reply():
-    """chosen is inferred from the model's own wording."""
+def test_parse_answer_uses_model_json():
+    """The model's final JSON {"chosen", "reply"} is used directly."""
     covered = {"minutes": 3, "via": "bridge"}
-    assert agent._chosen(REPLY_COVERED, covered) == "covered"
-    assert agent._chosen(REPLY_FASTEST, covered) == "fastest"
-    # covered null pins fastest regardless of wording
-    assert agent._chosen(REPLY_COVERED, None) == "fastest"
-    assert agent._chosen("", None) == "fastest"
+    agent._state["fastest"] = covered
+    agent._state["covered"] = covered
+
+    chosen, reply = agent._parse_answer(
+        _json_reply("covered", REPLY_COVERED))
+    assert chosen == "covered"
+    assert reply == REPLY_COVERED
+
+    chosen, reply = agent._parse_answer(
+        _json_reply("fastest", REPLY_FASTEST))
+    assert chosen == "fastest"
+
+
+def test_parse_answer_invalid_json_falls_back_to_weather():
+    """Invalid JSON -> weather decides: covered on rain/haze, else fastest;
+    the raw text becomes the reply."""
+    agent._state["weather"] = {"forecast": {"condition": "rain"}}
+    chosen, reply = agent._parse_answer("Take the bridge, you'll stay dry.")
+    assert chosen == "covered"
+    assert reply == "Take the bridge, you'll stay dry."
+
+    agent._state["weather"] = {"forecast": {"condition": "clear"}}
+    chosen, _ = agent._parse_answer("no json at all {broken")
+    assert chosen == "fastest"
+
+    agent._state.clear()
+    chosen, _ = agent._parse_answer("no weather, no json")
+    assert chosen == "fastest"
 
 
 def test_ask_speak_returns_audio_url(client, weather, mazemap_paths, model,
@@ -368,8 +397,9 @@ def test_ask_unknown_place_no_options(client, weather, mazemap_paths, model,
     """Endpoints unresolved -> no options, model answers plainly."""
     model([
         {"tools": [("findPlace", {"text": "Narnia"})]},
-        {"reply": "Which place do you mean? I know Auditorium, Library, "
-                  "B4-B6, Canteen."},
+        {"reply": _json_reply(
+            None, "Which place do you mean? I know Auditorium, Library, "
+                  "B4-B6, Canteen.")},
     ])
     r = client.post("/ask", data={"text": "Where is Narnia?"})
     assert r.status_code == 200
@@ -409,7 +439,7 @@ def test_ask_weather_failure_model_answers_without_weather(client, mazemap_paths
     model([
         {"tools": [("getWeather", {}), ("planRoute", {"from": "Auditorium 2",
                                                       "to": "Library"})]},
-        {"reply": REPLY_COVERED},
+        {"reply": _json_reply("covered", REPLY_COVERED)},
     ])
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
@@ -450,13 +480,13 @@ def test_ask_rejects_non_audio_upload(client):
 # --- findPlace: embeddings + rerank over place names ---
 
 def test_find_place_exact_room_code():
-    place = agent.find_place("6304")
+    place = place_finder.find_place("6304")
     assert place is not None
     assert place["placeId"] and place["lat"] and place["lon"]
 
 
 def test_find_place_exact_name():
-    place = agent.find_place("Auditorium 2")
+    place = place_finder.find_place("Auditorium 2")
     assert place is not None
     assert "Auditorium" in place["name"]
 
@@ -464,7 +494,7 @@ def test_find_place_exact_name():
 def test_find_place_rerank_picks_library(embeddings):
     """Rojak phrasing resolved via embeddings + reranker over place names."""
     embeddings["prefer"] = "Library"
-    place = agent.find_place("library tak basah")
+    place = place_finder.find_place("library tak basah")
     assert place is not None
     assert "Library" in place["name"]
     assert any("librar" in q.lower() for q in embeddings["queries"])
@@ -473,17 +503,17 @@ def test_find_place_rerank_picks_library(embeddings):
 
 def test_find_place_unknown_returns_none(monkeypatch, embeddings):
     """No exact match, and rerank finds nothing relevant -> None."""
-    monkeypatch.setattr(agent.ilmu_embed, "rerank",
+    monkeypatch.setattr(place_finder.ilmu_embed, "rerank",
                         lambda q, d, top_n=None, return_documents=False: [])
-    assert agent.find_place("the moon") is None
+    assert place_finder.find_place("the moon") is None
 
 
 def test_find_place_low_relevance_rejected(monkeypatch, embeddings):
     """Below-threshold rerank scores resolve to None, not a guess."""
     def low(query, documents, top_n=None, return_documents=False):
         return [{"index": 0, "relevance_score": 0.05}]
-    monkeypatch.setattr(agent.ilmu_embed, "rerank", low)
-    assert agent.find_place("library tak basah") is None
+    monkeypatch.setattr(place_finder.ilmu_embed, "rerank", low)
+    assert place_finder.find_place("library tak basah") is None
 
 
 def test_find_place_embed_failure_uses_lexical_fallback(monkeypatch,
@@ -491,8 +521,8 @@ def test_find_place_embed_failure_uses_lexical_fallback(monkeypatch,
     """Embedding call down -> lexical shortlist keeps findPlace working."""
     def boom(texts):
         raise RuntimeError("embed down")
-    monkeypatch.setattr(agent.ilmu_embed, "embed", boom)
-    place = agent.find_place("library")
+    monkeypatch.setattr(place_finder.ilmu_embed, "embed", boom)
+    place = place_finder.find_place("library")
     assert place is not None
     assert "Library" in place["name"]
 
