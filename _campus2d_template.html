@@ -295,7 +295,64 @@
         #cam-sheet .cam-opt { padding: 13px 16px; border-bottom: 1px solid #1e293b; cursor: pointer; }
         #cam-sheet .cam-opt:last-child { border-bottom: none; }
         #cam-sheet .cam-opt:hover { background: #1e293b; }
-        /* timetable upload page (full-screen overlay) */
+        /* ============ P2: events UI ============ */
+        #ev-filter-bar {
+            position: absolute; left: 12px; bottom: 84px; z-index: 12;
+            display: none; background: #0f172aee; border: 1px solid #334155;
+            border-radius: 10px; overflow: hidden;
+        }
+        #ev-filter-bar button {
+            background: none; border: none; color: #94a3b8; padding: 7px 10px;
+            font-size: 12px; cursor: pointer;
+        }
+        #ev-filter-bar button.active { color: #f472b6; background: #1e293b; }
+        #ev-fab {
+            position: absolute; right: 12px; bottom: 140px; z-index: 12;
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #0f172aee; border: 1px solid #334155; color: #f472b6;
+            font-size: 17px; cursor: pointer; display: none;
+        }
+        #ev-list {
+            position: absolute; left: 8px; right: 8px; bottom: 132px; z-index: 12;
+            max-height: 42vh; overflow: auto; display: none;
+            background: #0f172aee; border: 1px solid #334155; border-radius: 12px;
+            color: #e2e8f0; font-size: 13px;
+        }
+        #ev-list h3 { margin: 0; padding: 10px 14px; font-size: 13px;
+            text-transform: uppercase; letter-spacing: 1px; color: #f472b6; }
+        #ev-list .ev-row { padding: 9px 14px; border-bottom: 1px solid #1e293b;
+            display: flex; justify-content: space-between; gap: 8px; }
+        #ev-list .ev-row .info { flex: 1; cursor: pointer; }
+        #ev-list .ev-row .info:hover { color: #f472b6; }
+        #ev-list .ev-row .del { background: #7f1d1d; color: #fecaca; border: none;
+            border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+        #ev-list .loc { color: #94a3b8; }
+        .ev-marker { background: #f472b6; border: 2px solid #fff; border-radius: 50%;
+            width: 16px; height: 16px; box-shadow: 0 0 8px #f472b6; }
+        /* event upload page */
+        #ev-upload {
+            position: fixed; inset: 0; z-index: 40; display: none;
+            background: #0b1220; color: #e2e8f0; padding: 24px; box-sizing: border-box;
+        }
+        #ev-upload h2 { color: #f472b6; margin: 0 0 6px; }
+        #ev-upload .sub { color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
+        #ev-upload textarea { width: 100%; height: 130px; background: #1e293b;
+            color: #e2e8f0; border: 1px solid #334155; border-radius: 8px;
+            padding: 10px; font-size: 13px; box-sizing: border-box; }
+        #ev-upload input[type=file] { color: #94a3b8; margin: 12px 0; }
+        #ev-upload button { background: #db2777; color: #fff; border: none;
+            border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
+        #ev-upload button.secondary { background: #1e293b; color: #f472b6; }
+        #ev-upload .status { margin-top: 14px; color: #facc15; font-size: 13px; min-height: 18px; }
+        #ev-upload .qbox { background: #1e293b; border: 1px solid #facc15;
+            border-radius: 8px; padding: 12px; margin-top: 14px; display: none; }
+        #ev-upload .qbox .q-item { margin-top: 10px; }
+        #ev-upload .qbox label { display: block; color: #facc15; font-size: 12px;
+            margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+        #ev-upload .qbox input { width: 100%; background: #0b1220;
+            color: #e2e8f0; border: 1px solid #334155; border-radius: 6px;
+            padding: 8px; box-sizing: border-box; font-size: 13px; }
+
         #tt-upload {
             position: fixed; inset: 0; z-index: 40; display: none;
             background: #0b1220; color: #e2e8f0;
@@ -401,10 +458,38 @@
             <button id="cam-fab" title="Camera">📷</button>
             <div id="cam-sheet">
                 <div class="cam-opt" data-act="timetable">📅 Upload timetable</div>
-                <div class="cam-opt" data-act="poster">🎪 Event poster (coming soon)</div>
+                <div class="cam-opt" data-act="poster">🎪 Event poster</div>
                 <div class="cam-opt" data-act="snap">📍 Snap current location (coming soon)</div>
             </div>
+            <div id="ev-filter-bar">
+                <button data-p="today">Today</button>
+                <button data-p="7d">7 days</button>
+                <button data-p="2w">2 weeks</button>
+                <button data-p="1m">1 month</button>
+                <button data-p="all" class="active">All</button>
+            </div>
+            <button id="ev-fab" title="Event list">🎪</button>
+            <div id="ev-list"><h3>🎪 Events</h3><div id="ev-rows"></div></div>
         </div>
+    </div>
+
+    <!-- event upload page -->
+    <div id="ev-upload">
+        <button class="secondary" id="ev-back" style="float:right">✕ Back to map</button>
+        <h2>Add Event</h2>
+        <div class="sub">Paste event text (WhatsApp, IG, announcement) or upload a poster photo.</div>
+        <textarea id="ev-text" placeholder="e.g.&#10;MUSA Gaming Night! Friday 7pm at 6-3-04. Hosted by MUSA Club."></textarea>
+        <input type="file" id="ev-photo" accept="image/*" capture="environment">
+        <div>
+            <button id="ev-submit">Extract event</button>
+            <span class="status" id="ev-status"></span>
+        </div>
+        <div class="qbox" id="ev-qbox">
+            <div id="ev-question" style="color:#e2e8f0"></div>
+            <div id="ev-qfields"></div>
+            <button id="ev-answer-btn" style="margin-top:10px">Submit answers</button>
+        </div>
+        <div class="status" id="ev-done"></div>
     </div>
 
     <!-- timetable upload page -->
@@ -784,7 +869,12 @@
                         document.getElementById('tt-done').textContent = '';
                         document.getElementById('tt-qbox').style.display = 'none';
                     }
-                    // 'poster' and 'snap' are placeholders for future features
+                    if (opt.dataset.act === 'poster') {
+                        document.getElementById('ev-upload').style.display = 'block';
+                        document.getElementById('ev-done').textContent = '';
+                        document.getElementById('ev-qbox').style.display = 'none';
+                    }
+                    // 'snap' is a placeholder for a future feature
                 });
             });
             document.getElementById('tt-back').addEventListener('click', () => {
@@ -810,6 +900,156 @@
                 if (ttItems.length) highlightRoom(ttItems.reduce((a, b) =>
                     (a.minutesUntil ?? Infinity) <= (b.minutesUntil ?? Infinity) ? a : b));
             });
+
+            setupEventUI();
+        }
+
+        // ==========================================================
+        // P2: events — poster/text -> pinned markers, period filter, list+delete
+        // ==========================================================
+        let evPeriod = 'all';
+        let evMarkers = [];
+
+        function setupEventUI() {
+            document.getElementById('ev-back').addEventListener('click', () => {
+                document.getElementById('ev-upload').style.display = 'none';
+            });
+            document.getElementById('ev-submit').addEventListener('click', () => doExtractEvent(null, null));
+            document.getElementById('ev-answer-btn').addEventListener('click', () => {
+                const parts = [...document.querySelectorAll('#ev-qfields input')]
+                    .map(inp => inp.value.trim()).filter(v => v);
+                if (parts.length && evDraft) doExtractEvent(evDraft, parts.join('; '));
+            });
+            document.getElementById('ev-fab').addEventListener('click', () => {
+                const list = document.getElementById('ev-list');
+                list.style.display = list.style.display === 'block' ? 'none' : 'block';
+                if (list.style.display === 'block') refreshEventList();
+            });
+            document.querySelectorAll('#ev-filter-bar button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    evPeriod = btn.dataset.p;
+                    document.querySelectorAll('#ev-filter-bar button')
+                        .forEach(b => b.classList.toggle('active', b === btn));
+                    refreshEvents();
+                });
+            });
+            refreshEvents();          // show saved events + filter bar on load
+        }
+
+        async function refreshEvents() {
+            try {
+                const r = await fetch(`${API}/events?period=${evPeriod}`);
+                const d = await r.json();
+                renderEventMarkers(d.events || []);
+                // keep filter bar / fab visible if the store has ANY events,
+                // regardless of the current period's result count
+                const ra = await fetch(`${API}/events?period=all`);
+                const total = ((await ra.json()).events || []).length;
+                document.getElementById('ev-filter-bar').style.display = total ? 'block' : 'none';
+                document.getElementById('ev-fab').style.display = total ? 'block' : 'none';
+                // no events left (e.g. after deleting the last one) -> close the list
+                if (!total) document.getElementById('ev-list').style.display = 'none';
+                else if (!d.events.length && evPeriod !== 'all') {
+                    document.getElementById('ev-list').style.display = 'none';
+                }
+            } catch (e) { /* backend offline */ }
+        }
+
+        function renderEventMarkers(events) {
+            for (const m of evMarkers) m.remove();
+            evMarkers = [];
+            const rows = document.getElementById('ev-rows');
+            rows.innerHTML = '';
+            for (const ev of events) {
+                if (!ev.lat) continue;
+                const el = document.createElement('div');
+                el.className = 'ev-marker';
+                const mk = new maplibregl.Marker({ element: el })
+                    .setLngLat([ev.lng, ev.lat])
+                    .setPopup(new maplibregl.Popup({ maxWidth: '280px' }).setHTML(
+                        `<b style="color:#f472b6">${ev.eventName}</b><br>` +
+                        `${ev.date}${ev.time ? ' · ' + ev.time : ''}<br>` +
+                        `Room ${ev.venue} · ${ev.building || ''} L${ev.level ?? ''}` +
+                        (ev.organizer ? `<br><span style="color:#94a3b8">${ev.organizer}</span>` : '')))
+                    .addTo(map);
+                evMarkers.push(mk);
+                const div = document.createElement('div');
+                div.className = 'ev-row';
+                div.innerHTML = `<div class="info"><b>${ev.eventName}</b><br>` +
+                    `<span class="loc">${ev.date}${ev.time ? ' ' + ev.time : ''} · ${ev.venue}</span></div>`;
+                const del = document.createElement('button');
+                del.className = 'del';
+                del.textContent = 'Delete';
+                del.addEventListener('click', async () => {
+                    await fetch(`${API}/events?eventName=${encodeURIComponent(ev.eventName)}&date=${encodeURIComponent(ev.date)}&roomId=${encodeURIComponent(ev.roomId || '')}`, { method: 'DELETE' });
+                    refreshEvents();
+                });
+                div.querySelector('.info').addEventListener('click', () => {
+                    document.getElementById('ev-list').style.display = 'none';
+                    map.flyTo({ center: [ev.lng, ev.lat], zoom: 19.5, duration: 1100 });
+                    mk.togglePopup();
+                });
+                div.appendChild(del);
+                rows.appendChild(div);
+            }
+        }
+
+        let evDraft = null;
+
+        async function doExtractEvent(draft, followUp) {
+            const status = document.getElementById('ev-status');
+            const done = document.getElementById('ev-done');
+            const qbox = document.getElementById('ev-qbox');
+            const text = document.getElementById('ev-text').value.trim();
+            const photoFile = document.getElementById('ev-photo').files[0];
+            if (!text && !photoFile && !draft) { status.textContent = 'Paste event text or choose a poster photo first.'; return; }
+            status.textContent = 'Reading the event…';
+            done.textContent = '';
+            try {
+                const fd = new FormData();
+                if (draft && followUp) { fd.append('draft', draft); fd.append('followUp', followUp); }
+                if (photoFile) fd.append('photo', photoFile);
+                if (text) fd.append('text', text);
+                const r = await fetch(API + '/event', { method: 'POST', body: fd });
+                const d = await r.json();
+                status.textContent = '';
+                if (d.needsClarification) {
+                    evDraft = JSON.stringify(d.draft);
+                    qbox.style.display = 'block';
+                    const qf = document.getElementById('ev-qfields');
+                    qf.innerHTML = '';
+                    const placeholders = { eventName: 'e.g. Gaming Night', venue: 'e.g. 6-3-04',
+                        date: 'e.g. 2026-12-10', time: 'e.g. 19:00' };
+                    for (const m of d.clarification.missingByItem) {
+                        for (const f of m.missing) {
+                            const wrap = document.createElement('div');
+                            wrap.className = 'q-item';
+                            const evName = m.draft.eventName ? ` (${m.draft.eventName})` : '';
+                            wrap.innerHTML = `<label>${f}${evName}</label>`;
+                            const inp = document.createElement('input');
+                            inp.placeholder = placeholders[f] || '';
+                            wrap.appendChild(inp);
+                            qf.appendChild(wrap);
+                        }
+                    }
+                    document.getElementById('ev-question').textContent =
+                        'Some info is missing. Please fill in:';
+                    return;
+                }
+                qbox.style.display = 'none';
+                evDraft = null;
+                const resolved = (d.items || []).filter(i => i.resolved);
+                document.getElementById('ev-upload').style.display = 'none';
+                document.getElementById('ev-text').value = '';
+                document.getElementById('ev-photo').value = '';
+                await refreshEvents();
+                done.textContent = resolved.length
+                    ? `✅ ${resolved.length} event${resolved.length > 1 ? 's' : ''} pinned on the map.`
+                    : 'No mappable venues found (online events are not pinned).';
+                setTimeout(() => { done.textContent = ''; }, 4000);
+            } catch (e) {
+                status.textContent = 'Could not reach the backend — is it running?';
+            }
         }
 
         async function doExtract(draft, followUp) {

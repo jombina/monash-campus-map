@@ -43,6 +43,7 @@ app.add_middleware(
 
 # ---------------------------------------------------------------- room index
 ROOMS = json.load(open(BASE / "rooms.json"))
+EVENTS_FILE = BASE / "events.json"
 
 def _search_variants(code: str):
     """'6-3-04' / '6304' -> building '6', level 3, number '04' variants."""
@@ -419,6 +420,214 @@ async def timetable(
                                  "question": clarification_question(missing)}
         resp["draft"] = items              # frontend echoes this back with followUp
     return resp
+
+EVENT_PROMPT = """You are reading a university event poster, flyer, WhatsApp message,
+Instagram caption or announcement text.
+Extract EVERY event as a JSON array. Each item:
+{"eventName": "Gaming Night", "venue": "6-3-04", "date": "2026-12-10",
+ "time": "19:00", "organizer": "MUSA Club"}
+Rules:
+- Copy text VERBATIM; never invent details.
+- venue is the room/building token (e.g. "6-3-04", "6304", "LD31", "Building 7 Atrium").
+  If it says Zoom/online, set venue to "Online".
+- date in YYYY-MM-DD when the poster shows a full date; if only "Friday" or
+  "Dec 12", resolve to the next such date given today's date: {today}.
+- time 24h HH:MM; "7pm" -> "19:00". Use "" if not shown.
+- organizer "" if not shown.
+Return ONLY the JSON array, no prose."""
+
+@app.post("/event")
+async def event(
+    photo: UploadFile | None = File(None),
+    text: str = Form(None),
+    draft: str = Form(None),
+    followUp: str = Form(None),
+):
+    """Extract events from a poster photo or text, resolve venues.
+
+    Same clarification contract as /timetable: response carries
+    needsClarification + draft; re-post with draft+followUp to fill gaps.
+    """
+    if not client:
+        raise HTTPException(503, "ILMU_API_KEY not configured")
+    trace = []
+    try:
+        if draft and followUp:
+            items = json.loads(draft)
+            trace.insert(0, {"step": "clarification", "userAnswer": followUp[:200]})
+            missing_ctx = [f for it in items for f in EVENT_REQUIRED if not it.get(f)]
+            merge_prompt = (f"{EVENT_PROMPT}\n\nEvents were extracted but these fields "
+                            f"are missing: {', '.join(missing_ctx) or 'none'}.\n"
+                            f"Current draft: {json.dumps(items)}\n"
+                            f"The student answered: \"{followUp}\"\n"
+                            f"Return the COMPLETE corrected JSON array. ONLY the JSON array.")
+            merged = parse_items(client.chat.completions.create(
+                model=CHAT_MODEL,
+                messages=[{"role": "user", "content": merge_prompt}],
+                max_tokens=2000).choices[0].message.content)
+            trace.append({"step": "merge", "output_preview": str(merged)[:300]})
+            if merged:
+                items = merged
+        elif photo:
+            img = await photo.read()
+            b64 = __import__("base64").b64encode(img).decode()
+            items = _extract_events(b64, None, trace)
+        elif text:
+            items = _extract_events(None, text, trace)
+        else:
+            raise HTTPException(400, "send a photo file or text field (or draft+followUp)")
+    except HTTPException:
+        raise
+    except Exception as e:
+        trace.append({"step": "error", "error": str(e)[:300]})
+        return JSONResponse({"error": "extraction failed", "detail": str(e)[:200],
+                             "items": [], "unresolved": [], "trace": trace}, status_code=502)
+
+    # resolve venues -> lat/lng
+    unresolved = []
+    for it in items:
+        it["eventName"] = str(it.get("eventName", "")).strip()
+        it["venue"] = str(it.get("venue", "")).strip()
+        it["date"] = str(it.get("date", "")).strip()
+        it["time"] = str(it.get("time", "")).strip()
+        it["organizer"] = str(it.get("organizer", "")).strip()
+        room, score, quality, alts = find_room(it["venue"])
+        it["resolved"] = room is not None
+        if room:
+            it["roomId"] = room["roomId"]
+            it["building"] = room["building"]
+            it["level"] = room["level"]
+            it["lat"] = room["lat"]
+            it["lng"] = room["lng"]
+            it["matchQuality"] = quality
+            if alts:
+                it["alternatives"] = alts
+            trace.append({"step": "findRoom", "args": {"code": it["venue"]},
+                          "result": {"roomId": room["roomId"], "quality": quality}})
+        else:
+            unresolved.append(it["venue"])
+            trace.append({"step": "findRoom", "args": {"code": it["venue"]},
+                          "result": {"unresolved": True}})
+
+    # persist into events.json (append, de-dup by name+date+venue)
+    store = []
+    if EVENTS_FILE.exists():
+        try:
+            store = json.loads(EVENTS_FILE.read_text())
+        except json.JSONDecodeError:
+            store = []
+    if not (draft and followUp):           # don't re-append during clarification merge
+        for it in items:
+            if it["resolved"]:
+                key = (it["eventName"], it["date"], it.get("roomId"))
+                if not any((e["eventName"], e["date"], e.get("roomId")) == key for e in store):
+                    store.append(it)
+        EVENTS_FILE.write_text(json.dumps(store, indent=1))
+
+    missing = _validate_events(items)
+    resp = {"items": items, "unresolved": unresolved, "trace": trace,
+            "saved": len(store), "source": "photo" if photo else
+            ("clarification" if draft else "text")}
+    if missing:
+        resp["needsClarification"] = True
+        resp["clarification"] = {"missingByItem": missing,
+                                 "question": _event_clarification_question(missing)}
+        resp["draft"] = items
+    return resp
+
+@app.get("/events")
+def list_events(period: str = "all"):
+    """Saved events. period = today | 7d | 2w | 1m | all."""
+    if not EVENTS_FILE.exists():
+        return {"events": []}
+    try:
+        store = json.loads(EVENTS_FILE.read_text())
+    except json.JSONDecodeError:
+        store = []
+    today = dt.date.today()
+    horizons = {"today": 0, "7d": 7, "2w": 14, "1m": 31}
+    def in_period(e):
+        try:
+            d = dt.date.fromisoformat(e.get("date", "")[:10])
+        except ValueError:
+            return period == "all" or period not in horizons
+        if period == "today":
+            return d == today
+        if period in horizons:
+            return today <= d <= today + dt.timedelta(days=horizons[period])
+        return True
+    return {"events": [e for e in store if in_period(e)]}
+
+@app.delete("/events")
+def delete_event(eventName: str = "", date: str = "", roomId: str = ""):
+    """Delete a saved event by name+date+roomId (all optional filters)."""
+    if not EVENTS_FILE.exists():
+        return {"deleted": 0, "saved": 0}
+    store = json.loads(EVENTS_FILE.read_text())
+    def keep(e):
+        if eventName and e.get("eventName") != eventName: return True
+        if date and e.get("date", "")[:10] != date: return True
+        if roomId and e.get("roomId") != roomId: return True
+        return False
+    store = [e for e in store if keep(e)]
+    EVENTS_FILE.write_text(json.dumps(store, indent=1))
+    return {"saved": len(store)}
+
+EVENT_REQUIRED = ["eventName", "venue", "date", "time"]
+EVENT_LABELS = {"eventName": "event name", "venue": "venue", "date": "date",
+                "time": "time", "organizer": "organizer"}
+
+def _validate_events(items: list):
+    missing_by_item = []
+    for idx, it in enumerate(items):
+        missing = [f for f in EVENT_REQUIRED if not it.get(f)]
+        if missing:
+            missing_by_item.append({"itemIndex": idx, "missing": missing,
+                                    "draft": {k: it.get(k, "") for k in EVENT_REQUIRED}})
+    return missing_by_item
+
+def _event_clarification_question(missing_by_item: list) -> str:
+    m = missing_by_item[0]
+    fields = ", ".join(EVENT_LABELS[f] for f in m["missing"])
+    ev = m["draft"].get("eventName")
+    return f"I'm missing the {fields} for {('\"' + ev + '\"') if ev else 'one event'}. Please fill in:"
+
+def _extract_events(image_b64: str | None, text: str | None, trace: list):
+    t0 = time.time()
+    today = dt.date.today().isoformat()
+    prompt = EVENT_PROMPT.replace("{today}", today)
+    if image_b64:
+        messages = [{"role": "user", "content": [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
+        ]}]
+        model = VISION_MODEL
+    else:
+        messages = [{"role": "user", "content": prompt + f"\n\nEvent text:\n{text}"}]
+        model = CHAT_MODEL
+    r = client.chat.completions.create(model=model, messages=messages, max_tokens=2000)
+    raw = r.choices[0].message.content
+    trace.append({"step": "extract", "model": model, "ms": round((time.time() - t0) * 1000),
+                  "output_preview": raw[:400]})
+    m = re.search(r"\[.*\]", raw, re.S)
+    if not m:
+        return []
+    try:
+        arr = json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return []
+    out = []
+    for a in arr:
+        if not isinstance(a, dict):
+            continue
+        out.append({
+            "eventName": str(a.get("eventName", "")).strip(),
+            "venue": str(a.get("venue", "")).strip(),
+            "date": str(a.get("date", "")).strip(),
+            "time": str(a.get("time", "")).strip(),
+            "organizer": str(a.get("organizer", "")).strip(),
+        })
+    return out
 
 @app.get("/demo")
 def demo():
