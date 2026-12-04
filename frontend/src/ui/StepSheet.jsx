@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pill } from './Sheet.jsx'
+import Sheet, { Pill } from './Sheet.jsx'
 
 const CHIP_BG = {
   mint: 'bg-mint',
@@ -30,8 +30,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
   }, [stepIndex])
 
   return (
-    <section aria-label="Route steps" className="sheet-enter glass-strong rounded-t-xl rounded-b-none border-b-0 px-gutter-lg pt-gutter-sm pb-gutter-lg flex flex-col gap-gutter-sm">
-      <div className="w-10 h-1 rounded-full bg-ink-2/25 mx-auto" />
+    <Sheet label="Route steps">
 
       {!arrived ? (
         <>
@@ -44,7 +43,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
 
           <div className="rounded-lg bg-lavender/75 border border-periwinkle px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm min-w-0">
-              <span className="w-9 h-9 rounded-full bg-periwinkle-deep text-white flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-full bg-periwinkle-deep text-white flex items-center justify-center shrink-0">
                 <span className="icon text-[20px]" aria-hidden="true">{step.icon}</span>
               </span>
               <div className="min-w-0">
@@ -109,6 +108,6 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
           </div>
         </div>
       )}
-    </section>
+    </Sheet>
   )
 }

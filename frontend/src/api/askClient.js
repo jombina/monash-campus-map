@@ -15,4 +15,4 @@ export async function ask({ text, audio }) {
   return res
 }
 
-export const askFallback = () => structuredClone(fallbackAsk)
+export const askFallback = () => fallbackAsk()

@@ -92,6 +92,7 @@ export default function App() {
 
   const askText = useCallback(
     async (text) => {
+      if (!text?.trim()) return
       setSheet('ask')
       setAskPhase('thinking')
       await trip.runAsk({ text })
@@ -174,10 +175,12 @@ export default function App() {
       <div className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
         <TopBar
           nextClass={trip.nextClass}
+          timetable={trip.timetable}
           weather={trip.weather}
           onWeather={trip.cycleWeather}
           onSearch={() => setSheet('search')}
           onClass={() => routeToClass(trip.nextClass)}
+          onSnap={() => setSheet('snap')}
         />
         <NextClassCard nextClass={trip.nextClass} onTap={() => routeToClass(trip.nextClass)} />
 

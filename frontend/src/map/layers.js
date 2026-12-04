@@ -37,6 +37,25 @@ export const buildingLayers = [
   },
 ]
 
+// Campus building names: always drawn (no collision culling) so every
+// building keeps its label at campus zoom.
+export const buildingLabelLayer = {
+  id: 'campus-labels',
+  type: 'symbol',
+  source: 'campus-labels',
+  minzoom: 15.5,
+  layout: {
+    'text-field': ['get', 'label'],
+    'text-font': ['Noto Sans Bold'],
+    'text-size': ['interpolate', ['linear'], ['zoom'], 15.5, 11, 18, 15],
+    'text-allow-overlap': true,
+    'text-ignore-placement': true,
+    'text-letter-spacing': 0.04,
+    'symbol-z-order': 'source',
+  },
+  paint: { 'text-color': '#3D5CE0', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2, 'text-halo-blur': 0.5 },
+}
+
 // The target building is drawn see-through so the floor plan stays readable.
 export const ghostLayer = {
   id: 'campus-target',

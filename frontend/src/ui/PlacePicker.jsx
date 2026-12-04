@@ -32,7 +32,7 @@ export default function PlacePicker({ places, snapPosition, onGo, onClose }) {
     <Sheet label="Search from and to">
       <div className="flex items-center justify-between">
         <span className="text-title-md font-extrabold text-ink">Where to?</span>
-        <button type="button" onClick={onClose} className="btn-spring w-9 h-9 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close search">
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close search">
           <span className="icon text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>

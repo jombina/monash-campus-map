@@ -94,3 +94,18 @@ function sliceAlong(coords, t) {
   }
   return out
 }
+
+// One label point per campus building (features with an id), at the centre
+// of its outer ring. B-codes read better than long names on a phone.
+export function buildingLabels(buildings) {
+  const features = []
+  for (const f of buildings.features) {
+    const { id, name, height } = f.properties
+    if (!id) continue
+    const ring = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]
+    const [lng, lat] = ring.reduce(([x, y], [a, b]) => [x + a / ring.length, y + b / ring.length], [0, 0])
+    const label = /^B\d/.test(id) ? id : name
+    features.push({ type: 'Feature', properties: { id, label, height }, geometry: { type: 'Point', coordinates: [lng, lat] } })
+  }
+  return { type: 'FeatureCollection', features }
+}

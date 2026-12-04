@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import campusBuildings from '../data/campusBuildings.json'
 import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
-import { routeLines } from './toGeoJson.js'
+import { buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
+import { buildingLabels, routeLines } from './toGeoJson.js'
+import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
 const EMPTY = { type: 'FeatureCollection', features: [] }
-const DRAW_MS = 800 // route draws in 800ms with a walking dot
 const PADDING = { top: 210, bottom: 300, left: 50, right: 50 }
 
 function hideBasemapBuildings(map) {
@@ -17,10 +17,10 @@ function hideBasemapBuildings(map) {
   }
 }
 
-// Map tilts in on open (380ms) — CSS class on the container.
 export default function CampusMap({ path, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
+  const deckRef = useRef(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -35,10 +35,16 @@ export default function CampusMap({ path, steps, stepIndex, arrived, from, to, r
       buildingLayers.forEach((l) => map.addLayer(l))
       map.addLayer(ghostLayer)
       routeLayers.forEach((l) => map.addLayer(l))
+      map.addSource('campus-labels', { type: 'geojson', data: buildingLabels(campusBuildings) })
+      map.addLayer(buildingLabelLayer)
+      deckRef.current = createRouteDeck(map)
       setReady(true)
       import('../data/campusRooms.json').then((m) => map.getSource('rooms')?.setData(m.default))
     })
-    return () => map.remove()
+    return () => {
+      deckRef.current?.destroy()
+      map.remove()
+    }
   }, [])
 
   // Route lines + step markers + camera. Redraw whenever the trip changes.
@@ -71,35 +77,18 @@ export default function CampusMap({ path, steps, stepIndex, arrived, from, to, r
       map.flyTo({ center: [target.lng, target.lat], zoom: 19, pitch: 45, bearing: -20, duration: 1600, padding: { top: 120, bottom: 160 } })
     }
 
-    // Route draws in from start to end with a walking dot.
-    const source = map.getSource('route')
-    const start = performance.now()
-    let frame
-    let dotMarker = null
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / DRAW_MS)
-      const data = routeLines(path ?? [], t)
-      source.setData(data)
-      if (t < 1) {
-        const last = (data.features.at(-1)?.geometry.coordinates ?? []).at(-1)
-        if (last && !dotMarker) {
-          dotMarker = new maplibregl.Marker({ element: walkDot() }).setLngLat(last).addTo(map)
-        } else if (dotMarker && last) {
-          dotMarker.setLngLat(last)
-        }
-        frame = requestAnimationFrame(tick)
-      } else if (dotMarker) {
-        dotMarker.remove()
-        dotMarker = null
-      }
-    }
-    frame = requestAnimationFrame(tick)
-
     return () => {
-      cancelAnimationFrame(frame)
       markers.forEach((m) => m?.remove())
     }
   }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, onEventTap, snapPosition])
+
+  // Static route line (MapLibre) under the deck.gl walking trail; both clear with the route.
+  useEffect(() => {
+    if (!ready) return
+    mapRef.current.getSource('route').setData(routeLines(path ?? []))
+    if (path?.length > 1) deckRef.current?.show(path)
+    else deckRef.current?.clear()
+  }, [ready, path])
 
   return <div ref={containerRef} className="map-tilt-in h-full w-full" />
 }
@@ -110,8 +99,3 @@ function pinLabel(target) {
   return target.name
 }
 
-function walkDot() {
-  const node = document.createElement('div')
-  node.innerHTML = '<div style="width:13px;height:13px;border-radius:9999px;background:#fff;border:3px solid #3D5CE0;box-shadow:0 2px 8px rgba(61,92,224,.5)"></div>'
-  return node
-}

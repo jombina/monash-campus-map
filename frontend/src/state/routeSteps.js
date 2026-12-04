@@ -85,10 +85,6 @@ export function buildSteps(option, fromPlace, toPlace) {
     }
     segIndex++
   }
-  if (flat.length < 2 && fromPlace && toPlace) {
-    flat.push({ lat: fromPlace.lat, lng: fromPlace.lng, floor: fromPlace.level, covered: false, segIndex: 0 })
-    flat.push({ lat: toPlace.lat, lng: toPlace.lng, floor: toPlace.level, covered: false, segIndex: 0 })
-  }
 
   // Non-bridge steps sit at an even fraction along the path so the map can
   // place their numbered dot.
@@ -113,29 +109,6 @@ export function graphOption(route, fromPlace, toPlace) {
     floors: [fromPlace?.level, toPlace?.level].filter((v) => v != null),
     via: null,
     segments: coords.length > 1 ? [{ coords, metres: Math.round(metres), seconds: metres / 1.3, floor: toPlace?.level ?? 1, indoor: false }] : [],
-  }
-}
-
-// Xin Yen's straight-line route: only used when /route itself fails.
-export function straightLineOption(fromPlace, toPlace) {
-  const metres = Math.max(20, mBetween(fromPlace, toPlace))
-  return {
-    type: 'fastest',
-    minutes: Math.max(1, Math.round((metres * 1.3) / 80)),
-    totalMetres: Math.round(metres),
-    openMetres: Math.round(metres),
-    indoorMetres: 0,
-    floors: [fromPlace?.level, toPlace?.level].filter((v) => v != null),
-    via: null,
-    segments: [
-      {
-        coords: [[fromPlace.lng, fromPlace.lat], [toPlace.lng, toPlace.lat]],
-        metres: Math.round(metres),
-        seconds: (metres * 1.3) / 1,
-        floor: fromPlace?.level ?? 1,
-        indoor: false,
-      },
-    ],
   }
 }
 

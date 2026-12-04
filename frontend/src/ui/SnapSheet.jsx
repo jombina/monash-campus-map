@@ -17,7 +17,7 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onE
     <Sheet label="Snap actions">
       <div className="flex items-center justify-between">
         <span className="text-title-md font-extrabold text-ink">Snap</span>
-        <button type="button" onClick={onClose} className="btn-spring w-9 h-9 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close snap sheet">
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close snap sheet">
           <span className="icon text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>
@@ -100,7 +100,7 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onE
       {snapPosition && (
         <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md flex flex-col gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
-            <span className="w-9 h-9 rounded-full bg-coral/25 flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-full bg-coral/25 flex items-center justify-center shrink-0">
               <span className="icon text-[18px] text-coral-ink" aria-hidden="true">my_location</span>
             </span>
             <p className="text-title-md font-extrabold text-ink">You're at {snapPosition.description ?? 'campus'}</p>
@@ -113,7 +113,7 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onE
                   key={i}
                   type="button"
                   onClick={() => onPickAlternative(a)}
-                  className="btn-spring min-h-[36px] px-gutter-sm py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink"
+                  className="btn-spring min-h-[44px] px-gutter-sm py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink"
                 >
                   {a.description}
                 </button>

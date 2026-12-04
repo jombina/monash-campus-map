@@ -66,16 +66,23 @@ export const fallbackTimetable = (now = new Date()) => {
   }
 }
 
-export const fallbackAsk = {
-  reply: "Take the Level 3 covered bridge to the Library, 4 minutes, you'll stay dry. Jom!",
-  chosen: "covered",
-  options: {
-    fastest: { minutes: 3, openMetres: 80, via: null },
-    covered: { minutes: 4, openMetres: 0, via: "B6A–B7 Level 3 bridge" },
-  },
-  weather: { forecast: { condition: "rain", text: "Afternoon thunderstorms" } },
-  audioUrl: null,
-  trace: [{ step: "fallback", reason: "backend-unreachable", ms: 0 }],
+// Prepared /ask answer, same shape as the backend's /ask payload (full route
+// options with segments + from/to endpoints) — used when the live call
+// fails, so the route still draws on the map. A factory so it can reuse the
+// prepared /route fallback declared below.
+export const fallbackAsk = () => {
+  const route = fallbackRoutes["1000776049|1000774330"]
+  return {
+    reply: "Take the Level 3 covered bridge to the Library, 4 minutes, you'll stay dry. Jom!",
+    chosen: "covered",
+    options: { fastest: route.fastest, covered: route.covered },
+    from: { placeId: "1000776049", name: "Auditorium 2", lat: AUD2.lat, lon: AUD2.lng, z: "1" },
+    to: { placeId: "1000774330", name: "Library Learning & Commons", lat: LIB.lat, lon: LIB.lng, z: "3" },
+    weather: { forecast: { condition: "rain", text: "Afternoon thunderstorms" } },
+    audioUrl: null,
+    fallback: true,
+    trace: [{ step: "fallback", reason: "backend-unreachable", ms: 0 }],
+  }
 }
 
 export const fallbackEvents = () => {

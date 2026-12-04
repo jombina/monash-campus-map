@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react'
 import Sheet from './Sheet.jsx'
+import { routeLabel } from './format/routeLabel.js'
 
 const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 2?', 'Where can I print near B4?']
 
 // Ask sheet: listening (waveform), thinking (agent step chips from trace,
 // 150ms apart), answer card + one-tap Manglish question chips.
+//
+// When the device has no microphone (getUserMedia unavailable) the listening
+// phase is skipped entirely: the sheet shows the text box + suggestion chips
+// instead of sending empty audio.
 export default function AskSheet({ phase, answer, chips, onDone, onAskText, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
+  const [draft, setDraft] = useState('')
+  const [hasMic] = useState(() => typeof navigator !== 'undefined' && !!(navigator.mediaDevices?.getUserMedia ?? navigator.getUserMedia))
+  const micPhase = phase === 'listening' ? (hasMic ? 'listening' : 'type') : phase
 
   // Chips appear one by one, 150ms apart, while the agent thinks.
   useEffect(() => {
@@ -19,24 +27,29 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
   }, [phase, chips])
 
   useEffect(() => {
-    if (phase === 'listening') {
+    if (micPhase === 'listening') {
       // auto-record: simulate a voice hold; real capture ends on onDone
       const t = setTimeout(() => onDone?.(), 2500)
       return () => clearTimeout(t)
     }
     return undefined
-  }, [phase, onDone])
+  }, [micPhase, onDone])
+
+  const submit = () => {
+    const text = draft.trim()
+    if (text) onAskText(text)
+  }
 
   return (
     <Sheet label="Ask assistant">
       <div className="flex items-center justify-between">
         <span className="text-title-md font-extrabold text-ink">Ask</span>
-        <button type="button" onClick={onClose} className="btn-spring w-9 h-9 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close ask sheet">
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close ask sheet">
           <span className="icon text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>
 
-      {phase === 'listening' && (
+      {micPhase === 'listening' && (
         <>
           <div className="flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs h-7 px-gutter-md rounded-full bg-coral/20">
@@ -51,6 +64,8 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
           </div>
         </>
       )}
+
+      {micPhase === 'type' && <AskTextBox draft={draft} setDraft={setDraft} onSubmit={submit} suggestions={SUGGESTIONS} onAskText={onAskText} />}
 
       {phase === 'thinking' && (
         <>
@@ -75,8 +90,8 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
               <p className="text-title-md font-extrabold text-ink">{answer.reply}</p>
               {answer.options && (
                 <p className="text-label-sm font-semibold text-ink-2 mt-gutter-xs">
-                  {answer.chosen === 'covered' ? 'Covered' : 'Fastest'} · {answer.options[answer.chosen]?.minutes ?? '?'} min
-                  {answer.options[answer.chosen]?.via ? ` · ${answer.options[answer.chosen].via}` : ''}
+                  {routeLabel(answer.options[answer.chosen])}
+                  {answer.options[answer.chosen]?.via ? ` · ${typeof answer.options[answer.chosen].via === 'string' ? answer.options[answer.chosen].via : answer.options[answer.chosen].via?.name ?? ''}` : ''}
                 </p>
               )}
             </div>
@@ -94,5 +109,44 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
         </>
       )}
     </Sheet>
+  )
+}
+
+// Text input shown when there is no microphone (or as the rojak prompt box):
+// type a question or tap a suggestion chip.
+function AskTextBox({ draft, setDraft, onSubmit, suggestions, onAskText }) {
+  return (
+    <>
+      <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
+        <p className="text-title-md font-extrabold text-ink">Type it in any rojak — "Hujan, how to go Library tak basah?"</p>
+        <div className="mt-gutter-sm flex items-center gap-gutter-xs">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
+            placeholder="Ask about a route..."
+            aria-label="Ask a question"
+            className="flex-1 min-w-0 rounded-full bg-lavender/60 px-gutter-md py-gutter-xs text-label-lg font-semibold text-ink outline-none focus:border-periwinkle border border-transparent"
+          />
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={!draft.trim()}
+            aria-label="Send question"
+            className={`btn-spring w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${draft.trim() ? 'bg-periwinkle-deep text-white' : 'bg-lavender/60 text-ink-2'}`}
+          >
+            <span className="icon text-[20px]" aria-hidden="true">send</span>
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-gutter-xs">
+        {suggestions.map((s) => (
+          <button key={s} type="button" onClick={() => onAskText(s)} className="btn-spring px-gutter-md py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink">
+            {s}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }

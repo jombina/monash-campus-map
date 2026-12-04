@@ -1,4 +1,6 @@
+import { motion } from 'motion/react'
 import Sheet, { Pill } from './Sheet.jsx'
+import { press, sheetMotion } from './motion/presets.js'
 
 const dateFmt = (d) => {
   try {
@@ -11,28 +13,34 @@ const dateFmt = (d) => {
 // Event mini card (pin tap): name, date and time, room, organizer.
 export function EventMiniCard({ event, onRoute, onClose }) {
   return (
-    <div className="sheet-enter glass-strong rounded-lg p-gutter-md flex items-center justify-between gap-gutter-sm">
-      <div className="flex items-center gap-gutter-sm min-w-0">
-        <span className="w-9 h-9 rounded-full bg-coral/25 flex items-center justify-center shrink-0">
-          <span className="icon text-[20px] text-coral-ink" aria-hidden="true">star</span>
+    <motion.div {...sheetMotion} className="glass-strong rounded-xl p-gutter-md flex flex-col gap-gutter-md">
+      <div className="flex items-start gap-gutter-sm">
+        <span className="w-11 h-11 rounded-full bg-coral/25 flex items-center justify-center shrink-0">
+          <span className="icon text-[22px] text-coral-ink" aria-hidden="true">star</span>
         </span>
-        <div className="min-w-0">
-          <p className="text-title-md font-extrabold text-ink truncate">{event.eventName}</p>
-          <p className="text-label-sm font-semibold text-ink-2 truncate">
-            {dateFmt(event.date)}{event.time ? ` · ${event.time}` : ''} · {event.venue}
+        <div className="min-w-0 flex-1">
+          <p className="text-title-lg font-extrabold text-ink truncate">{event.eventName}</p>
+          <p className="text-label-md font-semibold text-ink-2 truncate tabular-nums">
+            {dateFmt(event.date)}{event.time ? ` · ${event.time}` : ''}
           </p>
         </div>
-      </div>
-      <div className="flex items-center gap-gutter-xs shrink-0">
-        <button type="button" onClick={onRoute} className="btn-spring min-h-[44px] px-gutter-md rounded-full bg-periwinkle-deep text-white inline-flex items-center gap-gutter-xs">
-          <span className="icon text-[16px]" aria-hidden="true">directions</span>
-          <span className="text-label-sm font-semibold">Route</span>
-        </button>
-        <button type="button" onClick={onClose} className="btn-spring w-9 h-9 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close event card">
-          <span className="icon text-[16px]" aria-hidden="true">close</span>
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 -mr-gutter-xs -mt-gutter-xs rounded-full flex items-center justify-center text-ink-2 shrink-0" aria-label="Close event card">
+          <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
-    </div>
+      <div className="flex items-center gap-gutter-sm">
+        <Pill icon="location_on" className="min-w-0 min-h-[var(--spacing-touch)] px-gutter-md">{event.venue}</Pill>
+        <motion.button
+          {...press}
+          type="button"
+          onClick={onRoute}
+          className="ml-auto min-h-[var(--spacing-touch)] px-gutter-lg rounded-full bg-periwinkle-deep text-white inline-flex items-center gap-gutter-xs shrink-0 shadow-[0_6px_18px_rgba(61,92,224,.35)]"
+        >
+          <span className="icon text-[20px]" aria-hidden="true">directions_walk</span>
+          <span className="text-label-lg font-bold">Route</span>
+        </motion.button>
+      </div>
+    </motion.div>
   )
 }
 
@@ -42,7 +50,7 @@ export default function EventsSheet({ events, onPick, onClose }) {
     <Sheet label="Campus events">
       <div className="flex items-center justify-between">
         <span className="text-title-md font-extrabold text-ink">Events</span>
-        <button type="button" onClick={onClose} className="btn-spring w-9 h-9 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close events">
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close events">
           <span className="icon text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>
@@ -63,7 +71,7 @@ export default function EventsSheet({ events, onPick, onClose }) {
             <Pill icon="location_on">{e.venue}</Pill>
           </button>
         ))}
-        {!events?.length && <p className="text-label-md text-ink-2 px-gutter-sm">No events saved — add one from Snap with an event poster.</p>}
+        {!events?.length && <p className="text-label-md text-ink-2 px-gutter-sm">Snap an event poster to add one.</p>}
       </div>
     </Sheet>
   )
