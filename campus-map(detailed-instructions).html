@@ -1088,6 +1088,7 @@
             // hide route preview so the navigation view is clear
             document.getElementById('nav-results').style.display = 'none';
             document.getElementById('nav-start').style.display = 'none';
+            document.getElementById('sidebar').classList.remove('open');
             if (map.getLayer('route-line')) map.setLayoutProperty('route-line', 'visibility', 'none');
             if (map.getLayer('route-pts')) map.setLayoutProperty('route-pts', 'visibility', 'none');
             popup.remove();
