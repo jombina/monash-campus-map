@@ -1,0 +1,22 @@
+<!doctype html>
+<title>P2 Backend demo</title>
+<body style="font-family:system-ui;max-width:720px;margin:40px auto">
+<h2>Feature 2 demo — timetable → next class</h2>
+<p>Upload a timetable screenshot or paste text, then check the JSON response.</p>
+<form id="f">
+  <p><input type="file" id="photo" accept="image/*"></p>
+  <p><textarea id="text" rows="5" style="width:100%" placeholder="or paste timetable text, e.g.&#10;FIT1045 Tutorial 6-3-04 Thu 14:00-16:00&#10;FIT1055 Lecture 6001 Mon 10:00-12:00"></textarea></p>
+  <button>Submit</button>
+</form>
+<pre id="out" style="background:#f4f4f4;padding:12px;overflow:auto"></pre>
+<script>
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  if (photo.files[0]) fd.append("photo", photo.files[0]);
+  if (text.value) fd.append("text", text.value);
+  out.textContent = "loading…";
+  const r = await fetch("/timetable", {method: "POST", body: fd});
+  out.textContent = JSON.stringify(await r.json(), null, 2);
+};
+</script>
