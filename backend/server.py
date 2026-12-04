@@ -149,6 +149,30 @@ def walk_minutes(from_lat, from_lng, to_lat, to_lng):
     return max(1, round(dist * 1.3 / 80))    # 80 m/min ≈ 4.8 km/h
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+REQUIRED_FIELDS = ["unitCode", "room", "day", "startTime", "endTime"]
+FIELD_LABELS = {"unitCode": "unit code", "room": "room/venue",
+                "day": "day", "startTime": "start time", "endTime": "end time"}
+
+def validate_items(items: list):
+    """Flag items missing required info. Returns list of clarification requests."""
+    missing_by_item = []
+    for idx, it in enumerate(items):
+        missing = [f for f in REQUIRED_FIELDS if not it.get(f)]
+        if missing:
+            missing_by_item.append({"itemIndex": idx, "missing": missing,
+                                    "draft": {k: it.get(k, "") for k in REQUIRED_FIELDS}})
+    return missing_by_item
+
+def clarification_question(missing_by_item: list) -> str | None:
+    """One natural question covering the first incomplete item."""
+    if not missing_by_item:
+        return None
+    m = missing_by_item[0]
+    fields = ", ".join(FIELD_LABELS[f] for f in m["missing"])
+    draft = m["draft"]
+    known = ", ".join(f"{FIELD_LABELS[k]}: {draft[k]}" for k in REQUIRED_FIELDS if draft[k])
+    known = f" (I have: {known})" if known else ""
+    return f"I'm missing the {fields} for one class{known}. Could you tell me?"
 
 # ---------------------------------------------------------------- ILMU calls
 VISION_PROMPT = """You are reading a university timetable image or room sign.
@@ -334,12 +358,40 @@ def get_route(from_: str = None, to: str = "", fromLat: float = None, fromLng: f
     return route_between(fromLat, fromLng, dest["lat"], dest["lng"], dest["roomId"])
 
 @app.post("/timetable")
-async def timetable(photo: UploadFile | None = File(None), text: str = Form(None)):
+async def timetable(
+    photo: UploadFile | None = File(None),
+    text: str = Form(None),
+    draft: str = Form(None),
+    followUp: str = Form(None),
+):
+    """Extract classes from a photo or text.
+
+    If required info is missing, returns needsClarification + question.
+    The frontend then re-posts with draft=<previous items JSON> and
+    followUp=<the user's answer>; the answer is merged into the draft.
+    """
     if not client:
         raise HTTPException(503, "ILMU_API_KEY not configured")
     trace = []
     try:
-        if photo:
+        if draft and followUp:
+            items = json.loads(draft)
+            trace.insert(0, {"step": "clarification", "userAnswer": followUp[:200]})
+            missing_ctx = [f for it in items for f in REQUIRED_FIELDS if not it.get(f)]
+            merge_prompt = (f"{VISION_PROMPT}\n\nA student's timetable was extracted but "
+                            f"these fields are missing: {', '.join(missing_ctx) or 'none'}.\n"
+                            f"Current draft: {json.dumps(items)}\n"
+                            f"The student answered: \"{followUp}\"\n"
+                            f"Return the COMPLETE corrected JSON array (draft items with the "
+                            f"answer applied). Return ONLY the JSON array.")
+            merged = parse_items(client.chat.completions.create(
+                model=CHAT_MODEL,
+                messages=[{"role": "user", "content": merge_prompt}],
+                max_tokens=2000).choices[0].message.content)
+            trace.append({"step": "merge", "output_preview": str(merged)[:300]})
+            if merged:                     # model returned the full corrected array
+                items = merged
+        elif photo:
             img = await photo.read()
             b64 = __import__("base64").b64encode(img).decode()
             items = call_vision(b64, None, trace)
@@ -349,7 +401,7 @@ async def timetable(photo: UploadFile | None = File(None), text: str = Form(None
                 items = parse_timetable_text(text)
                 trace.append({"step": "fallback", "parser": "regex", "items": len(items)})
         else:
-            raise HTTPException(400, "send either a photo file or text field")
+            raise HTTPException(400, "send a photo file or text field (or draft+followUp)")
     except HTTPException:
         raise
     except Exception as e:
@@ -358,8 +410,15 @@ async def timetable(photo: UploadFile | None = File(None), text: str = Form(None
                              "items": [], "nextClass": None, "unresolved": [], "trace": trace},
                             status_code=502)
     items, next_class, unresolved = enrich(items, trace)
-    return {"items": items, "nextClass": next_class, "unresolved": unresolved,
-            "trace": trace, "source": "photo" if photo else "text"}
+    missing = validate_items(items)
+    resp = {"items": items, "nextClass": next_class, "unresolved": unresolved,
+            "trace": trace, "source": "photo" if photo else ("clarification" if draft else "text")}
+    if missing:
+        resp["needsClarification"] = True
+        resp["clarification"] = {"missingByItem": missing,
+                                 "question": clarification_question(missing)}
+        resp["draft"] = items              # frontend echoes this back with followUp
+    return resp
 
 @app.get("/demo")
 def demo():
