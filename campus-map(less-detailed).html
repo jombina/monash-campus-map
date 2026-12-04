@@ -240,9 +240,10 @@
         .gfl-btn { padding: 4px 8px; font-size: 11px; }
         .gfl-title { font-size: 11px; }
 
-        /* buttons stack */
+        /* buttons stack — keep above the sidebar sheet (z-9) so they stay
+           tappable when the building list is open on a phone */
         #back-btn, #nav-btn {
-            top: auto; bottom: 64px; right: 10px;
+            top: auto; bottom: 64px; right: 10px; z-index: 11;
         }
         #back-btn { left: 10px; }
 
