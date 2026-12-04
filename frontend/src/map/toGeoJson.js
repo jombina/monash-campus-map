@@ -1,10 +1,77 @@
-const toLngLat = ([lat, lng]) => [lng, lat]
+// Route geometry builders. The whole route is always drawn: covered/indoor
+// segments as periwinkle, open segments as coral; done steps are greyed out
+// by the layer filters, so every point carries its covered flag.
 
-export function routeLines(routes, progress = 1) {
-  const all = routes.flatMap((r, i) => (i === 0 ? r.path : r.path.slice(1))).map(toLngLat)
-  const coords = sliceAlong(all, progress)
-  const features = coords.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }] : []
+export function routeLines(points, progress = 1) {
+  const coords = points.map((p) => [p.lng, p.lat])
+  const sliced = sliceAlong(coords, progress)
+  const visible = points.slice(0, Math.max(1, sliced.length))
+  if (visible.length < 2) return { type: 'FeatureCollection', features: [] }
+  const features = []
+  let run = []
+  let runCovered = visible[0].covered
+  const flush = () => {
+    if (run.length > 1) {
+      features.push({
+        type: 'Feature',
+        properties: { covered: runCovered ? 1 : 0 },
+        geometry: { type: 'LineString', coordinates: run },
+      })
+    }
+    run = []
+  }
+  for (let i = 0; i < visible.length; i++) {
+    const c = [visible[i].lng, visible[i].lat]
+    if (i === 0) {
+      run.push(c)
+      continue
+    }
+    if (visible[i].covered !== runCovered) {
+      run.push(c)
+      flush()
+      runCovered = visible[i].covered
+    }
+    run.push(c)
+  }
+  flush()
   return { type: 'FeatureCollection', features }
+}
+
+export function stepDots(steps, path) {
+  if (!steps?.length || !path?.length) return { type: 'FeatureCollection', features: [] }
+  const total = path.length - 1
+  const features = steps.map((s, i) => {
+    const idx =
+      s.point != null
+        ? nearestIndex(path, s.point)
+        : s.fraction != null
+          ? Math.round(s.fraction * total)
+          : i === 0
+            ? 0
+            : i === steps.length - 1
+              ? total
+              : Math.round((i / (steps.length - 1)) * total)
+    const p = path[Math.min(total, Math.max(0, idx))]
+    return {
+      type: 'Feature',
+      properties: { step: i + 1, bridge: s.point != null, chip: s.chip },
+      geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+    }
+  })
+  return { type: 'FeatureCollection', features }
+}
+
+function nearestIndex(path, point) {
+  let best = 0
+  let bestD = Infinity
+  for (let i = 0; i < path.length; i++) {
+    const d = (path[i].lat - point.lat) ** 2 + (path[i].lng - point.lng) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  }
+  return best
 }
 
 function sliceAlong(coords, t) {
@@ -19,7 +86,10 @@ function sliceAlong(coords, t) {
       continue
     }
     const f = segs[i] ? remaining / segs[i] : 0
-    out.push([coords[i][0] + (coords[i + 1][0] - coords[i][0]) * f, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * f])
+    out.push([
+      coords[i][0] + (coords[i + 1][0] - coords[i][0]) * f,
+      coords[i][1] + (coords[i + 1][1] - coords[i][1]) * f,
+    ])
     break
   }
   return out

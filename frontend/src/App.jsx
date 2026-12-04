@@ -1,41 +1,346 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import CampusMap from './map/CampusMap.jsx'
 import TopBar from './ui/TopBar.jsx'
 import NextClassCard from './ui/NextClassCard.jsx'
-import AgentSteps from './ui/AgentSteps.jsx'
-import ActionButton from './ui/ActionButton.jsx'
-import PlanSheet from './ui/PlanSheet.jsx'
-import RoomSearch from './ui/RoomSearch.jsx'
-import { useTrip } from './state/useTrip.js'
+import ActionPill from './ui/ActionPill.jsx'
+import PlacePicker from './ui/PlacePicker.jsx'
+import ThisWeekSheet from './ui/ThisWeekSheet.jsx'
+import SnapSheet, { TimetableResult } from './ui/SnapSheet.jsx'
+import AskSheet from './ui/AskSheet.jsx'
+import RouteCompare from './ui/RouteCompare.jsx'
+import StepSheet from './ui/StepSheet.jsx'
+import EventsSheet, { EventMiniCard } from './ui/EventsSheet.jsx'
+import ClarifyCard from './ui/ClarifyCard.jsx'
+import { useTrip, traceChips } from './state/useTrip.js'
+import { findPlace } from './data/places.js'
+import { APP_NAME } from './config.js'
 
+// Sheet priority: only one bottom sheet shows at a time.
 export default function App() {
   const trip = useTrip()
-  const [stepsOpen, setStepsOpen] = useState(false)
+  const [sheet, setSheet] = useState(null) // null | 'snap' | 'ask' | 'week' | 'search' | 'events'
+  const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
+  const [clarify, setClarify] = useState(null) // {question, draft, known}
+  const [timetablePreview, setTimetablePreview] = useState(null)
+  const undoRef = useRef(0)
+  const [focusPin, setFocusPin] = useState(null)
+
+  // page title follows APP_NAME
+  useEffect(() => {
+    document.title = APP_NAME
+  }, [])
+
+  const arrived = trip.steps?.length > 0 && trip.stepIndex >= trip.steps.length - 1
+
+  // ----- timetable flow -----
+  const runTimetable = useCallback(
+    async (payload, draft) => {
+      const res = await trip.sendTimetable(payload, draft)
+      if (res.needsClarification) {
+        setClarify({
+          question: res.clarification?.question ?? 'Some details are missing — what are they?',
+          draft: JSON.stringify(res.draft ?? res.items ?? []),
+          known: knownFrom(res.draft ?? res.items ?? []),
+        })
+        return
+      }
+      setClarify(null)
+      trip.applyTimetable(res)
+      setTimetablePreview(res.items ?? [])
+    },
+    [trip],
+  )
+
+  const answerClarify = useCallback(
+    async (answer) => {
+      if (!clarify) return
+      await runTimetable({ draft: clarify.draft, followUp: answer }, true)
+    },
+    [clarify, runTimetable],
+  )
+
+  // ----- event flow -----
+  const runEvent = useCallback(
+    async (payload) => {
+      const res = await trip.sendEvent(payload)
+      if (res.needsClarification) {
+        setClarify({
+          question: res.clarification?.question ?? 'Some event details are missing — what are they?',
+          draft: JSON.stringify(res.draft ?? res.items ?? []),
+          known: knownFrom(res.draft ?? res.items ?? []),
+        })
+        return
+      }
+      setClarify(null)
+      await trip.ensureEvents()
+      setSheet('events')
+    },
+    [trip],
+  )
+
+  // ----- ask flow -----
+  const startAsk = useCallback(() => {
+    setSheet('ask')
+    setAskPhase('listening')
+  }, [])
+
+  const finishListening = useCallback(async () => {
+    setAskPhase('thinking')
+    await trip.runAsk({ text: '' })
+    setAskPhase('answer')
+  }, [trip])
+
+  const askText = useCallback(
+    async (text) => {
+      setSheet('ask')
+      setAskPhase('thinking')
+      await trip.runAsk({ text })
+      setAskPhase('answer')
+    },
+    [trip],
+  )
+
+  // ----- routing helpers -----
+  const routeTo = useCallback(
+    async (fromPlace, toPlace) => {
+      const r = await trip.planFromTo(fromPlace, toPlace)
+      if (!r.ok) {
+        trip.setNotice("That place isn't mapped yet — try another.")
+        return
+      }
+      setSheet(null)
+    },
+    [trip],
+  )
+
+  const routeToClass = useCallback(
+    async (cls) => {
+      setSheet(null)
+      setFocusPin(null)
+      const dest = findPlace(cls.room) ?? (cls.lat ? { name: cls.room, sub: `${cls.building ?? ''} · Level ${cls.level ?? '?'}`, lat: cls.lat, lng: cls.lng, level: cls.level, building: cls.building } : null)
+      if (dest) setFocusPin(dest)
+      await trip.planToClass(cls)
+    },
+    [trip],
+  )
+
+  const snapDestination = useCallback(
+    async (text) => {
+      const dest = findPlace(text)
+      if (!dest) {
+        trip.setNotice("Couldn't find that place — try 6307, Library, Aud 2...")
+        return
+      }
+      setSheet(null)
+      // from the snapped position to the destination place
+      await trip.planFromTo(null, dest)
+    },
+    [trip],
+  )
+
+  const onEventTap = useCallback((ev) => trip.setEventMini(ev), [trip])
+
+  const tickStep = useCallback(() => {
+    undoRef.current = trip.stepIndex
+    setUndoable(true)
+    trip.tickStep()
+  }, [trip])
+
+  const weatherSweep = trip.weatherSweep
 
   return (
     <main className="relative h-full w-full max-w-[390px] mx-auto overflow-hidden flex flex-col bg-canvas">
+      {/* map + weather tint */}
       <div className="absolute inset-0 z-0">
-        <CampusMap stops={trip.stops} routes={trip.routes} focusStop={trip.focusStop} runId={trip.runId} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-lavender/60 via-transparent to-mint/60" />
+        <CampusMap
+          path={trip.path}
+          steps={trip.steps}
+          stepIndex={trip.stepIndex}
+          arrived={arrived}
+          from={trip.from}
+          to={trip.to}
+          runId={trip.runId}
+          focusPin={focusPin}
+          events={sheet === 'events' ? [] : trip.events}
+          onEventTap={onEventTap}
+          snapPosition={trip.snapPosition}
+        />
+        <div key={weatherSweep} className={`weather-tint pointer-events-none absolute inset-0 tint-${trip.weather.toLowerCase()}`} />
+        {weatherSweep > 0 && <div key={`sweep-${weatherSweep}`} className="weather-sweep pointer-events-none absolute inset-0" />}
+        {trip.weather === 'Rain' && <RainOverlay />}
       </div>
 
-      <div className="relative z-10 px-4 pt-4 flex flex-col gap-3">
-        <TopBar />
-        <NextClassCard nextClass={trip.nextClass} onTap={trip.runSnap} />
-        <RoomSearch onSearch={trip.runRoom} />
-      </div>
+      {/* top HUD */}
+      <div className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
+        <TopBar
+          nextClass={trip.nextClass}
+          weather={trip.weather}
+          onWeather={trip.cycleWeather}
+          onSearch={() => setSheet('search')}
+          onClass={() => routeToClass(trip.nextClass)}
+        />
+        <NextClassCard nextClass={trip.nextClass} onTap={() => routeToClass(trip.nextClass)} />
 
-      <div className="relative z-20 mt-auto px-4 mb-2 flex justify-end">
-        <AgentSteps trace={trip.trace} open={stepsOpen} onToggle={() => setStepsOpen((v) => !v)} />
-      </div>
-
-      <div className="relative z-20 flex flex-col gap-3">
-        <div className={`px-4 flex items-center justify-center gap-6 ${trip.plan.length ? '' : 'pb-8'}`}>
-          <ActionButton icon="photo_camera" label="Snap" busy={trip.busy === 'snap'} disabled={!!trip.busy} onPress={trip.runSnap} />
-          <ActionButton icon="mic" label="Ask" busy={trip.busy === 'ask'} disabled={!!trip.busy} onPress={trip.runAsk} />
+        <div className="flex justify-between items-center">
+          <button
+            type="button"
+            onClick={() => setSheet('week')}
+            aria-label="This week remaining classes"
+            className="btn-spring relative w-11 h-11 rounded-full glass-strong flex items-center justify-center text-periwinkle-deep"
+          >
+            <span className="icon text-[22px]" aria-hidden="true">checklist</span>
+            {trip.timetable?.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-coral border border-white flex items-center justify-center text-label-sm font-semibold text-ink tabular-nums">
+                {trip.timetable.length}
+              </span>
+            )}
+          </button>
+          {trip.events?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSheet('events')}
+              aria-label="Campus events"
+              className="btn-spring w-11 h-11 rounded-full glass-strong flex items-center justify-center text-steel"
+            >
+              <span className="icon text-[22px]" aria-hidden="true">event</span>
+            </button>
+          )}
         </div>
-        <PlanSheet plan={trip.plan} bufferMinutes={trip.bufferMinutes} runId={trip.runId} />
+
+        {trip.eventMini && (
+          <EventMiniCard
+            event={trip.eventMini}
+            onRoute={() => {
+              setFocusPin(null)
+              trip.planToEvent(trip.eventMini)
+            }}
+            onClose={() => trip.setEventMini(null)}
+          />
+        )}
+      </div>
+
+      {/* toast */}
+      {trip.notice && (
+        <div className="relative z-20 mt-auto px-gutter-lg pb-gutter-sm">
+          <div className="glass-strong rounded-full px-gutter-md py-gutter-xs text-label-sm font-semibold text-ink text-center">{trip.notice}</div>
+        </div>
+      )}
+
+      {/* bottom: floating pill + active sheet */}
+      <div className="relative z-20 flex flex-col gap-gutter-sm mt-auto">
+        {(sheet || trip.options || timetablePreview) && (
+          <div className="px-gutter-lg">
+            {sheet === 'search' && (
+              <PlacePicker places={trip.places} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => setSheet(null)} />
+            )}
+            {sheet === 'week' && <ThisWeekSheet classes={trip.timetable} onPick={routeToClass} onClose={() => setSheet(null)} />}
+            {sheet === 'snap' && (
+              <>
+                <SnapSheet
+                  busy={trip.busy}
+                  onTimetablePhoto={(photo) => runTimetable({ photo })}
+                  onTimetableText={(text, sample) => runTimetable(sample ? {} : { text })}
+                  onEvent={runEvent}
+                  onSnapLocation={async (photo) => {
+                    await trip.runSnap(photo)
+                  }}
+                  snapPosition={trip.snapPosition}
+                  snapAlternatives={trip.snapAlternatives}
+                  onPickAlternative={trip.pickAlternative}
+                  onDestination={snapDestination}
+                  onClose={() => setSheet(null)}
+                />
+                {timetablePreview?.length > 0 && (
+                  <div className="mt-gutter-sm flex flex-col gap-gutter-sm">
+                    <TimetableResult items={timetablePreview} busy={trip.busy} onRoute={routeToClass} />
+                  </div>
+                )}
+                {clarify && (
+                  <div className="mt-gutter-sm">
+                    <ClarifyCard question={clarify.question} known={clarify.known} onAnswer={answerClarify} />
+                  </div>
+                )}
+              </>
+            )}
+            {sheet === 'ask' && (
+              <AskSheet
+                phase={askPhase}
+                answer={trip.askAnswer}
+                chips={traceChips(trip.trace)}
+                onDone={finishListening}
+                onAskText={askText}
+                onClose={() => {
+                  setSheet(null)
+                  setAskPhase(null)
+                }}
+              />
+            )}
+            {sheet === 'events' && (
+              <EventsSheet
+                events={trip.events}
+                onPick={(ev) => {
+                  setSheet(null)
+                  setFocusPin(ev.lat ? ev : null)
+                  trip.setEventMini(ev)
+                }}
+                onClose={() => setSheet(null)}
+              />
+            )}
+            {!sheet && trip.steps?.length > 0 ? (
+              <StepSheet
+                steps={trip.steps}
+                stepIndex={trip.stepIndex}
+                onTick={tickStep}
+                onRewind={trip.rewindStep}
+                onUndo={() => trip.setStep(undoRef.current)}
+                destination={trip.to}
+              />
+            ) : (
+              !sheet && trip.options && (
+                <RouteCompare
+                  options={trip.options}
+                  chosen={trip.chosen}
+                  weather={trip.weather}
+                  destination={trip.to}
+                  onChoose={trip.chooseRoute}
+                  onClose={() => trip.setNotice(null)}
+                />
+              )
+            )}
+          </div>
+        )}
+
+        <ActionPill onSnap={() => setSheet('snap')} onAsk={startAsk} busy={trip.busy} listening={askPhase === 'listening'} />
       </div>
     </main>
+  )
+}
+
+// Known/missing summary for the clarification card: unit codes + whatever
+// fields are already filled.
+function knownFrom(items) {
+  const out = []
+  for (const it of items ?? []) {
+    const unit = it.unitCode ?? it.eventName ?? 'Item'
+    const fields = [it.room ?? it.venue, it.day ?? it.date, it.startTime ?? it.time].filter(Boolean)
+    out.push(`${unit}: ${fields.join(' · ')}`)
+    if (out.length >= 3) break
+  }
+  return out
+}
+
+// Light diagonal rain streaks around the edges while Rain is on.
+function RainOverlay() {
+  return (
+    <svg className="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 390 844" fill="none" aria-hidden="true">
+      <line x1="58" y1="165" x2="50" y2="195" stroke="rgba(108,140,255,0.62)" strokeWidth="1.8" strokeLinecap="round" className="rain-fast" />
+      <line x1="126" y1="150" x2="118" y2="184" stroke="rgba(61,92,224,0.44)" strokeWidth="1.6" strokeLinecap="round" className="rain-med" />
+      <line x1="214" y1="158" x2="206" y2="190" stroke="rgba(108,140,255,0.6)" strokeWidth="1.8" strokeLinecap="round" className="rain-slow" />
+      <line x1="298" y1="168" x2="290" y2="198" stroke="rgba(61,92,224,0.42)" strokeWidth="1.6" strokeLinecap="round" className="rain-fast" />
+      <line x1="354" y1="185" x2="346" y2="217" stroke="rgba(108,140,255,0.58)" strokeWidth="1.8" strokeLinecap="round" className="rain-med" />
+      <line x1="28" y1="255" x2="20" y2="289" stroke="rgba(108,140,255,0.6)" strokeWidth="1.8" strokeLinecap="round" className="rain-med" />
+      <line x1="368" y1="305" x2="360" y2="339" stroke="rgba(108,140,255,0.62)" strokeWidth="1.8" strokeLinecap="round" className="rain-slow" />
+      <line x1="374" y1="470" x2="366" y2="502" stroke="rgba(61,92,224,0.44)" strokeWidth="1.6" strokeLinecap="round" className="rain-fast" />
+    </svg>
   )
 }

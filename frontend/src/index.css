@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+/* Stitch "KampusOTW Glassmorphism" (renamed Naung) — colours as CSS custom
+   properties; Tailwind maps them via @theme. */
 @theme {
   --color-periwinkle: #6C8CFF;
   --color-periwinkle-deep: #3D5CE0;
@@ -10,9 +12,10 @@
   --color-ink: #111827;
   --color-ink-2: #6B7280;
   --color-steel: #3C6090;
+  --color-plum: #594F7A;
   --color-success: #059669;
   --color-canvas: #F5F2FF;
-  --font-sans: "Inter", sans-serif;
+  --font-sans: "Nunito", sans-serif;
   --radius-sm: 12px;
   --radius-md: 20px;
   --radius-lg: 24px;
@@ -27,13 +30,20 @@
   --text-label-lg--line-height: 18px;
   --text-label-md: 13px;
   --text-label-md--line-height: 18px;
-  --text-label-sm: 11px;
-  --text-label-sm--line-height: 14px;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
 }
 
 html, body, #root { height: 100%; margin: 0; }
-body { background: linear-gradient(135deg, var(--color-lavender), var(--color-mint)); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+body {
+  background: linear-gradient(135deg, var(--color-lavender), var(--color-mint));
+  color: var(--color-ink);
+  font-family: "Nunito", sans-serif;
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+}
 
 .icon {
   font-family: "Material Symbols Rounded";
@@ -41,28 +51,82 @@ body { background: linear-gradient(135deg, var(--color-lavender), var(--color-mi
   font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
 
-.glass { background: rgba(255,255,255,.74); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,.88); box-shadow: 0 8px 24px rgba(108,140,255,.1); }
-.glass-strong { background: rgba(255,255,255,.84); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1.5px solid rgba(255,255,255,.94); box-shadow: 0 10px 28px rgba(108,140,255,.14); }
-.glass-coral { background: rgba(255,138,122,.92); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1.5px solid rgba(255,255,255,.92); box-shadow: 0 10px 28px rgba(255,138,122,.34); }
+/* --- glass panels --- */
+.glass { background: rgba(255,255,255,.76); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8px 24px rgba(108,140,255,.12); }
+.glass-strong { background: rgba(255,255,255,.84); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1.5px solid rgba(255,255,255,.95); box-shadow: 0 10px 28px rgba(108,140,255,.16); }
+.glass-coral { background: rgba(255,138,122,.94); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1.5px solid rgba(255,255,255,.94); box-shadow: 0 10px 28px rgba(255,138,122,.34); }
 
-@keyframes logoWalk { 0%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-3px) rotate(-6deg)} 50%{transform:translateY(0) rotate(4deg)} 75%{transform:translateY(-2px) rotate(-3deg)} 100%{transform:none} }
-.logo-walk { animation: logoWalk 900ms var(--ease-soft) 200ms 1 both; transform-origin: center bottom; }
-@keyframes coralPulse { 0%{transform:scale(1)} 45%{transform:scale(1.07)} 100%{transform:scale(1)} }
-.coral-pulse { animation: coralPulse 900ms var(--ease-soft) 500ms 1 both; }
-.coral-busy { animation: coralPulse 900ms var(--ease-soft) infinite; }
-@keyframes stopPop { 0%{transform:scale(.72);opacity:0} 65%{transform:scale(1.1);opacity:1} 100%{transform:scale(1)} }
-.stop-pop { animation: stopPop 380ms var(--ease-soft) both; }
-@keyframes sheetUp { 0%{transform:translateY(100%)} 100%{transform:translateY(0)} }
-.sheet-enter { animation: sheetUp 380ms var(--ease-soft) both; }
-@keyframes floatBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+/* --- motion (Stitch) --- */
+/* map tilts in on open */
+@keyframes mapTiltIn { 0% { transform: perspective(900px) rotateX(14deg) scale(0.95); opacity: .75; } 100% { transform: perspective(900px) rotateX(0deg) scale(1); opacity: 1; } }
+.map-tilt-in { animation: mapTiltIn 380ms var(--ease-soft) both; transform-origin: center 60%; }
+
+@keyframes hudSlideDown { 0% { transform: translateY(-14px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.hud-enter { animation: hudSlideDown 320ms var(--ease-soft) 120ms both; }
+
+@keyframes pillSlideUp { 0% { transform: translateY(16px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.pill-enter { animation: pillSlideUp 340ms var(--ease-spring) 160ms both; }
+
+/* logo walk bounce */
+@keyframes logoWalkBounce { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-3px) rotate(-5deg); } 70% { transform: translateY(0) rotate(4deg); } 100% { transform: none; } }
+.logo-walk { animation: logoWalkBounce 380ms var(--ease-soft) 200ms 1 both; transform-origin: center bottom; }
+
+/* press scale 0.96 with a soft spring */
+.btn-spring { transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.btn-spring:active { transform: scale(0.96); }
+
+/* sheets spring up 380ms */
+@keyframes sheetSpringUp { 0% { transform: translateY(24px); opacity: 0; } 70% { transform: translateY(-4px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+.sheet-enter { animation: sheetSpringUp 380ms var(--ease-spring) both; }
+
+/* agent chips pop in */
+@keyframes chipPopIn { 0% { transform: scale(0.82); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.agent-chip { animation: chipPopIn 280ms var(--ease-soft) both; }
+
+/* ask waveform */
+@keyframes wavePulse { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+.wave-bar-1 { animation: wavePulse 700ms ease-in-out 0ms infinite; transform-origin: center; }
+.wave-bar-2 { animation: wavePulse 700ms ease-in-out 120ms infinite; transform-origin: center; }
+.wave-bar-3 { animation: wavePulse 700ms ease-in-out 240ms infinite; transform-origin: center; }
+.wave-bar-4 { animation: wavePulse 700ms ease-in-out 360ms infinite; transform-origin: center; }
+.wave-bar-5 { animation: wavePulse 700ms ease-in-out 160ms infinite; transform-origin: center; }
+@keyframes askRingPulse { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.16); opacity: .25; } }
+.ask-wave-ring { animation: askRingPulse 900ms ease-in-out infinite; }
+
+/* pin bounce in + halo ripple (map markers) */
+@keyframes pinBounceIn { 0% { transform: translateY(-10px) scale(0.75); opacity: 0; } 65% { transform: translateY(2px) scale(1.06); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+.pin-bounce-in { animation: pinBounceIn 360ms var(--ease-spring) 180ms both; }
+@keyframes pinHalo { 0% { transform: scale(0.6); opacity: .85; } 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes stepGlow { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
+
+@keyframes floatBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .float-badge { animation: floatBob 3400ms ease-in-out infinite; }
-@keyframes ripple { 0%{transform:scale(.2);opacity:.55} 100%{transform:scale(2.4);opacity:0} }
-.ripple-circle { position:absolute; border-radius:9999px; background:rgba(255,255,255,.48); pointer-events:none; animation: ripple 520ms ease-out forwards; }
-@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
-.fade-in { animation: fadeIn 180ms ease-out both; }
 
-.maplibregl-ctrl-attrib { font-size: 9px; background: rgba(255,255,255,.6) !important; }
+/* weather sweep + tint recolour */
+@keyframes weatherSweep { 0% { transform: translateX(-100%); opacity: 0; } 25% { opacity: .65; } 80% { opacity: .45; } 100% { transform: translateX(100%); opacity: 0; } }
+.weather-sweep { animation: weatherSweep 1500ms var(--ease-soft) 1 both; background: linear-gradient(90deg, transparent, rgba(61,92,224,.15), transparent); }
+.weather-tint { transition: background-color 380ms var(--ease-soft), background 380ms var(--ease-soft); }
+.tint-clear { background: linear-gradient(180deg, rgba(230,224,255,.55), rgba(245,242,255,.25) 40%, rgba(214,245,232,.55)); }
+.tint-rain { background: linear-gradient(180deg, rgba(115,118,134,.22), rgba(230,224,255,.4) 45%, rgba(214,245,232,.5)); }
+.tint-haze { background: linear-gradient(180deg, rgba(107,114,128,.28), rgba(230,224,255,.55) 45%, rgba(243,243,254,.55)); }
+
+/* rain streaks */
+@keyframes rainFall { 0% { transform: translate(0, -24px); opacity: 0; } 18% { opacity: .72; } 82% { opacity: .55; } 100% { transform: translate(-22px, 150px); opacity: 0; } }
+.rain-fast { animation: rainFall 950ms linear infinite; }
+.rain-med { animation: rainFall 1200ms linear 300ms infinite; }
+.rain-slow { animation: rainFall 1400ms linear 650ms infinite; }
+
+/* tick pop + confetti */
+@keyframes tickPop { 0% { transform: scale(1); } 45% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.tick-pop { animation: tickPop 260ms var(--ease-soft) both; }
+@keyframes confettiPop { 0% { transform: translate(0, 0) scale(0.5); opacity: 1; } 75% { opacity: .9; } 100% { transform: translate(var(--tx, 16px), var(--ty, -22px)) scale(1); opacity: 0; } }
+.confetti-dot { animation: confettiPop 900ms var(--ease-soft) forwards; }
+
+.maplibregl-ctrl-attrib { font-size: 9px; background: rgba(255, 255, 255, .6) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-walk, .coral-pulse, .coral-busy, .stop-pop, .sheet-enter, .float-badge, .fade-in { animation: none !important; }
+  .map-tilt-in, .hud-enter, .pill-enter, .logo-walk, .sheet-enter, .agent-chip,
+  .wave-bar-1, .wave-bar-2, .wave-bar-3, .wave-bar-4, .wave-bar-5, .ask-wave-ring,
+  .pin-bounce-in, .float-badge, .weather-sweep, .rain-fast, .rain-med, .rain-slow,
+  .tick-pop, .confetti-dot { animation: none !important; }
 }

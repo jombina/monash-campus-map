@@ -1,0 +1,52 @@
+// Shared fetch helpers for the endpoint clients. No UI code lives in api/.
+
+const BASE = import.meta.env.VITE_API_BASE || ""
+
+// ILMU credit is limited: every endpoint call is one try — any failure throws
+// immediately and the caller falls back to the prepared sample. No retries.
+export async function postForm(path, form, timeoutMs = 20000) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(BASE + path, { method: "POST", body: form, signal: ctrl.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function getJson(path, params = {}, timeoutMs = 20000) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+    ).toString()
+    const res = await fetch(BASE + path + (qs ? `?${qs}` : ""), { signal: ctrl.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// Answers cached by input hash, reused for 10 minutes.
+const TTL_MS = 10 * 60 * 1000
+const cache = new Map()
+
+export const hashKey = (parts) => JSON.stringify(parts)
+
+export function cacheGet(key) {
+  const hit = cache.get(key)
+  if (!hit) return undefined
+  if (Date.now() - hit.t > TTL_MS) {
+    cache.delete(key)
+    return undefined
+  }
+  return structuredClone(hit.value)
+}
+
+export function cachePut(key, value) {
+  cache.set(key, { t: Date.now(), value: structuredClone(value) })
+}

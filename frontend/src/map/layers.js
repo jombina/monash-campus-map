@@ -1,6 +1,12 @@
+// MapLibre layer definitions. Route style per Stitch: covered/indoor solid
+// periwinkle (with glow), open dashed coral; done steps grey.
+
 const OTHER_BUILDING = '#EEEBF8'
 const CAMPUS_BUILDING = '#E3DCFF'
 const TARGET = '#6C8CFF'
+const GREY = '#9CA3AF'
+const CORAL = '#FF8A7A'
+const EVENT = '#594F7A'
 const NONE = '__none__'
 
 const isTarget = (id) => ['==', ['get', 'id'], id ?? NONE]
@@ -31,7 +37,7 @@ export const buildingLayers = [
   },
 ]
 
-// The target building is drawn see-through so the floor plan underneath stays readable.
+// The target building is drawn see-through so the floor plan stays readable.
 export const ghostLayer = {
   id: 'campus-target',
   type: 'fill-extrusion',
@@ -68,7 +74,16 @@ export const roomLayers = [
 
 const lineLayout = { 'line-cap': 'round', 'line-join': 'round' }
 
+// Route: covered (periwinkle, glowing) vs open (dashed coral). The whole
+// route is always drawn.
 export const routeLayers = [
-  { id: 'route-glow', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 16, 'line-blur': 9, 'line-opacity': 0.45 } },
-  { id: 'route-line', type: 'line', source: 'route', layout: lineLayout, paint: { 'line-color': '#5575EB', 'line-width': 5 } },
+  { id: 'route-glow', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 16, 'line-blur': 9, 'line-opacity': 0.45 } },
+  { id: 'route-covered', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': '#5575EB', 'line-width': 5.5 } },
+  { id: 'route-open', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 0], layout: { ...lineLayout }, paint: { 'line-color': CORAL, 'line-width': 3.5, 'line-dasharray': [2.2, 2.2], 'line-opacity': 0.88 } },
 ]
+
+// Step dots: rendered as DOM markers (numbered circles) in markers.js;
+// these layers only carry the walk progress. Keep the source list stable.
+export const EVENT_COLOR = EVENT
+export const GREY_COLOR = GREY
+export const ROUTE_COLORS = { TARGET, CORAL, GREY }
