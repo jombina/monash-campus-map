@@ -156,15 +156,19 @@ Extract every class as a JSON array. Each item:
 {"unitCode": "FIT1045", "unitName": "...", "room": "6-3-04", "day": "Thursday",
  "startTime": "14:00", "endTime": "16:00", "type": "Tutorial"}
 Rules:
-- Copy text VERBATIM. The unitCode is the code before the colon on the bold header
-  line (e.g. "FIT1058: Workshop" -> unitCode "FIT1058"). Never invent or guess codes.
-- unitName is the text after the colon on the header line (e.g. "Workshop").
-- The room is the first token of the location line (e.g. "LD31" from
-  "LD31, ALC LD31, Level 03, Link Deck", "6-3-04" from "6-3-04, Building 6").
-- If the location says "Zoom" or online, set room to "Online".
-- Room codes are building-level-room (6-3-04), 4-digit (6304), LD/other prefixes
-  (LD31), or M-codes (M2308).
-- Days: Monday..Friday. Times 24h HH:MM (8-10am -> 08:00-10:00).
+- Copy text VERBATIM. Never invent or guess codes or names.
+- unitCode is the unit identifier: usually 3 letters + 4 digits (FIT1045, MTH2010).
+  It may appear before a colon ("FIT1058: Workshop"), at a line start, or in a
+  table cell — take it from wherever it appears, exactly as written.
+- unitName is the class/unit title shown with it ("Workshop", "Applied", a unit
+  name, or the unitCode itself if no separate name is shown).
+- The room is the room/venue token: a code like "6-3-04", "6304", "LD31", "M2308"
+  or the first token of the location/venue line. If the location says "Zoom" or
+  online, set room to "Online".
+- Days: Monday..Friday (or Mon/Tue/...). Times 24h HH:MM (8-10am -> 08:00-10:00;
+  formats vary: "8:00", "08:00", "8am" are all valid inputs).
+- Timetables come from many sources (Allocate+, screenshots, PDFs, handwritten)
+  with different layouts — adapt to whatever structure you see.
 Return ONLY the JSON array, no prose."""
 
 def call_vision(image_bytes: str | None, text: str | None, trace: list):
