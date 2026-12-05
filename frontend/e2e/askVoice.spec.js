@@ -141,3 +141,115 @@ test('Nothing heard: honest notice after the timeout, no question asked', async 
   await expect(page.getByLabel('Ask a question')).toBeVisible()
   expect(asks).toEqual([])
 })
+
+// Fake mic + MediaRecorder; `tracks.stopped` counts released mic tracks.
+const installRecorder = (page) =>
+  page.addInitScript(() => {
+    window.micStopped = 0
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop: () => (window.micStopped += 1) }] }) },
+    })
+    window.MediaRecorder = class {
+      static isTypeSupported(type) { return type === 'audio/webm' }
+      constructor() { this.state = 'inactive' }
+      start() { this.state = 'recording' }
+      stop() {
+        this.state = 'inactive'
+        setTimeout(() => {
+          this.ondataavailable?.({ data: new Blob(['sound']) })
+          this.onstop?.()
+        }, 50)
+      }
+    }
+  })
+
+const mockAsr = async (page, reply) => {
+  const calls = []
+  await page.route((u) => new URL(u).pathname === '/api/asr', (r) => {
+    calls.push(r.request().postDataBuffer()?.toString() ?? '')
+    return r.fulfill(reply)
+  })
+  return calls
+}
+
+const sendHeard = async (page, behaviour, reply) => {
+  await installMock(page, behaviour)
+  await installRecorder(page)
+  await openApp(page)
+  const { asks } = captureAsks(page)
+  const calls = await mockAsr(page, reply)
+  await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  if (behaviour === 'final') await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
+  else await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Send what was heard' }).click()
+  return { asks, calls }
+}
+
+test('ILMU text is shown and asked in place of the browser text', async ({ page }) => {
+  const { asks, calls } = await sendHeard(page, 'final', { json: { ok: true, text: '图书馆怎么走 tak basah' } })
+  await expect(page.getByTestId('heard-text')).toContainText('图书馆怎么走')
+  await expect.poll(() => asks.length, { timeout: 15000 }).toBe(1)
+  expect(asks[0]).toContain('图书馆怎么走')
+  expect(calls.length).toBe(1)
+  expect(calls[0]).toContain('filename="question.webm"')
+  expect(await page.evaluate(() => window.micStopped)).toBe(1)
+})
+
+test('Browser hears nothing: ILMU text is still asked', async ({ page }) => {
+  const { asks } = await sendHeard(page, 'silent', { json: { ok: true, text: '图书馆怎么走' } })
+  await expect.poll(() => asks.length, { timeout: 15000 }).toBe(1)
+  expect(asks[0]).toContain('图书馆怎么走')
+})
+
+for (const [name, reply] of [
+  ['ok false', { json: { ok: false, message: 'no' } }],
+  ['server error', { status: 500, body: 'x' }],
+  ['empty text', { json: { ok: true, text: ' ' } }],
+]) {
+  test(`ASR ${name}: the browser text is asked`, async ({ page }) => {
+    const { asks } = await sendHeard(page, 'final', reply)
+    await expect.poll(() => asks.length, { timeout: 15000 }).toBe(1)
+    expect(asks[0]).toContain('Hujan')
+  })
+}
+
+test('Cancel while recording: no ASR, no question, mic released', async ({ page }) => {
+  await installMock(page)
+  await installRecorder(page)
+  await openApp(page)
+  const { asks } = captureAsks(page)
+  const calls = await mockAsr(page, { json: { ok: true, text: 'nope' } })
+  await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
+  await page.getByRole('button', { name: 'Stop listening' }).click()
+  await page.waitForTimeout(2000)
+  expect(calls).toEqual([])
+  expect(asks).toEqual([])
+  expect(await page.evaluate(() => window.micStopped)).toBe(1)
+})
+
+test('Cancel while ILMU is still transcribing: the question is dropped', async ({ page }) => {
+  await installMock(page)
+  await installRecorder(page)
+  const errors = await openApp(page)
+  const { asks } = captureAsks(page)
+  await page.route((u) => new URL(u).pathname === '/api/asr', async (r) => {
+    await new Promise((done) => setTimeout(done, 1500))
+    await r.fulfill({ json: { ok: true, text: 'late words' } })
+  })
+  await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
+  await page.getByRole('button', { name: 'Send what was heard' }).click()
+  // The sheet with the extra status line still fits the screen.
+  await expect(page.getByTestId('ask-notice')).toHaveText('Getting your words...')
+  const box = await page.getByRole('region', { name: 'Ask assistant' }).boundingBox()
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height)
+  await shot(page, 'ask-voice-transcribing')
+  await page.getByRole('button', { name: 'Stop listening' }).click()
+  await page.waitForTimeout(3000)
+  await expect(page.getByRole('region', { name: 'Ask assistant' })).toHaveCount(0)
+  expect(asks).toEqual([])
+  expect(errors).toEqual([])
+})

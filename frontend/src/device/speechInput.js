@@ -1,9 +1,12 @@
-// One spoken question via the browser's speech recognition. Resolves an
-// outcome:
+import { startRecording } from './audioRecorder.js'
+
+// One spoken question: the browser's speech recognition gives live text while
+// the same question is recorded. Resolves an outcome:
 //   { text }                       words heard (browser transcript)
 //   { text: '', error: 'denied' }  microphone blocked in browser settings
 //   { text: '', error: 'stopped' } cancelled before any words were heard
 //   { text: '', error: 'silent' }  no words heard in time
+// Unless blocked or cancelled, `audio` is the recording (null if unavailable).
 const Recognition = () => (typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null)
 
 export const canListen = () => !!Recognition()
@@ -24,6 +27,7 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
     let done = false
     let heard = '' // joined interim transcript so far
     let denied = false
+    let recording = null
     const finish = (error = null) => {
       if (done) return
       done = true
@@ -34,7 +38,13 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
       } catch {
         // already stopped
       }
-      resolve({ text: heard.trim(), error })
+      const outcome = { text: heard.trim(), error }
+      if (error === 'denied' || error === 'stopped') {
+        recording?.cancel()
+        resolve({ ...outcome, audio: null })
+      } else {
+        Promise.resolve(recording?.stop() ?? null).then((audio) => resolve({ ...outcome, audio }))
+      }
     }
     // Words already heard when the mic cuts out stay in `heard` instead of
     // being dropped; the caller decides whether to use them.
@@ -58,6 +68,7 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
     active = { stop: (send = false) => finish(send ? null : 'stopped') }
     try {
       rec.start()
+      recording = startRecording()
     } catch {
       finish('silent')
     }

@@ -16,6 +16,7 @@ import StartPicker from './ui/StartPicker.jsx'
 import { EventMiniCard } from './ui/EventMiniCard.jsx'
 import { canSpeak, speak } from './device/speech.js'
 import { canListen, listenOnce, stopListening, sendListening } from './device/speechInput.js'
+import { transcribe } from './api/asrClient.js'
 import { useTrip, traceChips } from './state/useTrip.js'
 import { buildUpcoming } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
@@ -153,11 +154,18 @@ export default function App({ mode, onSwitchMode }) {
   )
 
   // ----- ask flow -----
-  // Voice first: the browser hears one question. Words already heard when the
+  // Voice first: ILMU transcribes the recorded question, with the browser's
+  // live words as the fallback. Words already heard when the
   // mic cuts out are kept and asked, not dropped to the text box. Anything
   // that closes the panel or taps Ask again stops the mic first — Ask while
   // listening sends what was heard, closing cancels it.
   const askTextRef = useRef(null)
+  // Bumped whenever the spoken question is abandoned, so a late transcript
+  // is dropped.
+  const askRunRef = useRef(0)
+  useEffect(() => {
+    if (panel !== 'ask') askRunRef.current += 1
+  }, [panel])
   // One-line honest ask status: mic blocked, voice unsupported, nothing
   // heard. Shown in the sheet next to the mic state; no silent fallback.
   const [askNoticeText, setAskNoticeText] = useState('')
@@ -177,7 +185,23 @@ export default function App({ mode, onSwitchMode }) {
       return
     }
     setAskPhase('listening')
-    listenOnce(9000, setHeard).then(({ text, error }) => {
+    const run = ++askRunRef.current
+    listenOnce(9000, setHeard).then(async ({ text: browserText, error, audio }) => {
+      let text = browserText
+      if (audio) {
+        if (run !== askRunRef.current) return
+        askNotice('Getting your words...')
+        const ilmuText = await transcribe(audio)
+        if (run !== askRunRef.current) return
+        askNotice('')
+        if (ilmuText) {
+          text = ilmuText
+          setHeard(ilmuText)
+          // Long enough to read before the sheet moves on.
+          await new Promise((done) => setTimeout(done, 700))
+        }
+        if (run !== askRunRef.current) return
+      }
       if (error === 'denied') {
         askNotice('Mic blocked - allow it in browser settings')
         setAskPhase('type')
@@ -243,6 +267,7 @@ export default function App({ mode, onSwitchMode }) {
   }, [askPhase, setAskNoticeText])
   const askFromSheet = useCallback(
     (text) => {
+      askRunRef.current += 1
       stopListening() // a chip tap while listening replaces the spoken question
       setAskNoticeText('')
       askText(text)
