@@ -8,7 +8,6 @@ services:
   - type: web
     name: monash-campus-map
     runtime: static
-    plan: free
     branch: campus-frontend
     rootDir: frontend
     buildCommand: npm ci && npm run build
