@@ -95,3 +95,64 @@ def test_snap_prepared_place_photos_skip_ilmu(client, fake_key, monkeypatch):
 def test_prepared_photo_pois_cover_judge_places():
     assert set(prepared_match.PREPARED_PHOTO_POIS.values()) == {
         1000776049, 1000776043, 1000774553}
+
+
+# --- snap_position unit tests over the vision-model "seen" object ---
+
+from app.services import room_matcher
+
+
+def test_snap_position_room_id_auditorium_sign():
+    cands = room_matcher.snap_position(
+        {"roomId": "AUDITORIUM 2", "landmark": "", "level": None, "clues": ""})
+    assert cands[0]["roomId"] == "6A-1-Auditorium 2"
+    assert cands[0]["source"] == "room-sign"
+
+
+def test_snap_position_room_id_aud_short_form():
+    cands = room_matcher.snap_position(
+        {"roomId": "Aud 2", "landmark": "", "level": None, "clues": ""})
+    assert cands[0]["roomId"] == "6A-1-Auditorium 2"
+
+
+def test_snap_position_landmark_auditorium():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "auditorium", "level": 1, "clues": ""})
+    assert any(c["roomId"] == "6A-1-Auditorium 2" for c in cands)
+    assert any(c["source"] == "landmark" and c["description"] == "At Auditorium 2"
+               for c in cands)
+
+
+def test_snap_position_clues_fallback_auditorium():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "", "level": None,
+         "clues": "Sign reads AUDITORIUM 2"})
+    assert cands[0]["roomId"] == "6A-1-Auditorium 2"
+    assert cands[0]["source"] == "clues"
+
+
+def test_snap_position_clues_without_text_gives_nothing():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "", "level": None,
+         "clues": "blurry hallway, no text"})
+    assert cands == []
+
+
+def test_snap_position_library_entrance_level3():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "library entrance", "level": 3, "clues": ""})
+    assert cands[0]["node"] == "libEntranceL3"
+    assert cands[0]["level"] == 3
+
+
+def test_snap_position_library_entrance_defaults_level1():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "library entrance", "level": None, "clues": ""})
+    assert cands[0]["node"] == "libEntranceL1"
+
+
+def test_snap_position_canteen_landmark_still_works():
+    cands = room_matcher.snap_position(
+        {"roomId": "", "landmark": "canteen", "level": None, "clues": ""})
+    assert cands[0]["node"] == "canteen"
+    assert cands[0]["source"] == "landmark"

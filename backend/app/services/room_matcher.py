@@ -51,6 +51,10 @@ def find_room(code: str):
 
     # 1. exact: roomId, full title, or base code before ' | '
     variants = {v.upper() for v in _search_variants(q)}
+    # shorthand: 'Aud 2' / 'Aud2' / 'audi 2' -> Auditorium 2
+    m_aud = re.fullmatch(r"aud(?:i)?\s*2", q.strip(), re.I)
+    if m_aud:
+        variants.add("AUDITORIUM 2")
     # MazeMap prefixes Link Deck rooms with M: 'LD31' <-> 'MLD31'
     mld = re.fullmatch(r"M?LD(\d)", q.strip(), re.I) or re.fullmatch(r"M?LD(\d{2})", q.strip(), re.I)
     if mld:
@@ -214,6 +218,27 @@ def graph_route(src: str, dst: str):
             "nodes": [node_info(n) for n in path]}
 
 
+def _nearest_level_node(room):
+    """Nearest waypoint node on the room's level, in its building."""
+    lvl = room["level"]
+    return min((n for n, p in WP_NODES.items()
+                if p.get("level") == lvl and p.get("building") == room["buildingNum"]),
+               key=lambda n: (WP_NODES[n]["lat"] - room["lat"]) ** 2 +
+                             (WP_NODES[n]["lng"] - room["lng"]) ** 2, default=None)
+
+
+def _clues_room(clues: str):
+    """Last resort for snap: slide word windows over the clues text through
+    find_room; accept only exact or decoded matches (no digit/nearest/fuzzy)."""
+    words = clues.split()
+    for n in (4, 3, 2, 1):
+        for i in range(len(words) - n + 1):
+            room, _, quality, _ = find_room(" ".join(words[i:i + n]))
+            if room and quality in ("exact", "decoded"):
+                return room
+    return None
+
+
 def snap_position(seen: dict):
     """Turn a vision-model sighting {roomId, landmark, level} into candidates."""
     candidates = []
@@ -222,11 +247,8 @@ def snap_position(seen: dict):
         room, score, quality, alts = find_room(room_id)
         if room:
             # nearest waypoint node on that level
+            node = _nearest_level_node(room)
             lvl = room["level"]
-            node = min((n for n, p in WP_NODES.items()
-                        if p.get("level") == lvl and p.get("building") == room["buildingNum"]),
-                       key=lambda n: (WP_NODES[n]["lat"] - room["lat"]) ** 2 +
-                                     (WP_NODES[n]["lng"] - room["lng"]) ** 2, default=None)
             candidates.append({"source": "room-sign", "read": room_id, "confidence": 0.9,
                                "node": node or "L" + str(lvl), "roomId": room["roomId"],
                                "building": room["building"], "level": lvl,
@@ -249,12 +271,38 @@ def snap_position(seen: dict):
                     nnode = {"1": "liftL1", "2": "liftL2", "3": "liftL3"}[str(lvl)]
                 if node == "toiletL1" and lvl in (1, 2, 3):
                     nnode = {"1": "toiletL1", "2": "toiletL2", "3": "toiletL3"}[str(lvl)]
+                if node == "libEntranceL1" and lvl in (1, 2, 3):
+                    nnode = {"1": "libEntranceL1", "2": "libEntranceL2",
+                             "3": "libEntranceL3"}[str(lvl)]
                 pp = WP_NODES[nnode]
                 candidates.append({"source": "landmark", "read": landmark, "confidence": 0.7,
                                    "node": nnode, "roomId": None, "building": pp["building"],
                                    "level": lvl, "lat": pp["lat"], "lng": pp["lng"],
                                    "description": pp["desc"]})
                 break
+        else:
+            if "auditorium" in landmark:
+                room, _, quality, _ = find_room("Auditorium 2")
+                if room and not any(c.get("roomId") == room["roomId"] for c in candidates):
+                    node = _nearest_level_node(room)
+                    lvl = room["level"]
+                    candidates.append({"source": "landmark", "read": landmark, "confidence": 0.7,
+                                       "node": node or "L" + str(lvl), "roomId": room["roomId"],
+                                       "building": room["building"], "level": lvl,
+                                       "lat": room["lat"], "lng": room["lng"],
+                                       "description": "At Auditorium 2"})
+    if not candidates:
+        clues = str(seen.get("clues", "")).strip()
+        if clues:
+            room = _clues_room(clues)
+            if room:
+                node = _nearest_level_node(room)
+                lvl = room["level"]
+                candidates.append({"source": "clues", "read": clues, "confidence": 0.6,
+                                   "node": node or "L" + str(lvl), "roomId": room["roomId"],
+                                   "building": room["building"], "level": lvl,
+                                   "lat": room["lat"], "lng": room["lng"],
+                                   "description": f"Near room {room['title']}"})
     candidates.sort(key=lambda c: -c["confidence"])
     return candidates
 
