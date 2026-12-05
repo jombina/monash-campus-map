@@ -119,3 +119,60 @@ def test_timetable_sample_photo_returns_prepared(client, fake_key,
     assert body["needsClarification"] is False
     # enrich appends findRoom steps after the prepared marker
     assert any(t.get("source") == "prepared" for t in body["trace"])
+
+
+def _post_photo(client):
+    return client.post("/timetable",
+                       files={"photo": ("t.png", b"\x89PNGnot-the-sample", "image/png")})
+
+
+def test_workshop_and_applied_of_one_unit_both_kept(client, fake_key, monkeypatch):
+    """Allocate+ lists FIT1058 Workshop and Applied separately; both stay."""
+    _fake_chat_reply(monkeypatch, [
+        {"unitCode": "FIT1058", "unitName": "Workshop", "room": "6307", "day": "Mon",
+         "startTime": "11:00", "endTime": "13:00", "type": "Workshop"},
+        {"unitCode": "FIT1058", "unitName": "Applied", "room": "MA_Audi_2_6117",
+         "day": "Wednesday", "startTime": "13:00", "endTime": "15:00", "type": "Applied"},
+        {"unitCode": "FIT1047", "unitName": "Applied", "room": "6304", "day": "Thu",
+         "startTime": "2pm", "endTime": "4pm", "type": "Applied"},
+    ])
+    body = _post_photo(client).json()
+    assert [(i["unitCode"], i["type"]) for i in body["items"]] == [
+        ("FIT1058", "Workshop"), ("FIT1058", "Applied"), ("FIT1047", "Applied")]
+    assert body["items"][0]["day"] == "Monday"
+    assert body["items"][2]["startTime"] == "14:00"
+    assert body["unread"] == []
+    assert not body.get("needsClarification")
+
+
+def test_missing_or_unmatched_room_is_kept_and_flagged(client, fake_key, monkeypatch):
+    _fake_chat_reply(monkeypatch, [
+        {"unitCode": "FIT1047", "room": "", "day": "Tuesday",
+         "startTime": "09:00", "endTime": "11:00", "type": "Applied"},
+        {"unitCode": "FIT1047", "room": "Nowhere Hall ZZ", "day": "Friday",
+         "startTime": "10:00", "endTime": "12:00", "type": "Workshop"},
+    ])
+    body = _post_photo(client).json()
+    assert len(body["items"]) == 2
+    assert all(i["needsPlace"] and not i["resolved"] for i in body["items"])
+    assert not body.get("needsClarification")
+
+
+def test_rows_without_day_or_time_come_back_as_unread(client, fake_key, monkeypatch):
+    _fake_chat_reply(monkeypatch, [
+        {"unitCode": "FIT1045", "room": "6307", "day": "Monday",
+         "startTime": "11:00", "endTime": "13:00", "type": "Lecture"},
+        {"unitCode": "FIT1050", "room": "6304", "day": "", "startTime": "",
+         "endTime": "", "type": "Tutorial"},
+        {"unitCode": "", "room": "", "day": "Thursday", "startTime": "",
+         "text": "MAT1830 Applied ?? Thu"},
+    ])
+    body = _post_photo(client).json()
+    assert [i["unitCode"] for i in body["items"]] == ["FIT1045"]
+    assert [u["text"] for u in body["unread"]] == ["FIT1050 Tutorial 6304",
+                                                   "MAT1830 Applied ?? Thu"]
+    assert not body.get("needsClarification")
+
+
+def test_prompt_asks_for_every_activity():
+    assert "List EVERY activity as its own item" in timetable_reader.VISION_PROMPT

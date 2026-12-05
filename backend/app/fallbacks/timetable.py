@@ -33,6 +33,7 @@ def prepared_timetable(trace: list | None = None) -> dict:
         "items": items,
         "nextClass": next_class,
         "unresolved": unresolved,
+        "unread": [],
         "trace": trace if trace is not None else [],
         "needsClarification": False,
         "clarification": None,

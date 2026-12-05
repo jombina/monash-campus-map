@@ -22,12 +22,19 @@ Rules:
   online, set room to "Online".
 - Days: Monday..Friday (or Mon/Tue/...). Times 24h HH:MM (8-10am -> 08:00-10:00;
   formats vary: "8:00", "08:00", "8am" are all valid inputs).
+- List EVERY activity as its own item. One unit often has several activities
+  (e.g. "FIT1058 Workshop" and "FIT1058 Applied", or two Applied sessions on
+  different days): each one is a separate item with its own type, day, time
+  and room. Never merge or skip them.
+- If a field can't be read, keep the item and leave that field "" (never drop
+  the item). Put any text you could read for it in "text".
 - Timetables come from many sources (Allocate+, screenshots, PDFs, handwritten)
   with different layouts — adapt to whatever structure you see.
 Return ONLY the JSON array, no prose."""
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 REQUIRED_FIELDS = ["unitCode", "room", "day", "startTime", "endTime"]
+SCHEDULE_FIELDS = ["day", "startTime"]
 FIELD_LABELS = {"unitCode": "unit code", "room": "room/venue",
                 "day": "day", "startTime": "start time", "endTime": "end time"}
 
@@ -48,7 +55,51 @@ def _normalize(a: dict) -> dict:
         "startTime": str(a.get("startTime", "")).strip(),
         "endTime": str(a.get("endTime", "")).strip(),
         "type": str(a.get("type", "")).strip() or "Class",
+        "text": str(a.get("text", "")).strip(),
     }
+
+
+def _full_day(day: str) -> str:
+    d = (day or "").strip()[:3].lower()
+    return next((n for n in DAY_NAMES if d and n.lower().startswith(d)), "")
+
+
+def _hhmm(t: str) -> str:
+    """'8:00', '08:00', '8am', '2:30 pm' -> 'HH:MM'; '' when unreadable."""
+    m = re.fullmatch(r"\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?\s*", t or "", re.I)
+    if not m or (m.group(2) is None and not m.group(3)):
+        return ""
+    h, mi = int(m.group(1)), int(m.group(2) or 0)
+    ap = (m.group(3) or "").lower()[:1]
+    if ap == "p" and h < 12:
+        h += 12
+    if ap == "a" and h == 12:
+        h = 0
+    return f"{h:02d}:{mi:02d}" if h < 24 and mi < 60 else ""
+
+
+def _read_text(it: dict) -> str:
+    if it.get("text"):
+        return it["text"]
+    parts = [it.get(k, "") for k in ("unitCode", "type", "room", "day", "startTime", "endTime")]
+    return " ".join(p for p in parts if p and p != "Class")
+
+
+def split_schedulable(items: list) -> tuple[list, list]:
+    """Keep every class that has a day and start time; the rest go to `unread`
+    with whatever was read, so nothing disappears silently. A missing or
+    unmatched room keeps the class (flagged later as needsPlace)."""
+    kept, unread = [], []
+    for it in items:
+        it = dict(it)
+        it["day"] = _full_day(it.get("day", ""))
+        it["startTime"] = _hhmm(it.get("startTime", ""))
+        it["endTime"] = _hhmm(it.get("endTime", ""))
+        if it["day"] and it["startTime"]:
+            kept.append(it)
+        else:
+            unread.append({**it, "text": _read_text(it)})
+    return kept, unread
 
 
 def parse_timetable_text(text: str):
@@ -96,10 +147,14 @@ def merge_followup(draft_items: list, follow_up: str, trace: list) -> list:
 
 
 def validate_items(items: list) -> list:
-    """Flag items missing required info. Returns list of clarification requests."""
+    """Flag items that can't be scheduled. Returns list of clarification requests.
+
+    Only day and start time block a class: a missing room or unit code keeps
+    the class (needsPlace), so one unreadable cell never holds back the rest.
+    """
     missing_by_item = []
     for idx, it in enumerate(items):
-        missing = [f for f in REQUIRED_FIELDS if not it.get(f)]
+        missing = [f for f in SCHEDULE_FIELDS if not it.get(f)]
         if missing:
             missing_by_item.append({"itemIndex": idx, "missing": missing,
                                     "draft": {k: it.get(k, "") for k in REQUIRED_FIELDS}})
@@ -128,8 +183,9 @@ def enrich(items: list, trace: list):
     now = dt.datetime.now()
     unresolved = []
     for it in items:
-        room, score, quality, alts = room_matcher.find_room(it["room"])
+        room, score, quality, alts = room_matcher.find_room(it.get("room", ""))
         it["resolved"] = room is not None
+        it["needsPlace"] = room is None
         if room:
             it["roomId"] = room["roomId"]
             it["building"] = room["building"]
@@ -144,7 +200,8 @@ def enrich(items: list, trace: list):
                           "result": {"roomId": room["roomId"], "score": score,
                                      "quality": quality}})
         else:
-            unresolved.append(it["room"])
+            if it.get("room"):
+                unresolved.append(it["room"])
             if alts:
                 it["alternatives"] = alts
             trace.append({"step": "findRoom", "tool": "findRoom",

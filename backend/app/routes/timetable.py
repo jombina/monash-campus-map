@@ -63,9 +63,10 @@ async def timetable(
     except Exception as e:
         return _ilmu_failure(trace, e)
 
+    items, unread = timetable_reader.split_schedulable(items)
     items, next_class, unresolved = timetable_reader.enrich(items, trace)
     missing = timetable_reader.validate_items(items)
-    resp = {"items": items, "nextClass": next_class, "unresolved": unresolved,
+    resp = {"items": items, "unread": unread, "nextClass": next_class, "unresolved": unresolved,
             "trace": trace, "source": "photo" if photo else
             ("clarification" if draft else "text")}
     if missing:
