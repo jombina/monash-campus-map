@@ -30,6 +30,11 @@ test('start and end always present, end first, with building · level · name', 
   assert.deepEqual(r.features.map((f) => f.properties.rank), [0, 1])
 })
 
+test('class destinations show their place, not the unit code', () => {
+  const r = routeLabels(path, fc(), { from, to: { ...to, name: 'FIT1045', sub: 'B7 · L3 · Library' } })
+  assert.equal(r.features[0].properties.label, 'B7 · L3 · Library')
+})
+
 test('rooms within 20 m on the matching floor only', () => {
   const near = 10 / 111320
   const far = 40 / 111320

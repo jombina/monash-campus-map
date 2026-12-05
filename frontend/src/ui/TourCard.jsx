@@ -28,27 +28,37 @@ function useTargetRect(selector) {
   return rect
 }
 
-// Bottom edge of the top bar, where top-docked cards start.
-function useBarBottom(active) {
-  const [bottom, setBottom] = useState(72)
+// The next-up row under the top bar, which top-docked cards cover; falls
+// back to just under the bar when the row is hidden (classes list open).
+function useHudRow(active) {
+  const [row, setRow] = useState({ top: 80, height: 0 })
   useEffect(() => {
     if (!active) return undefined
-    const measure = () => setBottom(Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 72))
+    const measure = () => {
+      const r = document.querySelector('[data-hud-row]')?.getBoundingClientRect()
+      const bar = document.querySelector('header')?.getBoundingClientRect()
+      const next = r?.height ? { top: Math.round(r.top), height: Math.round(r.height) } : { top: Math.round((bar?.bottom ?? 72) + 8), height: 0 }
+      setRow((p) => (p.top === next.top && p.height === next.height ? p : next))
+    }
     measure()
+    const t = setInterval(measure, 300)
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('resize', measure)
+    }
   }, [active])
-  return bottom
+  return row
 }
 
 // One small hint card with Next and Skip, docked above the bottom overlays
 // (bottomInset) or under the top bar per step, plus a pulsing ring on its
 // target. Reports its box so the map can keep the route clear of it.
-export default function TourCard({ step, index, total, onNext, onSkip, bottomInset, onHeight }) {
+export default function TourCard({ step, index, total, done, onNext, onSkip, bottomInset, onHeight }) {
   const rect = useTargetRect(step?.target)
   const reduce = useReducedMotion()
-  const barBottom = useBarBottom(!!step)
-  const place = cardPlacement(step?.dock, barBottom, bottomInset)
+  const row = useHudRow(!!step)
+  const place = cardPlacement(step?.dock, row, bottomInset)
   const last = index === total - 1
   const cardRef = useRef(null)
   useEffect(() => {
@@ -72,28 +82,45 @@ export default function TourCard({ step, index, total, onNext, onSkip, bottomIns
         <div key="tour" className="fixed inset-0 z-40 pointer-events-none">
           {rect && (
             <motion.div
+              key={done ? 'done' : 'pulse'}
               aria-hidden="true"
-              className="tour-ring absolute"
+              className={`tour-ring absolute flex items-start justify-end ${done ? 'tour-ring-done' : ''}`}
               style={{ top: rect.top - RING_PAD, left: rect.left - RING_PAD, width: rect.width + RING_PAD * 2, height: rect.height + RING_PAD * 2 }}
               initial={{ opacity: 0 }}
-              animate={reduce ? { opacity: 1 } : { opacity: [0.9, 0.35, 0.9], scale: [1, 1.04, 1] }}
-              transition={reduce ? { duration: 0.2 } : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            />
+              animate={reduce || done ? { opacity: 1 } : { opacity: [0.9, 0.35, 0.9], scale: [1, 1.04, 1] }}
+              transition={reduce || done ? { duration: 0.15 } : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              {done && (
+                <motion.span
+                  className="tour-tick icon"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                >
+                  check
+                </motion.span>
+              )}
+            </motion.div>
           )}
-          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg" style={place}>
+          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg flex flex-col" style={place}>
+            <AnimatePresence mode="wait" initial={false}>
             <motion.section
               key={step.id}
               role="dialog"
               aria-label="Tip"
-              initial={{ opacity: 0, y: 12, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, x: 28, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -28 }}
               transition={cardSpring}
-              className="tour-card pointer-events-auto px-gutter-md pt-gutter-sm pb-gutter-xs flex flex-col gap-gutter-xs"
+              className="tour-card flex-1 pointer-events-auto px-gutter-md pt-gutter-sm pb-gutter-xs flex flex-col justify-between gap-gutter-xs"
             >
               <p className="text-label-md font-semibold text-ink">{step.text}</p>
               <div className="flex items-center gap-gutter-sm">
-                <span className="text-sheet-secondary text-ink-2 tabular-nums flex-1">{index + 1} / {total}</span>
+                <span className="flex-1 flex items-center gap-[6px]" aria-label={`Tip ${index + 1} of ${total}`}>
+                  {Array.from({ length: total }, (_, i) => (
+                    <motion.span key={i} className={`tour-dot ${i === index ? 'tour-dot-on' : ''}`} layout transition={cardSpring} />
+                  ))}
+                </span>
                 {!last && (
                   <motion.button {...press} type="button" onClick={onSkip} className="min-h-[var(--spacing-touch)] min-w-[var(--spacing-touch)] px-gutter-md rounded-[var(--radius-ctl)] text-label-md font-semibold text-ink-2">
                     Skip
@@ -104,6 +131,7 @@ export default function TourCard({ step, index, total, onNext, onSkip, bottomIns
                 </motion.button>
               </div>
             </motion.section>
+            </AnimatePresence>
           </div>
         </div>
       )}

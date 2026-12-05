@@ -69,7 +69,8 @@ test('Upcoming closes by chip, swipe and map tap', async ({ page }) => {
   await chip.click(); await expect(list).toBeVisible()
   await chip.click(); await expect(list).toBeHidden()
   await chip.click(); await expect(list).toBeVisible()
-  await page.mouse.click(200, 700); await expect(list).toBeHidden()
+  // Tap the map just above the dock.
+  await page.mouse.click(200, page.viewportSize().height - 140); await expect(list).toBeHidden()
   await chip.click(); await expect(list).toBeVisible()
   const box = await list.boundingBox()
   await page.mouse.move(box.x + 100, box.y + box.height - 10)

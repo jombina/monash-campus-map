@@ -87,6 +87,8 @@ export default function App({ mode, onSwitchMode }) {
   useEffect(() => {
     if (closeForTour) openPanel(null)
   }, [closeForTour, tour.index, openPanel])
+  // Hints 3 and 4 also hide the step sheet so the card has room.
+  const showSteps = walking && !closeForTour
   const [helpedFor, setHelpedFor] = useState(null)
   const askHelped = live && walking && arrived && helpedFor !== trip.options
   const answerHelped = useCallback(
@@ -318,14 +320,17 @@ export default function App({ mode, onSwitchMode }) {
       <div ref={hudRef} className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
         <TopBar
           weather={trip.weather}
-          onWeather={onWeatherTap}
+          onWeather={() => {
+            onWeatherTap()
+            tour.signal('weatherChanged')
+          }}
           count={upcoming.length}
           onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           classesOpen={panel === 'upcoming'}
           onSearch={() => setPanel('search')}
         />
         {panel !== 'upcoming' && (
-          <div className="flex items-start gap-gutter-sm">
+          <div data-hud-row className="flex items-start gap-gutter-sm">
             <NextUpCard
               lines={nextLines}
               answer={answer}
@@ -339,7 +344,10 @@ export default function App({ mode, onSwitchMode }) {
         )}
         <AnimatePresence>
           {panel === 'upcoming' && (
-            <UpcomingList key="upcoming" items={upcoming} onPick={routeFromUpcoming} onClose={() => trip.openPanel(null)} onAddTimetable={() => trip.openPanel('snap')} onAddEvent={addEventPoster} />
+            <UpcomingList key="upcoming" items={upcoming} onPick={async (item) => {
+              await routeFromUpcoming(item)
+              tour.signal('classOpened')
+            }} onClose={() => trip.openPanel(null)} onAddTimetable={() => trip.openPanel('snap')} onAddEvent={addEventPoster} />
           )}
         </AnimatePresence>
         <AnimatePresence>
@@ -358,7 +366,10 @@ export default function App({ mode, onSwitchMode }) {
       </div>
 
       {/* where am I: round button on the map's right edge */}
-      {!panel && !walking && <LocateButton onClick={locateMe} busy={locateBusy || trip.busy === 'locate'} />}
+      {/* Kept mounted (hidden) so its label fades once, not on every reopen. */}
+      <div hidden={!!panel || showSteps}>
+        <LocateButton onClick={locateMe} busy={locateBusy || trip.busy === 'locate'} />
+      </div>
 
       {/* toast */}
       <div className="relative z-20 mt-auto pb-gutter-sm">
@@ -417,7 +428,7 @@ export default function App({ mode, onSwitchMode }) {
                   }}
                 />
               )}
-              {!panel && walking && trip.steps?.length > 0 ? (
+              {!panel && showSteps && trip.steps?.length > 0 ? (
                 <StepSheet
                   key="steps"
                   steps={trip.steps}
@@ -435,6 +446,7 @@ export default function App({ mode, onSwitchMode }) {
                     weather={trip.weather}
                     destination={trip.to}
                     onChoose={(kind) => {
+                      tour.signal('routeChosen')
                       trip.chooseRoute(kind)
                       setWalkingFor(trip.options)
                     }}
@@ -448,9 +460,12 @@ export default function App({ mode, onSwitchMode }) {
           </div>
         )}
 
-        <TourCard step={tour.step} index={tour.index} total={tour.total} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
+        <TourCard step={tour.step} index={tour.index} total={tour.total} done={tour.done} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
 
-        <ActionPill onSnap={() => setPanel('snap')} onAsk={startAsk} busy={trip.busy} listening={askPhase === 'listening'} />
+        <ActionPill onSnap={() => setPanel('snap')} onAsk={() => {
+            tour.signal('askOpened')
+            startAsk()
+          }} busy={trip.busy} listening={askPhase === 'listening'} />
       </div>
     </main>
   )

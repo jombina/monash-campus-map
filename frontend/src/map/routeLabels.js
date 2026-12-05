@@ -51,7 +51,10 @@ export function distToSegmentM(p, a, b) {
   return Math.hypot(ax + t * dx, ay + t * dy)
 }
 
-const pinText = (p) => [p.building, p.level != null ? `L${p.level}` : null, p.name].filter(Boolean).join(' · ')
+// A class destination is named after its unit; its sub already reads
+// "B7 · L3 · Library", which is the place to show.
+const pinText = (p) =>
+  /^[^·]+ · L\d+ · .+$/.test(p.sub ?? '') ? p.sub : [p.building, p.level != null ? `L${p.level}` : null, p.name].filter(Boolean).join(' · ')
 
 const point = (coords, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: coords } })
 

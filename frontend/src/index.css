@@ -212,3 +212,7 @@ body {
 .count-badge-corner { position: absolute; top: -8px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 15px; }
 .next-up { background: rgba(255, 255, 255, .88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
 .tour-card { background: rgba(255, 255, 255, .94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.tour-ring-done { border-color: var(--color-success); box-shadow: 0 0 0 4px rgba(5, 150, 105, .2); }
+.tour-tick { margin: -10px -10px 0 0; width: 22px; height: 22px; border-radius: 9999px; background: var(--color-success); color: var(--color-surface); font-size: 16px; display: grid; place-items: center; }
+.tour-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-line); }
+.tour-dot-on { width: 18px; background: var(--color-ink); }
