@@ -5,6 +5,7 @@ Rain > Haze > Hot > Clear.
 """
 
 RAIN_NOW_MM = 0.2
+RAIN_SLOT_MM = 0.5
 RAIN_PROB_PCT = 60
 RAIN_HORIZON_MIN = 60
 HAZE_PM25 = 55
@@ -29,17 +30,17 @@ def decide_mode(feels_like_c=None, precipitation_mm=None, pm25=None, slots=()):
             break
         mm = _num(s.get("precipitationMm"))
         pct = _num(s.get("probabilityPct"))
-        if (mm is not None and mm > 0) or (pct is not None and pct >= RAIN_PROB_PCT):
+        if mm is not None and pct is not None and mm >= RAIN_SLOT_MM and pct >= RAIN_PROB_PCT:
             rain_in_minutes = s.get("minute", 0)
             break
-    if raining_now and rain_in_minutes is None:
+    if raining_now:
         rain_in_minutes = 0
 
     if raining_now or rain_in_minutes is not None:
         if raining_now:
             line = "Raining now, stay under cover"
         else:
-            line = f"Rain in {rain_in_minutes} min, leave now"
+            line = f"Rain likely in {rain_in_minutes} min"
         return {"mode": "Rain", "rainInMinutes": rain_in_minutes, "line": line}
 
     pm = _num(pm25)
