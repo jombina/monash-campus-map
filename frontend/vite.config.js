@@ -6,6 +6,7 @@ const BACKEND = 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  worker: { format: 'es' },
   // maplibre-gl 6 loads its worker by a relative URL that breaks once Vite pre-bundles it.
   optimizeDeps: { exclude: ['maplibre-gl'] },
   // Map engines ship as their own cached chunks; maplibre and the lazy room data are each ~1 MB.

@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './index.css'
 import { MotionConfig } from 'motion/react'
 import ModeGate from './entry/ModeGate.jsx'
+import './map/maplibreWorker.js'
 import { wakeBackend } from './api/wake.js'
 
 // Wake the backend on every first load (including the entry screen), so it is
