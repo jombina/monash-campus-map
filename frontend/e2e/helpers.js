@@ -1,9 +1,22 @@
 import { expect } from '@playwright/test'
 
-// Shared helpers for the phone e2e pass. /ask is always intercepted so no test reaches ILMU.
+// Shared helpers for the phone e2e pass. Every ILMU-backed endpoint is intercepted so no test reaches ILMU.
 // Tests enter Demo mode via ?mode=demo unless they ask for User mode;
 // /usage is captured (never sent) and returned for User mode checks.
 export const LIVE_WEATHER = { mode: 'Hot', feelsLike: 36, humidity: 70, pm25: 20, rainInMinutes: null, line: 'Feels like 36°C, stay under cover', source: 'open-meteo', updatedAt: '2026-12-05T14:00:00+08:00' }
+
+// What /timetable reads from the pasted lines in flows.spec. Day names, not fixed
+// dates, so no row is ever in the past; neither room is the Demo start.
+const cls = (unitCode, day, startTime, endTime, room, lat, lng) =>
+  ({ unitCode, day, startTime, endTime, room, building: '6A', level: 3, lat, lng, resolved: true })
+const TIMETABLE = {
+  items: [
+    cls('FIT1045', 'Monday', '11:00', '13:00', '6307', 3.063802, 101.600332),
+    cls('FIT1050', 'Tuesday', '14:00', '16:00', '6304', 3.063775, 101.600251),
+  ],
+  trace: [],
+  needsClarification: false,
+}
 
 export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], tour = false } = {}) {
   // The guided tour shows once per device; most tests start past it.
@@ -11,6 +24,11 @@ export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], 
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
+  // Context routes, so a test's own page.route for these still wins.
+  const answer = (path, json) => page.context().route((u) => new URL(u).pathname === path, (r) => r.fulfill({ json: json() }))
+  await answer('/timetable', () => TIMETABLE)
+  await answer('/event', () => ({ items: [] }))
+  await answer('/snap', () => ({ candidates: [], trace: [{ step: 'fallback' }] }))
   await page.route((u) => new URL(u).pathname === '/ask', (r) =>
     r.fulfill({ json: ask === 'block' ? { fallback: true, trace: [] } : ask }),
   )
