@@ -5,6 +5,8 @@ import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
 import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, routePaint, solidFilter } from './layers.js'
 import { routePalette } from './weatherPalette.js'
 import { applyAtmosphere } from './atmosphere.js'
+import { addRouteLabelLayers, setRouteLabels } from './routeLabelLayer.js'
+import { routeLabels } from './routeLabels.js'
 import { buildingLabels, routeLines } from './toGeoJson.js'
 import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
@@ -29,6 +31,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
   const eventTapRef = useRef(onEventTap)
   const [map, setMap] = useState(null)
   const [ready, setReady] = useState(false)
+  const [rooms, setRooms] = useState(null)
 
   // keep the tap callbacks fresh without re-creating the map
   useEffect(() => {
@@ -53,9 +56,15 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       routeLayers.forEach((l) => instance.addLayer(l))
       instance.addSource('campus-labels', { type: 'geojson', data: buildingLabels(campusBuildings) })
       instance.addLayer(buildingLabelLayer)
+      addRouteLabelLayers(instance)
       deckRef.current = createRouteDeck(instance)
       setReady(true)
-      import('../data/campusRooms.json').then((m) => instance.getSource('rooms')?.setData(m.default))
+      import('../data/campusRooms.json').then((m) => {
+        instance.getSource('rooms')?.setData(m.default)
+        setRooms(m.default)
+      })
+      // Lets the e2e pass inspect rendered labels.
+      if (import.meta.env.DEV) window.__naungMap = instance
     })
     // Tapping the map (outside event pins) closes the open panel.
     instance.on('click', (e) => {
@@ -84,9 +93,10 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (path?.length > 1 && steps?.length) {
       markers.push(...createStepMarkers(map, steps, path, stepIndex, arrived))
     }
-    if (from) markers.push(...createHereMarker(map, from, path?.length > 1 ? pinLabel(from) : null))
+    // With a route, start/end names come from the label layer (collision-aware).
+    if (from) markers.push(...createHereMarker(map, from, null))
     if (snapPosition && !from) markers.push(...createHereMarker(map, snapPosition))
-    if (target) markers.push(...createDestinationPin(map, target, { pulse: true, label: pinLabel(target) }))
+    if (target) markers.push(...createDestinationPin(map, target, { pulse: true, label: path?.length > 1 && target === to ? null : pinLabel(target) }))
     if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev)))
 
     if (path?.length > 1) {
@@ -112,6 +122,12 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (path?.length > 1) deckRef.current?.show(path)
     else deckRef.current?.clear()
   }, [ready, path, altPath])
+
+  // Labels along the route: start, end and nearby rooms on the route's floor.
+  useEffect(() => {
+    if (!ready) return
+    setRouteLabels(mapRef.current, path?.length > 1 ? routeLabels(path, rooms, { from, to }) : null)
+  }, [ready, path, rooms, from, to])
 
   // Weather look: route colours by exposure, deck glow, sky and fog.
   useEffect(() => {

@@ -12,7 +12,10 @@ export function answerLine(weather, options) {
   if (weather !== 'Clear' && covered && roundMetres(covered.openMetres) < roundMetres(fastest.openMetres)) {
     return { before: `Take the ${bridgeName(covered.via)}, `, metres: roundMetres(covered.openMetres), after: ` m ${WHERE[weather] ?? WHERE.Hot}` }
   }
-  return { before: 'Clear sky, fastest way, ', metres: roundMetres(fastest.openMetres), after: ` m ${WHERE.Clear}` }
+  if (weather === 'Clear') return { before: 'Clear sky, fastest way, ', metres: roundMetres(fastest.openMetres), after: ` m ${WHERE.Clear}` }
+  // No better covered way: say whether the fastest one is already indoors.
+  const open = roundMetres(fastest.openMetres)
+  return { before: open === 0 ? 'All indoors, ' : 'Fastest way, ', metres: open, after: ` m ${WHERE[weather] ?? WHERE.Hot}` }
 }
 
 export const answerText = (a) => (a ? `${a.before}${a.metres}${a.after}` : '')
