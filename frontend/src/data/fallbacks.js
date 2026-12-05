@@ -1,68 +1,45 @@
-// Prepared fallback responses shaped exactly like the backend payloads, used
-// when a live call fails so the flow never gets stuck (including success
-// states). Routes are never prepared: they always come from GET /route.
+// Bundled answers shaped like the backend payloads. The snap and timetable
+// ones answer only the sample screenshot, in Demo mode, with no server
+// (see prepared/match.js). Routes are bundled in sampleRoutes.js.
 
-
-export const fallbackSnap = {
-  position: {
-    source: "landmark",
-    confidence: 0.9,
-    node: "canteen",
-    roomId: null,
-    building: "6A",
-    level: 1,
-    lat: 3.06355,
-    lng: 101.60032,
-    description: "Canteen, Building 6A Level 1",
-  },
-  candidates: [
-    {
-      building: "6A",
-      level: 1,
-      lat: 3.06355,
-      lng: 101.60032,
-      description: "Canteen, Building 6A Level 1",
-    },
-    {
-      building: "6A",
-      level: 1,
-      lat: 3.063761,
-      lng: 101.600249,
-      description: "L1 corridor outside 6101",
-    },
-    {
-      building: "6A",
-      level: 3,
-      lat: 3.063802,
-      lng: 101.600332,
-      description: "Room 6307, Building 6A Level 3",
-    },
-  ],
-  seen: {},
-  trace: [{ step: "fallback", reason: "backend-unreachable", ms: 0 }],
+const CANTEEN_SPOT = {
+  building: "6A",
+  level: 1,
+  lat: 3.06355,
+  lng: 101.60032,
+  description: "Canteen, Building 6A Level 1",
 }
 
-export const fallbackTimetable = (now = new Date()) => {
-  const day = (offset, hour) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() + offset)
-    d.setHours(hour, 0, 0, 0)
-    return d.toISOString()
-  }
-  const classes = [
-    { unitCode: "FIT2004", unitName: "Algorithms and Data Structures", type: "Workshop", room: "6304", day: "Monday", startTime: "14:00", endTime: "16:00", start: day(0, 14), end: day(0, 16), building: "6A", level: 3, lat: 3.063775, lng: 101.600251, resolved: true },
-    { unitCode: "FIT1058", unitName: "Applied Statistics", type: "Lecture", room: "Aud 2", day: "Tuesday", startTime: "10:00", endTime: "12:00", start: day(1, 10), end: day(1, 12), building: "6A", level: 1, lat: 3.064172, lng: 101.599959, resolved: true },
-    { unitCode: "FIT3165", unitName: "Business Intelligence", type: "Tutorial", room: "6307", day: "Wednesday", startTime: "16:00", endTime: "17:00", start: day(2, 16), end: day(2, 17), building: "6A", level: 3, lat: 3.063802, lng: 101.600332, resolved: true },
+export const preparedSnap = () => ({
+  position: { ...CANTEEN_SPOT, source: "prepared", node: "canteen" },
+  candidates: [{ ...CANTEEN_SPOT }],
+  trace: [],
+  source: "prepared",
+})
+
+const nextOn = (now, weekday, hour) => {
+  const d = new Date(now)
+  d.setDate(d.getDate() + ((weekday - d.getDay() + 7) % 7 || 7))
+  d.setHours(hour, 0, 0, 0)
+  return d.toISOString()
+}
+
+export const preparedTimetable = (now = new Date()) => {
+  const cls = (unitCode, type, room, day, weekday, from, to, lat, lng) => ({
+    unitCode, unitName: type, type, room, day,
+    startTime: `${from}:00`, endTime: `${to}:00`,
+    start: nextOn(now, weekday, from), end: nextOn(now, weekday, to),
+    building: "6A", level: 3, lat, lng, resolved: true,
+  })
+  const items = [
+    cls("FIT1045", "Lecture", "6307", "Monday", 1, 11, 13, 3.063802, 101.600332),
+    cls("FIT1050", "Tutorial", "6304", "Tuesday", 2, 14, 16, 3.063775, 101.600251),
   ]
-  return {
-    items: classes,
-    nextClass: classes[0],
-    unresolved: [],
-    trace: [{ step: "fallback", reason: "backend-unreachable", ms: 0 }],
-    source: "fallback",
-  }
+  const nextClass = items.toSorted((a, b) => a.start.localeCompare(b.start))[0]
+  return { items, nextClass, unresolved: [], trace: [], needsClarification: false, source: "prepared" }
 }
 
+// Demo mode's campus event pins when the events list is empty or unreachable.
 export const fallbackEvents = () => {
   const friday = new Date()
   friday.setDate(friday.getDate() + ((4 - friday.getDay() + 7) % 7 || 7))

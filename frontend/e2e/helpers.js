@@ -18,7 +18,10 @@ const TIMETABLE = {
   needsClarification: false,
 }
 
-export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], tour = false } = {}) {
+// A real answer naming no places: the route comes from the words asked.
+export const ASK_OK = { source: 'ilmu', trace: [] }
+
+export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], tour = false } = {}) {
   // The guided tour shows once per device; most tests start past it.
   if (!tour) {
     await page.addInitScript(() => {
@@ -33,9 +36,9 @@ export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], 
   const answer = (path, json) => page.context().route((u) => new URL(u).pathname === path, (r) => r.fulfill({ json: json() }))
   await answer('/timetable', () => TIMETABLE)
   await answer('/event', () => ({ items: [] }))
-  await answer('/snap', () => ({ candidates: [], trace: [{ step: 'fallback' }] }))
+  await answer('/snap', () => ({ ok: false, message: 'ILMU is unreachable' }))
   await page.route((u) => new URL(u).pathname === '/ask', (r) =>
-    r.fulfill({ json: ask === 'block' ? { fallback: true, trace: [] } : ask }),
+    r.fulfill({ json: ask }),
   )
   await page.route((u) => new URL(u).pathname === '/usage', (r) => {
     usage.push(JSON.parse(r.request().postData() ?? '{}'))

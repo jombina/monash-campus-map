@@ -1,27 +1,30 @@
-import { timetable, timetableFallback } from '../../api/timetableClient.js'
+import { timetable } from '../../api/timetableClient.js'
+import { preparedTimetable } from '../../data/fallbacks.js'
+import { isSampleImage } from '../../prepared/match.js'
+import { failureMessage } from '../failure.js'
 
 // Timetable: photo/text -> classes, plus the clarification round-trip and
 // applying the result to the trip state.
 
 const UNREADABLE = "Couldn't read that. Paste lines like: FIT1045 Lecture 6307 Monday 09:00-11:00"
 
-// live (User mode): the prepared sample week is never shown as the student's
-// own, so an unreadable input resolves to null and keeps what they had.
+// A failed or unreadable read resolves to null and keeps what they had.
 export function makeTimetableActions(dispatch, live) {
-  const sendTimetable = async (payload, draft) => {
+  const sendTimetable = async (payload) => {
     dispatch({ type: 'busy', busy: 'timetable' })
+    let res
     try {
-      const res = await timetable(payload)
-      return live && (res.fallback || !res.items?.length) ? unreadable() : res
+      res = await timetable(payload)
     } catch {
-      if (live) return unreadable()
-      const fb = timetableFallback()
-      return draft ? { ...fb, needsClarification: false, clarification: null, draft: null } : fb
+      if (!live && (await isSampleImage(payload.photo))) return preparedTimetable()
+      res = { ok: false }
     }
+    if (res.ok === false) return fail(failureMessage(res))
+    return live && !res.items?.length ? fail(UNREADABLE) : res
   }
 
-  const unreadable = () => {
-    dispatch({ type: 'fail', notice: UNREADABLE })
+  const fail = (notice) => {
+    dispatch({ type: 'fail', notice })
     return null
   }
 

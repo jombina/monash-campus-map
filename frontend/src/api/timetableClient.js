@@ -1,9 +1,8 @@
 import { postForm, cacheGet, cachePut, hashKey } from './http.js'
-import { fallbackTimetable } from '../data/fallbacks.js'
 
 // POST /timetable — extract classes from a photo or pasted text; clarification
 // rounds re-post draft + followUp (the user's normal-language answer).
-// One try; on failure the prepared sample week keeps the flow usable.
+// One try; failures are reported by the caller.
 export async function timetable({ photo, text, draft, followUp }) {
   const key = hashKey(['timetable', photo?.name, photo?.size, text, draft, followUp])
   const cached = cacheGet(key)
@@ -17,5 +16,3 @@ export async function timetable({ photo, text, draft, followUp }) {
   cachePut(key, res)
   return res
 }
-
-export const timetableFallback = () => structuredClone(fallbackTimetable())

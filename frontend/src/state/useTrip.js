@@ -32,12 +32,12 @@ export function useTrip({ live = false } = {}) {
     [weather, state.snapPosition],
   )
   const { runAsk, routeAsk } = useMemo(
-    () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null }),
-    [planRoute, originFromSnap, state.snapPosition],
+    () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null, live }),
+    [planRoute, originFromSnap, state.snapPosition, live],
   )
   const { runSnap, pickAlternative } = makeSnapActions(dispatch, live)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch, live)
-  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch, live)
+  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch)
   const { locateMe, choosePlace } = makeLocateActions(dispatch)
 
   // The one-panel rule: every open/close goes through the reducer's single

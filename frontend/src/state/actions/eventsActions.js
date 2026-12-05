@@ -1,11 +1,11 @@
 import { createEvent, listEvents, eventsFallback } from '../../api/eventsClient.js'
+import { failureMessage, UNREACHABLE } from '../failure.js'
 
-// Events: campus events list + add-an-event with a prepared sample fallback.
+// Events: campus events list + add-an-event from a poster.
 
 const NO_POSTER = "Couldn't read that poster. Try a clearer photo."
 
-// live (User mode) never receives the prepared sample event.
-export function makeEventsActions(dispatch, live) {
+export function makeEventsActions(dispatch) {
   const ensureEvents = async () => {
     dispatch({ type: 'busy', busy: 'events' })
     try {
@@ -19,21 +19,15 @@ export function makeEventsActions(dispatch, live) {
     }
   }
 
+  // A poster has no prepared answer: any failure is reported as one.
   const sendEvent = async (payload) => {
     dispatch({ type: 'busy', busy: 'event' })
     try {
       const res = await createEvent(payload)
-      return live && res.fallback ? { items: [] } : res
+      // The backend still marks its sample event with fallback: true.
+      return res.fallback ? { ok: false, message: NO_POSTER } : res
     } catch {
-      if (live) return { items: [] }
-      // prepared sample event keeps the pins usable offline
-      const sample = eventsFallback()[0]
-      return {
-        items: [sample],
-        unresolved: [],
-        trace: [{ step: 'fallback', reason: 'backend-unreachable' }],
-        needsClarification: false,
-      }
+      return { ok: false, message: UNREACHABLE }
     }
   }
 
@@ -41,8 +35,8 @@ export function makeEventsActions(dispatch, live) {
   const addEventPoster = async (photo) => {
     const res = await sendEvent({ photo })
     const placed = (res.items ?? []).filter((e) => e.lat)
-    if (!placed.length) {
-      dispatch({ type: 'fail', notice: NO_POSTER })
+    if (res.ok === false || !placed.length) {
+      dispatch({ type: 'fail', notice: res.ok === false ? failureMessage(res) : NO_POSTER })
       return null
     }
     dispatch({ type: 'addEvents', events: placed })

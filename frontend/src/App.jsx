@@ -17,6 +17,7 @@ import { EventMiniCard } from './ui/EventMiniCard.jsx'
 import { canSpeak, speak } from './device/speech.js'
 import { canListen, listenOnce, stopListening, sendListening } from './device/speechInput.js'
 import { transcribe } from './api/asrClient.js'
+import { failureMessage } from './state/failure.js'
 import { useTrip, traceChips } from './state/useTrip.js'
 import { buildUpcoming } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
@@ -208,11 +209,14 @@ export default function App({ mode, onSwitchMode }) {
     const run = ++askRunRef.current
     listenOnce(9000, setHeard).then(async ({ text: browserText, error, audio }) => {
       let text = browserText
+      let asrFailure = ''
       if (audio) {
         if (run !== askRunRef.current) return
         askNotice('Getting your words...')
-        const ilmuText = await transcribe(audio)
+        const asr = await transcribe(audio)
         if (run !== askRunRef.current) return
+        const ilmuText = asr.ok ? String(asr.text ?? '').trim() : ''
+        if (!asr.ok) asrFailure = failureMessage(asr)
         askNotice('')
         if (ilmuText) {
           text = ilmuText
@@ -232,7 +236,7 @@ export default function App({ mode, onSwitchMode }) {
         return
       }
       if (!text) {
-        askNotice("Didn't catch that - try again")
+        askNotice(asrFailure || "Didn't catch that - try again")
         setAskPhase('type')
         return
       }
@@ -244,6 +248,11 @@ export default function App({ mode, onSwitchMode }) {
   // "where are you" picker, or place search prefilled with their words.
   // status 'route' already opened the compare panel via the reducer.
   const afterAsk = useCallback((r) => {
+    if (r.status === 'failed') {
+      setAskNoticeText(r.message)
+      setAskPhase('type')
+      return
+    }
     setAskPhase(null)
     if (r.status === 'needStart') {
       setPendingAsk({ to: r.to, answer: r.answer })
@@ -254,7 +263,7 @@ export default function App({ mode, onSwitchMode }) {
     } else if (r.status !== 'route') {
       trip.openPanel(null)
     }
-  }, [trip, setAskPhase, setPendingAsk, setSearchQuery])
+  }, [trip, setAskPhase, setPendingAsk, setSearchQuery, setAskNoticeText])
 
   const askText = useCallback(
     async (text) => {

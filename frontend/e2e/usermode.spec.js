@@ -30,11 +30,11 @@ test('User mode: own timetable survives a reload, no sample items', async ({ pag
   await expect(list).not.toContainText('AI Study Jam')
 })
 
-test('User mode: the prepared week is never added as your own', async ({ page }) => {
-  await mockTimetable(page, { ...OWN, fallback: true })
+test('User mode: a failed read says why and adds nothing', async ({ page }) => {
+  await mockTimetable(page, { ok: false, message: 'ILMU is unreachable right now.' })
   await openApp(page, { mode: 'user' })
   await paste(page, 'something unreadable')
-  await expect(page.getByText(/Couldn't read that/)).toBeVisible()
+  await expect(page.getByText('ILMU is unreachable right now.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Classes/ })).toHaveCount(0)
 })

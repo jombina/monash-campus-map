@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, shot } from './helpers.js'
+import { openApp, shot, ASK_OK } from './helpers.js'
 
 // Fake SpeechRecognition so the voice path runs headlessly with no real
 // microphone. `behaviour` picks the scenario: final transcript, mic denied,
@@ -47,12 +47,12 @@ const installMock = (page, behaviour = 'final') =>
   }, behaviour)
 
 // /ask is captured, never sent to ILMU: the payload is recorded for
-// assertions and the answer falls back to the bundled routes.
+// assertions and a stand-in ILMU answer is returned.
 const captureAsks = (page) => {
   const asks = []
   page.route((u) => new URL(u).pathname === '/ask', (r) => {
     asks.push(r.request().postData())
-    return r.fulfill({ json: { fallback: true, trace: [] } })
+    return r.fulfill({ json: ASK_OK })
   })
   return { asks }
 }

@@ -1,8 +1,7 @@
 import { postForm, cacheGet, cachePut, hashKey } from './http.js'
-import { fallbackSnap } from '../data/fallbacks.js'
 
 // POST /snap — photo of surroundings -> inferred position (with candidates).
-// One try; on failure the prepared sample keeps the flow usable.
+// One try; failures are reported by the caller.
 export async function snap(photoFile) {
   const key = hashKey(['snap', photoFile?.name, photoFile?.size])
   const cached = cacheGet(key)
@@ -13,5 +12,3 @@ export async function snap(photoFile) {
   cachePut(key, res)
   return res
 }
-
-export const snapFallback = () => structuredClone(fallbackSnap)

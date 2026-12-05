@@ -1,8 +1,11 @@
-import { snap, snapFallback } from '../../api/snapClient.js'
+import { snap } from '../../api/snapClient.js'
+import { preparedSnap } from '../../data/fallbacks.js'
+import { isSampleImage } from '../../prepared/match.js'
+import { failureMessage } from '../failure.js'
 
 // Snap: photo -> position, with tappable alternatives.
 
-// live (User mode): never place the student at the sample spot; let them pick.
+// live (User mode): a photo that can't be placed opens the picker.
 export function makeSnapActions(dispatch, live) {
   const runSnap = async (photoFile) => {
     dispatch({ type: 'busy', busy: 'snap' })
@@ -10,11 +13,12 @@ export function makeSnapActions(dispatch, live) {
     try {
       res = await snap(photoFile)
     } catch {
-      res = snapFallback()
+      res = !live && (await isSampleImage(photoFile)) ? preparedSnap() : { ok: false }
     }
-    if (live && (res.fallback || res.trace?.some((t) => t.step === 'fallback'))) {
-      dispatch({ type: 'fail', notice: "Couldn't place that photo. Pick where you are." })
-      dispatch({ type: 'panel', panel: 'locate' })
+    if (res.ok === false) {
+      const message = failureMessage(res)
+      dispatch({ type: 'fail', notice: live ? `${message.replace(/\.$/, '')}. Pick where you are.` : message })
+      if (live) dispatch({ type: 'panel', panel: 'locate' })
       return null
     }
     const pos = res.position

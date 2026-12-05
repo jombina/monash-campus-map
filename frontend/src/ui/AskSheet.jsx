@@ -56,7 +56,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
             </div>
           </div>
           {notice && (
-            <p data-testid="ask-notice" className="text-label-sm font-semibold text-coral-ink">
+            <p data-testid="ask-notice" className="break-words text-label-sm font-semibold text-coral-ink">
               {notice}
             </p>
           )}
@@ -88,7 +88,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
       {micPhase === 'type' && (
         <>
           {notice && (
-            <p data-testid="ask-notice" className="text-label-sm font-semibold text-coral-ink">
+            <p data-testid="ask-notice" className="break-words text-label-sm font-semibold text-coral-ink">
               {notice}
             </p>
           )}

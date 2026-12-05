@@ -3,7 +3,7 @@
 const BASE = import.meta.env.VITE_API_BASE || ""
 
 // ILMU credit is limited: every endpoint call is one try — any failure throws
-// immediately and the caller falls back to the prepared sample. No retries.
+// immediately and the caller says so. No retries.
 export async function postForm(path, form, timeoutMs = 20000) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
@@ -48,6 +48,7 @@ export function cacheGet(key) {
 }
 
 export function cachePut(key, value) {
+  if (value?.ok === false) return // "try again" must reach the server
   cache.set(key, { t: Date.now(), value: structuredClone(value) })
 }
 
