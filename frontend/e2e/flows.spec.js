@@ -39,7 +39,7 @@ test('Snap paste -> classes in Upcoming -> tap row routes', async ({ page }) => 
   await shot(page, 'upcoming-after-paste')
   await expect(page.getByRole('list', { name: 'Upcoming' })).toContainText('FIT')
   await page.waitForTimeout(2000) // list auto-collapses
-  await expect(page.getByRole('button', { name: /Next: .*leave by/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Next: .*[Ll]eave/ })).toBeVisible()
   await shot(page, 'topbar-next-class')
   await page.getByRole('button', { name: /^Next:/ }).click()
   const list = page.getByRole('list', { name: 'Upcoming' })

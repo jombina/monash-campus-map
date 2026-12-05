@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { buildUpcoming, timeLabel, dayHeader, leaveBy } from '../state/upcoming.js'
+import { buildUpcoming, timeLabel, dayHeader } from '../state/upcoming.js'
+import { leaveBy, leaveLabel, leaveNowLabel, coveredLabel, rainWithinWalk } from '../state/leaveBy.js'
 import { press, sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
 
@@ -11,21 +12,28 @@ const MIN_NARROW_PX = 360
 // ("14:00 · FIT2004 · 6304" + ▾ + count badge). With no timetable and no
 // events it offers to add one (tap opens Snap). The drop-down lives in
 // UpcomingList.
-export function UpcomingChip({ items, onToggle, open }) {
+// walkMinutes: the covered route's minutes (leaveBy.js); leaveTime defaults
+// to the fixed estimate until it answers. weatherData: the live weather
+// snapshot — rain within the walk turns the leave time into "Leave now".
+export function UpcomingChip({ items, onToggle, open, walkMinutes, weatherData }) {
   const next = items?.[0] ?? null
   const count = items?.length ?? 0
   const narrow = useNarrow(MIN_NARROW_PX)
   // Narrow widths fall back to icon + time + count badge only.
   const showTitle = !!next && !narrow
   // Classes show when to leave; events show their start time.
-  const when = next ? (next.kind === 'class' ? leaveBy(next.start) : next.start) : null
+  const when = next ? (next.kind === 'class' ? leaveBy(next.start, walkMinutes) : next.start) : null
+  // Rain inside the walk: leaving now beats the clock.
+  const urgent = !!next && next.kind === 'class' && rainWithinWalk(weatherData, walkMinutes)
+  const main = urgent ? leaveNowLabel(walkMinutes) : next?.kind === 'class' ? leaveLabel(next, walkMinutes) : null
+  const covered = next?.kind === 'class' && !urgent ? coveredLabel(walkMinutes) : null
 
   return (
     <motion.button
       {...press}
       type="button"
       onClick={onToggle}
-      aria-label={next ? `Next: ${next.title}, ${next.kind === 'class' ? 'leave by' : 'at'} ${timeLabel(when)}, ${count} items` : 'Add your timetable'}
+      aria-label={next ? `Next: ${next.title}, ${main ?? `at ${timeLabel(when)}`}, ${count} items` : 'Add your timetable'}
       aria-expanded={open}
       className="btn-spring min-w-0 flex-1 h-[56px] px-gutter-sm rounded-full bg-lavender/90 border border-white flex items-center gap-gutter-icon text-ink"
     >
@@ -33,11 +41,23 @@ export function UpcomingChip({ items, onToggle, open }) {
       {next ? (
         <>
           {showTitle && <span className="text-label-lg font-extrabold truncate min-w-0">{next.title}</span>}
-          <span className="text-label-lg font-bold tabular-nums whitespace-nowrap shrink-0">
-            {next.kind === 'class' && <span className="text-ink-2">leave </span>}
-            {timeLabel(when)}
+          <span className="flex-1 min-w-0 flex flex-col justify-center leading-tight">
+            <span className={`text-label-lg font-bold tabular-nums whitespace-nowrap shrink-0 ${urgent ? 'text-coral-ink' : ''}`}>
+              {next.kind === 'class' ? (
+                urgent ? (
+                  leaveNowLabel(walkMinutes)
+                ) : (
+                  <>
+                    <span className="text-ink-2">leave </span>
+                    {timeLabel(when)}
+                  </>
+                )
+              ) : (
+                timeLabel(when)
+              )}
+            </span>
+            {covered && <span className="text-label-sm font-semibold text-ink-2 whitespace-nowrap shrink-0">{covered}</span>}
           </span>
-          <span className="flex-1" />
           {count > 1 && <span className="count-badge shrink-0" aria-hidden="true">{count}</span>}
           <motion.span
             className="icon text-[20px] text-periwinkle-deep shrink-0"

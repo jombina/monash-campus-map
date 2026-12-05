@@ -36,6 +36,7 @@ import { answerLine } from './state/answerLine.js'
 import { useModeSetup } from './state/useModeSetup.js'
 import { useModeWeather } from './state/modeLiveWeather.js'
 import { useUsageLog } from './state/useUsageLog.js'
+import { useLeaveBy } from './state/useLeaveBy.js'
 
 // Stable empty list: a fresh [] each render would re-run the map's camera effect.
 const NO_EVENTS = []
@@ -97,6 +98,8 @@ export default function App({ mode, onSwitchMode }) {
   const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options) : null
 
   const upcoming = buildUpcoming(trip.timetable, trip.events)
+  // Covered walk minutes for the next class (live mode, one route call).
+  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming, snapPosition: trip.snapPosition })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
 
   // ----- timetable flow -----
@@ -309,6 +312,8 @@ export default function App({ mode, onSwitchMode }) {
           onUpcoming={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           upcomingOpen={panel === 'upcoming'}
           onSearch={() => setPanel('search')}
+          walkMinutes={leaveWalkMinutes}
+          weatherData={live ? liveData : null}
         />
         {panel !== 'upcoming' && (
           <div className="flex flex-col items-start gap-gutter-xs">

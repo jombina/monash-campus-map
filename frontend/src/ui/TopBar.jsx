@@ -11,8 +11,9 @@ const WEATHER = {
 
 // One glass bar: [weather chip] [Upcoming chip, remaining width] [search
 // icon]. Fixed widths on the ends leave the Upcoming chip the rest, so it
-// truncates the title (never the time).
-export default function TopBar({ upcoming, weather, onWeather, onUpcoming, upcomingOpen, onSearch }) {
+// truncates the title (never the time). walkMinutes / weatherData feed the
+// chip's leave-by line (leaveBy.js; the fetch lives in state, not here).
+export default function TopBar({ upcoming, weather, onWeather, onUpcoming, upcomingOpen, onSearch, walkMinutes, weatherData }) {
   const w = WEATHER[weather] ?? WEATHER.Clear
   return (
     <header className="hud-enter glass-strong rounded-full min-h-[56px] pl-gutter-xs pr-gutter-xs py-gutter-xs flex items-center gap-gutter-xs">
@@ -27,7 +28,7 @@ export default function TopBar({ upcoming, weather, onWeather, onUpcoming, upcom
         <span className="text-label-md font-bold">{w.label}</span>
       </motion.button>
 
-      <UpcomingChip items={upcoming} onToggle={onUpcoming} open={upcomingOpen} />
+      <UpcomingChip items={upcoming} onToggle={onUpcoming} open={upcomingOpen} walkMinutes={walkMinutes} weatherData={weatherData} />
 
       <motion.button
         {...press}
