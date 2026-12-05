@@ -239,6 +239,28 @@ def _clues_room(clues: str):
     return None
 
 
+# Display names for landmark nodes; waypoint `desc` stays the longer line.
+_NODE_NAMES = {"canteen": "Canteen", "maybank": "Maybank", "eiHub": "Monash EI Hub",
+               "owl": "O.W.L Study Area", "prayerRoom": "Prayer Room", "6117": "Auditorium 2"}
+_LEVELLED = {"toilet": "Toilets", "lift": "Lift", "libEntrance": "Library Entrance"}
+
+
+def landmark_name(node: str, landmark: str = "", level=None) -> str:
+    """Formal place name for a snapped landmark node, e.g. 'Lift, Level 2'."""
+    text = (landmark or "").lower()
+    if node == "maybank" and ("kk" in text and "maybank" not in text):
+        return "KK Mart"
+    if node in _NODE_NAMES:
+        return _NODE_NAMES[node]
+    lvl = level if level in (1, 2, 3) else WP_NODES.get(node, {}).get("level")
+    for prefix, name in _LEVELLED.items():
+        if node.startswith(prefix):
+            return f"{name}, Level {lvl}" if lvl else name
+    if node in ("L1", "L2", "L3"):
+        return f"Level {node[1]} Corridor"
+    return WP_NODES.get(node, {}).get("desc", node)
+
+
 def snap_position(seen: dict):
     """Turn a vision-model sighting {roomId, landmark, level} into candidates."""
     candidates = []
@@ -253,6 +275,7 @@ def snap_position(seen: dict):
                                "node": node or "L" + str(lvl), "roomId": room["roomId"],
                                "building": room["building"], "level": lvl,
                                "lat": room["lat"], "lng": room["lng"],
+                               "name": room["title"],
                                "description": f"Outside room {room['title']}"})
     landmark = str(seen.get("landmark", "")).strip().lower()
     level = seen.get("level")
@@ -260,6 +283,7 @@ def snap_position(seen: dict):
         alias = {"canteen": "canteen", "lift": "liftL1", "stairs": "L1",
                  "toilets": "toiletL1", "toilet": "toiletL1",
                  "water dispenser": "toiletL1", "maybank": "maybank",
+                 "kk mart": "maybank", "kkmart": "maybank",
                  "ei hub": "eiHub", "owl": "owl", "prayer room": "prayerRoom",
                  "library entrance": "libEntranceL1", "corridor": "L1"}
         for key, node in alias.items():
@@ -278,6 +302,7 @@ def snap_position(seen: dict):
                 candidates.append({"source": "landmark", "read": landmark, "confidence": 0.7,
                                    "node": nnode, "roomId": None, "building": pp["building"],
                                    "level": lvl, "lat": pp["lat"], "lng": pp["lng"],
+                                   "name": landmark_name(nnode, landmark, lvl),
                                    "description": pp["desc"]})
                 break
         else:
@@ -290,6 +315,7 @@ def snap_position(seen: dict):
                                        "node": node or "L" + str(lvl), "roomId": room["roomId"],
                                        "building": room["building"], "level": lvl,
                                        "lat": room["lat"], "lng": room["lng"],
+                                       "name": "Auditorium 2",
                                        "description": "At Auditorium 2"})
     if not candidates:
         clues = str(seen.get("clues", "")).strip()
@@ -302,6 +328,7 @@ def snap_position(seen: dict):
                                    "node": node or "L" + str(lvl), "roomId": room["roomId"],
                                    "building": room["building"], "level": lvl,
                                    "lat": room["lat"], "lng": room["lng"],
+                                   "name": room["title"],
                                    "description": f"Near room {room['title']}"})
     candidates.sort(key=lambda c: -c["confidence"])
     return candidates

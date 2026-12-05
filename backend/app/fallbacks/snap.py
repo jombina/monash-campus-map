@@ -29,6 +29,7 @@ def prepared_snap(trace: list | None = None) -> dict:
         "level": _CANTEEN["level"],
         "lat": _CANTEEN["lat"],
         "lng": _CANTEEN["lng"],
+        "name": "Canteen",
         "description": "Outside the canteen (Building 6A, Level 1)",
     }
     return {
@@ -62,6 +63,7 @@ def prepared_place_snap(poi_id: int, trace: list | None = None) -> dict:
         "level": room["level"],
         "lat": room["lat"],
         "lng": room["lng"],
+        "name": name,
         "description": f"At {name} ({room['building']}, Level {room['level']})",
     }
     return {

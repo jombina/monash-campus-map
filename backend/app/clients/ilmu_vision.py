@@ -13,7 +13,7 @@ a room identifier and goes in roomId, not only numeric codes — e.g. a sign rea
 "AUDITORIUM 2" or "Aud 2" means roomId "Auditorium 2", and "Lecture Theatre 4108"
 means roomId "Lecture Theatre 4108".
 Also note landmarks: canteen/food stalls, lifts (blue "6" directory board), stairs,
-toilets, water dispenser, Maybank/kkmart, Monash EI Hub, O.W.L, prayer room,
+toilets, water dispenser, Maybank, KK Mart (two separate shops), Monash EI Hub, O.W.L, prayer room,
 auditorium, Library Learning Commons glass entrance.
 How to recognise the places:
 - Auditorium 2: glass double doors in a wooden frame, with large "AUDITORIUM 2" letters
@@ -25,7 +25,7 @@ How to recognise the places:
   For a library entrance, always fill "level" (1 or 3) using any clue such as the
   bridge or being on the ground floor.
 Return ONLY JSON: {"roomId": "<room code, room name, or empty>", "landmark": "<one of canteen,
-lift, stairs, toilets, water dispenser, maybank, ei hub, owl, prayer room, auditorium, library
+lift, stairs, toilets, water dispenser, maybank, kk mart, ei hub, owl, prayer room, auditorium, library
 entrance, corridor, or empty>", "level": <1|2|3|null>, "clues": "<what you read>"}"""
 
 

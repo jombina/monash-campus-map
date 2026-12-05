@@ -156,3 +156,17 @@ def test_snap_position_canteen_landmark_still_works():
         {"roomId": "", "landmark": "canteen", "level": None, "clues": ""})
     assert cands[0]["node"] == "canteen"
     assert cands[0]["source"] == "landmark"
+
+
+def test_landmark_candidates_have_formal_names():
+    from app.services.room_matcher import snap_position
+    name = lambda lm, level=None: snap_position({"landmark": lm, "level": level})[0]["name"]
+    assert name("maybank") == "Maybank"
+    assert name("kk mart") == "KK Mart"
+    assert name("kkmart") == "KK Mart"
+    assert name("canteen") == "Canteen"
+    assert name("lift", 2) == "Lift, Level 2"
+    assert name("toilets", 3) == "Toilets, Level 3"
+    assert name("corridor") == "Level 1 Corridor"
+    c = snap_position({"landmark": "maybank"})[0]
+    assert c["description"] == "Maybank + kkmart"
