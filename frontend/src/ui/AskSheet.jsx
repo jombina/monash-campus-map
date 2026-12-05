@@ -43,9 +43,9 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
   return (
     <Sheet label="Ask assistant">
       <div className="flex items-center justify-between">
-        <span className="text-title-md font-extrabold text-ink">Ask</span>
+        <span className="text-sheet-title font-extrabold text-ink">Ask</span>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close ask sheet">
-          <span className="icon text-[18px]" aria-hidden="true">close</span>
+          <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -60,7 +60,7 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
             <span className="text-label-sm font-semibold text-coral-ink">Listening...</span>
           </div>
           <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
-            <p className="text-title-md font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
+            <p className="text-sheet-title font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
           </div>
           <div className="flex flex-wrap gap-gutter-xs">
             {SUGGESTIONS.map((q) => (
@@ -94,7 +94,7 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
         <>
           <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md flex items-center justify-between gap-gutter-sm">
             <div className="min-w-0">
-              <p className="text-title-md font-extrabold text-ink">{answer.reply}</p>
+              <p className="text-sheet-title font-extrabold text-ink">{answer.reply}</p>
               {answer.options && (
                 <p className="text-label-sm font-semibold text-ink-2 mt-gutter-xs">
                   {routeLabel(answer.options[answer.chosen])}
@@ -125,7 +125,7 @@ function AskTextBox({ draft, setDraft, onSubmit, suggestions, onAskText }) {
   return (
     <>
       <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
-        <p className="text-title-md font-extrabold text-ink">Type it in any rojak — "Hujan, how to go Library tak basah?"</p>
+        <p className="text-sheet-title font-extrabold text-ink">Type it in any rojak — "Hujan, how to go Library tak basah?"</p>
         <div className="mt-gutter-sm flex items-center gap-gutter-xs">
           <input
             type="text"

@@ -1,6 +1,6 @@
 import { route } from '../../api/routeClient.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
-import { graphOption, recommended } from '../routeSteps.js'
+import { graphOption } from '../routeSteps.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass /
 // planToEvent entry points used by the UI.
@@ -26,14 +26,17 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       return null
     }
     const options = { fastest: res.fastest, covered: res.covered ?? null }
+    // Route compare opens with nothing auto-selected: steps start only
+    // after the user taps a card ('choose').
     dispatch({
       type: 'route',
       from: fromPlace,
       to: toPlace,
       options,
-      chosen: recommended(options, weather),
+      chosen: null,
       source,
       trace: [],
+      panel: 'route',
     })
     return options
   }

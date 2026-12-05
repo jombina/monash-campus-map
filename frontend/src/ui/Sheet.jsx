@@ -1,13 +1,14 @@
 import { motion } from 'motion/react'
 import { sheetMotion } from './motion/presets.js'
 
-// Shared bottom-sheet shell: springs up, grab handle, glass panel.
+// Shared bottom-sheet shell: springs up, grab handle, glass panel. Sides
+// 20px, 16px between groups (tokens in index.css).
 export default function Sheet({ children, label, className = '' }) {
   return (
     <motion.section
       {...sheetMotion}
       aria-label={label}
-      className={`sheet-panel glass-strong rounded-t-xl rounded-b-none border-b-0 px-gutter-lg pt-gutter-sm flex flex-col gap-gutter-md ${className}`}
+      className={`sheet-panel glass-strong rounded-t-xl rounded-b-none border-b-0 px-[var(--spacing-sheet-side)] pt-gutter-sm gap-[var(--spacing-sheet-group)] flex flex-col ${className}`}
     >
       <div className="w-10 h-1.5 rounded-full bg-ink-2/25 mx-auto shrink-0" />
       {children}

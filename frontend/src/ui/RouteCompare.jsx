@@ -16,7 +16,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
     <Sheet label="Compare routes">
       <div className="flex items-start justify-between gap-gutter-sm">
         <div className="min-w-0 flex flex-col gap-gutter-xs">
-          <span className="text-title-lg font-extrabold text-ink">{headline}</span>
+          <span className="text-sheet-title font-extrabold text-ink">{headline}</span>
           {destination && <Pill icon="location_on" className="self-start max-w-full">{destination.name}</Pill>}
         </div>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 -mr-gutter-xs rounded-full flex items-center justify-center text-ink-2 shrink-0" aria-label="Close route options">
@@ -50,7 +50,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           kind="fastest"
           option={fastest}
           countFrom={fastest.openMetres}
-          selected={chosen === 'fastest' || !covered}
+          selected={chosen === 'fastest'}
           badge={!rainy || !covered ? 'Recommended' : null}
           warn={rainy}
           onChoose={onChoose}
@@ -85,7 +85,7 @@ function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose })
           <span className="text-label-md font-bold text-ink-2">{c.title}</span>
           {badge && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success">{badge}</span>}
         </span>
-        <span className="text-title-lg font-extrabold text-ink tabular-nums whitespace-nowrap">
+        <span className="text-sheet-title font-extrabold text-ink tabular-nums whitespace-nowrap">
           {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundTo5(open)} m open</span>
         </span>
       </span>

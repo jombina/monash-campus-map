@@ -47,7 +47,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
                 <span className="icon text-[20px]" aria-hidden="true">{step.icon}</span>
               </span>
               <div className="min-w-0">
-                <p className="text-title-md font-extrabold text-ink truncate">{step.title}</p>
+                <p className="text-sheet-title font-extrabold text-ink truncate">{step.title}</p>
                 {step.chip && (
                   <span className={`inline-block mt-gutter-xs px-gutter-sm py-gutter-xs rounded-full ${CHIP_BG[step.chipBg] ?? 'bg-mint'} text-label-sm font-semibold text-ink`}>
                     {step.chip}
@@ -83,7 +83,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
               <span className="icon text-[24px] text-success" aria-hidden="true">celebration</span>
             </span>
             <div>
-              <p className="text-title-lg font-extrabold text-ink">You're here!</p>
+              <p className="text-sheet-title font-extrabold text-ink">You're here!</p>
               <p className="text-label-md font-semibold text-ink-2">{destination?.name ?? 'Destination'}{destination?.sub ? ` · ${destination.sub}` : ''}</p>
             </div>
           </div>

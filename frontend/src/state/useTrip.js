@@ -7,6 +7,7 @@ import { makeRouteActions } from './actions/routeActions.js'
 import { makeSnapActions } from './actions/snapActions.js'
 import { makeTimetableActions } from './actions/timetableActions.js'
 import { makeEventsActions } from './actions/eventsActions.js'
+import { makeLocateActions } from './actions/locateActions.js'
 // useTrip: holds state + reducer and wires in the action modules
 // (src/state/actions/), which own the API calls and orchestration. Refs
 // (weather, snapped position) let actions read live values without stale
@@ -34,6 +35,11 @@ export function useTrip() {
   const { runSnap, pickAlternative } = makeSnapActions(dispatch)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch)
   const { ensureEvents, sendEvent } = makeEventsActions(dispatch)
+  const { locateMe, choosePlace } = makeLocateActions(dispatch)
+
+  // The one-panel rule: every open/close goes through the reducer's single
+  // `panel` field; route/locate/snap results also land here.
+  const openPanel = useCallback((panel) => dispatch({ type: 'panel', panel }), [])
 
   const cycleWeather = useCallback(() => {
     setWeather((w) => {
@@ -96,6 +102,9 @@ export function useTrip() {
     sendTimetable,
     applyTimetable,
     sendEvent,
+    locateMe,
+    choosePlace,
+    openPanel,
     runAsk,
     routeAsk,
     planFromTo,

@@ -1,13 +1,8 @@
 import { ask } from '../../api/askClient.js'
 import { locate } from '../../device/geolocation.js'
 import { places, findPlace, nearestPlace } from '../../data/places.js'
-import { CAMPUS_CENTER } from '../../data/campusView.js'
+import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 import { parseAskPlaces } from '../../search/parseAskPlaces.js'
-
-const ON_CAMPUS_M = 600
-
-const metresFromCampus = ({ lat, lng }) =>
-  Math.hypot((lat - CAMPUS_CENTER.lat) * 111320, (lng - CAMPUS_CENTER.lng) * 111320 * Math.cos((lat * Math.PI) / 180))
 
 // A backend place dict ({placeId, name, ...}) mapped onto a routable place.
 const knownPlace = (p) => (p?.placeId ? places.find((x) => x.id === String(p.placeId)) ?? null : null)

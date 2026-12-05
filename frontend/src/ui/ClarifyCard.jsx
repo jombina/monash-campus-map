@@ -7,7 +7,7 @@ export default function ClarifyCard({ question, onAnswer, known = [] }) {
   const [text, setText] = useState('')
   return (
     <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md flex flex-col gap-gutter-sm">
-      <p className="text-title-md font-extrabold text-ink">{question}</p>
+      <p className="text-sheet-title font-extrabold text-ink">{question}</p>
       {known.length > 0 && (
         <div className="flex flex-wrap gap-gutter-xs">
           {known.map((k) => (

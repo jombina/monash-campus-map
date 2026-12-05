@@ -18,12 +18,18 @@ function hideBasemapBuildings(map) {
   }
 }
 
-export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn }) {
+export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, onTap }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const deckRef = useRef(null)
+  const tapRef = useRef(onTap)
   const [map, setMap] = useState(null)
   const [ready, setReady] = useState(false)
+
+  // keep the tap callback fresh without re-creating the map
+  useEffect(() => {
+    tapRef.current = onTap
+  }, [onTap])
 
   useEffect(() => {
     const instance = new maplibregl.Map({ container: containerRef.current, style: BASEMAP_STYLE, ...HOME, attributionControl: { compact: true } })
@@ -45,6 +51,10 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       deckRef.current = createRouteDeck(instance)
       setReady(true)
       import('../data/campusRooms.json').then((m) => instance.getSource('rooms')?.setData(m.default))
+    })
+    // Tapping the map (outside event pins) closes the open panel.
+    instance.on('click', (e) => {
+      if (!e.originalEvent.defaultPrevented) tapRef.current?.()
     })
     return () => {
       deckRef.current?.destroy()
@@ -79,7 +89,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       const camera = map.cameraForBounds(bounds, { padding: PADDING, maxZoom: 18.2 })
       map.flyTo({ ...camera, pitch: 60, bearing: -30, duration: 1600 })
     } else if (target) {
-      map.flyTo({ center: [target.lng, target.lat], zoom: 19, pitch: 45, bearing: -20, duration: 1600, padding: { top: 120, bottom: 160 } })
+      map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding: { top: 120, bottom: 160 } })
     }
 
     return () => {

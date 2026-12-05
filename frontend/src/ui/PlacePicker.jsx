@@ -31,9 +31,9 @@ export default function PlacePicker({ places, snapPosition, initialQuery = '', o
   return (
     <Sheet label="Search from and to">
       <div className="flex items-center justify-between">
-        <span className="text-title-md font-extrabold text-ink">Where to?</span>
+        <span className="text-sheet-title font-extrabold text-ink">Where to?</span>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close search">
-          <span className="icon text-[18px]" aria-hidden="true">close</span>
+          <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -41,7 +41,7 @@ export default function PlacePicker({ places, snapPosition, initialQuery = '', o
         <button
           type="button"
           onClick={() => setPicking('from')}
-          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-sm text-left ${picking === 'from' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
+          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-icon text-left ${picking === 'from' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
         >
           <span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />
           <span className={`text-body-md font-semibold truncate ${from ? 'text-ink' : 'text-ink-2'}`}>
@@ -51,7 +51,7 @@ export default function PlacePicker({ places, snapPosition, initialQuery = '', o
         <button
           type="button"
           onClick={() => setPicking('to')}
-          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-sm text-left ${picking === 'to' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
+          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-icon text-left ${picking === 'to' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
         >
           <span className="icon text-[18px] text-periwinkle shrink-0" aria-hidden="true">search</span>
           <span className={`text-body-md font-semibold truncate ${to ? 'text-ink' : 'text-ink-2'}`}>
@@ -88,9 +88,9 @@ export default function PlacePicker({ places, snapPosition, initialQuery = '', o
         type="button"
         disabled={!from || !to}
         onClick={go}
-        className="btn-spring min-h-[44px] rounded-full bg-periwinkle-deep text-white inline-flex items-center justify-center gap-gutter-xs font-label text-label-md disabled:opacity-40"
+        className="btn-spring min-h-[44px] rounded-full bg-periwinkle-deep text-white inline-flex items-center justify-center gap-gutter-icon font-label text-label-md disabled:opacity-40"
       >
-        <span className="icon text-[16px]" aria-hidden="true">directions</span>
+        <span className="icon text-[20px]" aria-hidden="true">directions</span>
         Find route
       </button>
     </Sheet>

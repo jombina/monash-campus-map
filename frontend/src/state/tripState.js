@@ -3,6 +3,10 @@
 
 export const initial = {
   busy: null,
+  // Exactly one panel is open at a time (null | 'upcoming' | 'snap' | 'ask'
+  // | 'route' | 'steps' | 'start' | 'search' | 'locate'); opening one panel
+  // replaces the previous — the rule lives here, not in components.
+  panel: null,
   // route state
   from: null,
   to: null,
@@ -29,11 +33,15 @@ export const initial = {
 
 export function reducer(state, action) {
   switch (action.type) {
+    case 'panel':
+      return { ...state, panel: action.panel, runId: state.panel === action.panel ? state.runId : state.runId + 1 }
     case 'busy':
       return { ...state, busy: action.busy, notice: null }
-    case 'route':
-      return {
-        ...state,
+    case 'choose':
+      // Steps replace the compare panel once the user picks a card.
+      return { ...state, chosen: action.chosen, stepIndex: 0, panel: null, runId: state.runId + 1 }
+    case 'route': {
+      const s = { ...state,
         busy: null,
         from: action.from,
         to: action.to,
@@ -43,10 +51,11 @@ export function reducer(state, action) {
         stepIndex: 0,
         trace: action.trace,
         notice: null,
-        runId: state.runId + 1,
-      }
-    case 'choose':
-      return { ...state, chosen: action.chosen, stepIndex: 0, runId: state.runId + 1 }
+        runId: state.runId + 1 }
+      // Route compare is a panel; steps only start after a card is chosen.
+      if (action.panel === false) return s
+      return { ...s, panel: action.panel ?? 'route' }
+    }
     case 'tick':
       return { ...state, stepIndex: action.index }
     case 'snap':
@@ -59,6 +68,8 @@ export function reducer(state, action) {
         notice: action.notice ?? null,
         runId: state.runId + 1,
       }
+    case 'locate':
+      return { ...state, busy: null, focusPin: null, snapPosition: action.position, snapAlternatives: [], runId: state.runId + 1, panel: null, notice: action.notice ?? null }
     case 'askReply':
       return { ...state, busy: null, askAnswer: action.answer, trace: action.trace }
     case 'timetable':

@@ -15,7 +15,7 @@ export default function StartPicker({ places, destination, onPick, onClose }) {
   return (
     <Sheet label="Where are you now">
       <div className="flex items-center justify-between">
-        <span className="text-title-lg font-extrabold text-ink">Where are you now?</span>
+        <span className="text-sheet-title font-extrabold text-ink">Where are you now?</span>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full flex items-center justify-center text-ink-2" aria-label="Close">
           <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>
