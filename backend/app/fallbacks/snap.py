@@ -40,15 +40,20 @@ def prepared_snap(trace: list | None = None) -> dict:
     }
 
 
+# MazeMap titles the canteen by its room number; say what students call it.
+_PLACE_NAMES = {1000776043: "the canteen", 1000774553: "the Library entrance"}
+
+
 def prepared_place_snap(poi_id: int, trace: list | None = None) -> dict:
     """Position for a prepared campus photo whose place is known (by POI)."""
     from app.services.room_matcher import nearest_building_room
     room = next(r for r in ROOMS if r.get("poiId") == poi_id)
+    name = _PLACE_NAMES.get(poi_id, room["title"])
     if trace is not None:
         trace.append({"step": "answer", "source": "prepared", "poiId": poi_id})
     position = {
         "source": "prepared",
-        "read": room["title"],
+        "read": name,
         "confidence": 0.95,
         "node": nearest_building_room(room),
         "roomId": room["roomId"],
@@ -57,12 +62,12 @@ def prepared_place_snap(poi_id: int, trace: list | None = None) -> dict:
         "level": room["level"],
         "lat": room["lat"],
         "lng": room["lng"],
-        "description": f"At {room['title']} ({room['building']}, Level {room['level']})",
+        "description": f"At {name} ({room['building']}, Level {room['level']})",
     }
     return {
         "position": position,
         "candidates": [position],
-        "seen": {"roomId": "", "landmark": room["title"].lower(), "level": room["level"]},
+        "seen": {"roomId": "", "landmark": name.lower(), "level": room["level"]},
         "trace": trace if trace is not None else [],
         "source": "prepared",
     }
