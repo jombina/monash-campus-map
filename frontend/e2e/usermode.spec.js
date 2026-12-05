@@ -79,8 +79,9 @@ test('User mode: three hints appear, stay clear and are logged', async ({ page }
   await shot(page, 'user-tour-3')
   await expect.poll(tourEvents).toEqual([['tour_step', 1], ['tour_step', 2], ['tour_step', 3]])
 
-  // "?" replays from the first hint; Skip logs the step and it stays closed.
+  // "?" then Replay starts from the first hint; Skip logs the step and it stays closed.
   await page.getByRole('button', { name: 'Show tips' }).click()
+  await page.getByRole('button', { name: 'Replay the tour' }).click()
   await expect(tip).toContainText('Add your timetable')
   await clearOfNextUp()
   await tip.getByRole('button', { name: 'Skip' }).click()

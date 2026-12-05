@@ -149,6 +149,7 @@ test('Guided tour: each hint moves on when the judge does its action', async ({ 
   await page.waitForTimeout(2500)
   await expect(card).toBeHidden()
   await page.getByRole('button', { name: 'Show tips' }).click()
+  await page.getByRole('button', { name: 'Replay the tour' }).click()
   await expect(card).toContainText(texts[0])
   await card.getByRole('button', { name: 'Skip' }).click()
   await expect(card).toBeHidden()

@@ -25,11 +25,11 @@ function FileInput({ inputRef, camera, onFile }) {
 
 // The one photo button: pick what is in the photo, then Camera / Upload /
 // Paste. "Where I am" has a single source, so it opens the camera at once.
-export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
+export default function SnapSheet({ initialStep = 'choose', busy, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
   const photoRef = useRef(null)
   const uploadRef = useRef(null)
   const locateRef = useRef(null)
-  const [step, setStep] = useState('choose')
+  const [step, setStep] = useState(initialStep)
   const [paste, setPaste] = useState(false)
   const [text, setText] = useState('')
   const reduced = prefersReducedMotion()

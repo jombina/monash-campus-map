@@ -4,7 +4,7 @@
 export const initial = {
   busy: null,
   // Exactly one panel is open at a time (null | 'upcoming' | 'snap' | 'ask'
-  // | 'route' | 'steps' | 'start' | 'search' | 'locate'); opening one panel
+  // | 'route' | 'steps' | 'start' | 'search' | 'locate' | 'tips'); opening one panel
   // replaces the previous — the rule lives here, not in components.
   panel: null,
   // route state

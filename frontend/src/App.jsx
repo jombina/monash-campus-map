@@ -34,6 +34,8 @@ import { sampleWalkMinutes } from './state/sampleMoment.js'
 import { tourInsets, DEMO_TOUR, USER_TOUR } from './state/tour.js'
 import WeatherAtmosphere from './ui/WeatherAtmosphere.jsx'
 import TourCard from './ui/TourCard.jsx'
+import TipsCard from './ui/TipsCard.jsx'
+import { useTips } from './state/useTips.js'
 import { useTour } from './state/useTour.js'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import { isUserMode } from './state/mode.js'
@@ -101,14 +103,19 @@ export default function App({ mode, onSwitchMode }) {
     seenTimetable.current = trip.timetable
     if (trip.timetable?.length) signalTour('timetableAdded')
   }, [trip.timetable, signalTour])
-  // Replaying the User tour first clears the sheets it would wait behind.
+  const tips = useTips({ panel, hasRoute: !!trip.options, openPanel: trip.openPanel })
+  // Replaying first clears the sheets the tour would wait behind.
   const replayTour = () => {
     if (live) {
       trip.openPanel(null)
       setDoneFor(trip.options)
+    } else {
+      tips.close()
     }
     tour.reopen()
   }
+  // The tour card waits while the tips card is open.
+  const tourStep = panel === 'tips' ? null : tour.step
   const closeForTour = tour.step?.closePanels
   const { openPanel } = trip
   useEffect(() => {
@@ -142,7 +149,7 @@ export default function App({ mode, onSwitchMode }) {
   const bottomRef = useRef(null)
   const insets = useOverlayInsets([hudRef], [bottomRef])
   const [tourBox, setTourBox] = useState(null)
-  const mapInsets = tour.step && tour.step.dock !== 'bottom' ? tourInsets(tourBox, insets) : insets
+  const mapInsets = tourStep && tourStep.dock !== 'bottom' ? tourInsets(tourBox, insets) : insets
 
   // ----- timetable flow -----
   const runTimetable = useCallback(
@@ -304,6 +311,21 @@ export default function App({ mode, onSwitchMode }) {
     [askText, setAskNoticeText],
   )
 
+  // ----- tips card -----
+  const toggleTips = () => {
+    if (panel === 'tips') return tips.close()
+    if (panel === 'ask') cancelAsk() // the mic stops before the card opens
+    tips.open()
+  }
+  const tapWeather = () => {
+    onWeatherTap()
+    tour.signal('weatherChanged')
+  }
+  const tapAsk = () => {
+    tour.signal('askOpened')
+    startAsk()
+  }
+
   // ----- upcoming row flow: fly to the room, then route from the user's
   // start (snapped position -> GPS -> StartPicker), same order as Ask. -----
   const routeFromUpcoming = useCallback(
@@ -433,10 +455,7 @@ export default function App({ mode, onSwitchMode }) {
       <div ref={hudRef} className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
         <TopBar
           weather={trip.weather}
-          onWeather={() => {
-            onWeatherTap()
-            tour.signal('weatherChanged')
-          }}
+          onWeather={tapWeather}
           count={upcoming.length}
           onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           classesOpen={panel === 'upcoming'}
@@ -456,7 +475,7 @@ export default function App({ mode, onSwitchMode }) {
               }}
             />
             <span className="ml-auto" />
-            <ModePill mode={mode} onSwitch={onSwitchMode} onTour={replayTour} />
+            <ModePill mode={mode} onSwitch={onSwitchMode} onTour={toggleTips} />
           </div>
         )}
         <AnimatePresence>
@@ -516,6 +535,8 @@ export default function App({ mode, onSwitchMode }) {
               {panel === 'snap' && (
                 <div key="snap">
                   <SnapSheet
+                    key={tips.snapStep}
+                    initialStep={tips.snapStep}
                     busy={trip.busy}
                     onTimetablePhoto={(photo) => runTimetable({ photo })}
                     onTimetableText={(text) => runTimetable({ text })}
@@ -529,6 +550,23 @@ export default function App({ mode, onSwitchMode }) {
                     </div>
                   )}
                 </div>
+              )}
+              {panel === 'tips' && (
+                <TipsCard
+                  key="tips"
+                  busy={trip.busy}
+                  handlers={{
+                    snap: tips.openSnap,
+                    ask: tapAsk,
+                    weather: () => {
+                      tips.close()
+                      tapWeather()
+                    },
+                  }}
+                  onLocatePhoto={locatePhoto}
+                  onReplay={replayTour}
+                  onClose={tips.close}
+                />
               )}
               {panel === 'locate' && (
                 <LocateSheet key="locate" places={pickerPlaces} onPick={trip.choosePlace} onPhoto={locatePhoto} onClose={() => setPanel(null)} />
@@ -581,12 +619,9 @@ export default function App({ mode, onSwitchMode }) {
           </div>
         )}
 
-        <TourCard step={tour.step} index={tour.index} total={tour.total} done={tour.done} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
+        <TourCard step={tourStep} index={tour.index} total={tour.total} done={tour.done} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
 
-        <ActionPill onSnap={() => setPanel('snap')} onAsk={() => {
-            tour.signal('askOpened')
-            startAsk()
-          }} busy={trip.busy} listening={askPhase === 'listening'} />
+        <ActionPill onSnap={() => setPanel('snap')} onAsk={tapAsk} busy={trip.busy} listening={askPhase === 'listening'} />
       </div>
     </main>
   )
