@@ -1,5 +1,9 @@
-// One spoken question via the browser's speech recognition. Resolves the
-// transcript, or null when unsupported, denied, silent or stopped.
+// One spoken question via the browser's speech recognition. Resolves an
+// outcome:
+//   { text }                       words heard (browser transcript)
+//   { text: '', error: 'denied' }  microphone blocked in browser settings
+//   { text: '', error: 'stopped' } cancelled before any words were heard
+//   { text: '', error: 'silent' }  no words heard in time
 const Recognition = () => (typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null)
 
 export const canListen = () => !!Recognition()
@@ -10,7 +14,7 @@ let active = null
 // so the UI can show the words while they are still being spoken.
 export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
   const R = Recognition()
-  if (!R) return Promise.resolve(null)
+  if (!R) return Promise.resolve({ text: '', error: 'stopped' })
   active?.stop()
   return new Promise((resolve) => {
     const rec = new R()
@@ -18,8 +22,9 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
     rec.interimResults = true
     rec.maxAlternatives = 1
     let done = false
-    let lastHeard = ''
-    const finish = (text) => {
+    let heard = '' // joined interim transcript so far
+    let denied = false
+    const finish = (error = null) => {
       if (done) return
       done = true
       clearTimeout(timer)
@@ -29,34 +34,37 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
       } catch {
         // already stopped
       }
-      resolve(text?.trim() || null)
+      resolve({ text: heard.trim(), error })
     }
-    const timer = setTimeout(() => finish(null), timeoutMs)
+    // Words already heard when the mic cuts out stay in `heard` instead of
+    // being dropped; the caller decides whether to use them.
+    const timer = setTimeout(() => finish(heard.trim() ? null : 'silent'), timeoutMs)
     rec.onresult = (e) => {
       let text = ''
       for (let i = 0; i < e.results.length; i += 1) {
         const alt = e.results[i]?.[0]
         if (alt?.transcript) text += alt.transcript
-        if (e.results[i].isFinal) {
-          lastHeard = text
-          finish(text)
-          return
-        }
       }
-      if (text) {
-        lastHeard = text
-        onPartial(text.trim())
-      }
+      heard = text
+      onPartial(text.trim())
+      if (e.results[e.results.length - 1]?.isFinal) finish()
     }
-    rec.onerror = () => finish(null)
-    rec.onend = () => finish(lastHeard || null)
-    active = { stop: () => finish(null) }
+    rec.onerror = (e) => {
+      if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') denied = true
+      finish(denied ? 'denied' : heard.trim() ? null : 'silent')
+    }
+    rec.onend = () => finish(denied ? 'denied' : heard.trim() ? null : 'silent')
+    // stop(send): cancel drops the question, send asks with what was heard.
+    active = { stop: (send = false) => finish(send ? null : 'stopped') }
     try {
       rec.start()
     } catch {
-      finish(null)
+      finish('silent')
     }
   })
 }
 
-export const stopListening = () => active?.stop()
+// Stop the mic: cancel drops the question, send stops and asks with what was
+// heard so far.
+export const stopListening = () => active?.stop(false)
+export const sendListening = () => active?.stop(true)

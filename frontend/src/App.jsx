@@ -15,7 +15,7 @@ import Toast from './ui/Toast.jsx'
 import StartPicker from './ui/StartPicker.jsx'
 import { EventMiniCard } from './ui/EventMiniCard.jsx'
 import { canSpeak, speak } from './device/speech.js'
-import { canListen, listenOnce, stopListening } from './device/speechInput.js'
+import { canListen, listenOnce, stopListening, sendListening } from './device/speechInput.js'
 import { useTrip, traceChips } from './state/useTrip.js'
 import { buildUpcoming } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
@@ -153,21 +153,48 @@ export default function App({ mode, onSwitchMode }) {
   )
 
   // ----- ask flow -----
-  // Voice first: the browser hears one question; with no speech support or
-  // no words heard, the sheet switches to the text box.
+  // Voice first: the browser hears one question. Words already heard when the
+  // mic cuts out are kept and asked, not dropped to the text box. Anything
+  // that closes the panel or taps Ask again stops the mic first — Ask while
+  // listening sends what was heard, closing cancels it.
   const askTextRef = useRef(null)
-  const startAsk = useCallback(async () => {
+  // One-line honest ask status: mic blocked, voice unsupported, nothing
+  // heard. Shown in the sheet next to the mic state; no silent fallback.
+  const [askNoticeText, setAskNoticeText] = useState('')
+  const askNotice = useCallback((text) => setAskNoticeText(text ?? ''), [setAskNoticeText])
+  const startAsk = useCallback(() => {
+    if (askPhase === 'listening') {
+      // Second tap on Ask: stop the mic and ask with what was heard.
+      sendListening()
+      return
+    }
     trip.openPanel('ask')
     setHeard('')
+    setAskNoticeText('')
     if (!canListen()) {
+      askNotice('Voice not supported here - type instead')
       setAskPhase('type')
       return
     }
     setAskPhase('listening')
-    const heard = await listenOnce(9000, setHeard)
-    if (heard) askTextRef.current?.(heard)
-    else setAskPhase((p) => (p === 'listening' ? 'type' : p))
-  }, [trip, setAskPhase, setHeard])
+    listenOnce(9000, setHeard).then(({ text, error }) => {
+      if (error === 'denied') {
+        askNotice('Mic blocked - allow it in browser settings')
+        setAskPhase('type')
+        return
+      }
+      if (error === 'stopped') {
+        setAskPhase((p) => (p === 'listening' ? 'type' : p))
+        return
+      }
+      if (!text) {
+        askNotice("Didn't catch that - try again")
+        setAskPhase('type')
+        return
+      }
+      askTextRef.current?.(text)
+    })
+  }, [trip, askPhase, askNotice, setAskPhase, setHeard])
 
   // Ask never picks a route for the user: it ends in RouteCompare, the
   // "where are you" picker, or place search prefilled with their words.
@@ -198,6 +225,30 @@ export default function App({ mode, onSwitchMode }) {
   useEffect(() => {
     askTextRef.current = askText
   }, [askText])
+
+  // Everything that leaves the ask sheet while the mic is open stops it
+  // first: X cancels the question, Send asks with what was heard, a chip or
+  // suggestion tap replaces the speech with its own text.
+  const cancelAsk = useCallback(() => {
+    stopListening()
+    setPanel(null)
+    setAskPhase(null)
+    setHeard('')
+    setAskNoticeText('')
+  }, [setPanel, setAskPhase, setHeard, setAskNoticeText])
+  const sendAsk = useCallback(() => {
+    if (askPhase !== 'listening') return
+    setAskNoticeText('')
+    sendListening()
+  }, [askPhase, setAskNoticeText])
+  const askFromSheet = useCallback(
+    (text) => {
+      stopListening() // a chip tap while listening replaces the spoken question
+      setAskNoticeText('')
+      askText(text)
+    },
+    [askText, setAskNoticeText],
+  )
 
   const pickStart = useCallback(
     async (start) => {
@@ -288,10 +339,18 @@ export default function App({ mode, onSwitchMode }) {
   const onPickStart = pendingAsk ? pickStart : pickStartForDest
 
   // Tapping the map closes whatever panel is open (the event pins stop
-  // propagation so they still work).
+  // propagation so they still work). The ask mic stops first so the question
+  // is cancelled, not sent.
   const onMapTap = useCallback(() => {
-    if (panel) trip.openPanel(null)
-  }, [trip, panel])
+    if (panel) {
+      stopListening()
+      trip.openPanel(null)
+      if (panel === 'ask') {
+        setAskPhase(null)
+        setHeard('')
+      }
+    }
+  }, [trip, panel, setAskPhase, setHeard])
 
   return (
     <main className="relative h-full w-full max-w-[390px] mx-auto overflow-clip flex flex-col bg-canvas">
@@ -424,15 +483,13 @@ export default function App({ mode, onSwitchMode }) {
                   key="ask"
                   phase={askPhase}
                   heard={heard}
+                  notice={askNoticeText}
                   answer={trip.askAnswer}
                   chips={traceChips(trip.trace)}
-                  onAskText={askText}
-                  onClose={() => {
-                    stopListening()
-                    setPanel(null)
-                    setAskPhase(null)
-                    setHeard('')
-                  }}
+                  onAskText={askFromSheet}
+                  onCancel={cancelAsk}
+                  onSendListening={sendAsk}
+                  onClose={cancelAsk}
                 />
               )}
               {!panel && showSteps && trip.steps?.length > 0 ? (

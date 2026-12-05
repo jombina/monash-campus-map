@@ -153,17 +153,22 @@ body {
 @keyframes askRingPulse { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.16); opacity: .25; } }
 .ask-wave-ring { animation: askRingPulse 900ms ease-in-out infinite; }
 
-/* live heard text: clamp to 2 lines so the sheet never grows, latest words
-   shown via inline direction reversal, ellipsis at the start when clamped */
-.heard-text {
+/* live heard text: clamp to 2 lines so the sheet never grows, newest words
+   shown by bottom-anchoring the text in a fixed-height window (a plain line
+   clamp keeps the first lines, hiding the newest ones) */.heard-text {
+  height: calc(2 * 1.4em);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.heard-text > span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  direction: rtl;
-  unicode-bidi: plaintext;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 @keyframes caretBlink { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0; } }
 .heard-caret {

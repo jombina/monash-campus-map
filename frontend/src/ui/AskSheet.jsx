@@ -9,7 +9,7 @@ const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 
 //
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
-export default function AskSheet({ phase, heard, answer, chips, onAskText, onClose }) {
+export default function AskSheet({ phase, heard, notice, answer, chips, onAskText, onCancel, onSendListening, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const micPhase = phase
@@ -46,16 +46,30 @@ export default function AskSheet({ phase, heard, answer, chips, onAskText, onClo
                 <span key={i} className={`w-1 rounded-full bg-coral-ink wave-bar wave-bar-${i + 1}`} style={{ height: `${[16, 24, 20, 24, 16][i]}px` }} />
               ))}
             </div>
-            <span className="text-label-sm font-semibold text-coral-ink">Listening...</span>
+            <div className="flex items-center gap-gutter-xs">
+              <button type="button" onClick={onSendListening} aria-label="Send what was heard" className="btn-spring w-11 h-11 rounded-full bg-coral text-white flex items-center justify-center">
+                <span className="icon text-[20px]" aria-hidden="true">send</span>
+              </button>
+              <button type="button" onClick={onCancel} aria-label="Stop listening" className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2">
+                <span className="icon text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </div>
           </div>
+          {notice && (
+            <p data-testid="ask-notice" className="text-label-sm font-semibold text-coral-ink">
+              {notice}
+            </p>
+          )}
           <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
             {heard ? (
               <p
                 data-testid="heard-text"
                 className="heard-text text-sheet-title font-extrabold text-ink"
               >
-                {heard}
-                <span className="heard-caret" aria-hidden="true" />
+                <span>
+                  {heard}
+                  <span className="heard-caret" aria-hidden="true" />
+                </span>
               </p>
             ) : (
               <p className="text-sheet-title font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
@@ -71,7 +85,16 @@ export default function AskSheet({ phase, heard, answer, chips, onAskText, onClo
         </>
       )}
 
-      {micPhase === 'type' && <AskTextBox draft={draft} setDraft={setDraft} onSubmit={submit} suggestions={SUGGESTIONS} onAskText={onAskText} />}
+      {micPhase === 'type' && (
+        <>
+          {notice && (
+            <p data-testid="ask-notice" className="text-label-sm font-semibold text-coral-ink">
+              {notice}
+            </p>
+          )}
+          <AskTextBox draft={draft} setDraft={setDraft} onSubmit={submit} suggestions={SUGGESTIONS} onAskText={onAskText} />
+        </>
+      )}
 
       {phase === 'thinking' && (
         <>
