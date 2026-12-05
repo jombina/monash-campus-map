@@ -34,3 +34,16 @@ MAZEMAP_TIMEOUT_S = 10
 
 def has_api_key() -> bool:
     return bool(API_KEY)
+
+
+# Usage log (User mode). Read at call time so tests and deploys can switch
+# between Supabase and the local JSONL file without a restart.
+def supabase_settings() -> tuple[str, str] | None:
+    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_KEY", "")
+    return (url, key) if url and key else None
+
+
+def usage_log_path() -> str:
+    return os.environ.get(
+        "USAGE_LOG_PATH", os.path.join(os.path.dirname(__file__), "..", "usage_events.jsonl"))

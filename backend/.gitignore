@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 route_cache.json
 agent_cache.json
+usage_events.jsonl
