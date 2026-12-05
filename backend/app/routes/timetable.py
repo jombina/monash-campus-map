@@ -50,8 +50,10 @@ async def timetable(
     except HTTPException:
         raise
     except Exception as e:
-        # Prepared sample week with fallback: true (logs only) — never a hard 5xx.
-        return fb.timetable_failure(trace, str(e))
+        items = fb.text_regex_fallback(text, trace) if text and not draft else []
+        if not items or timetable_reader.validate_items(items):
+            # Prepared sample week with fallback: true — never a hard 5xx.
+            return fb.timetable_failure(trace, str(e))
 
     items, next_class, unresolved = timetable_reader.enrich(items, trace)
     missing = timetable_reader.validate_items(items)

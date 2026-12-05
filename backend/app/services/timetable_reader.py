@@ -57,11 +57,11 @@ def parse_timetable_text(text: str):
     for line in text.splitlines():
         m = re.search(
             r"([A-Z]{3}\d{4}[A-Z]?)\s+(?:([A-Za-z ]+?)\s+)?(\d{1,2}-\d{1,2}-\d{2,3}|\d{4}|M\d{4})"
-            r".*?(Mon|Tue|Wed|Thu|Fri|Saturday|Sunday)?\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})",
+            r".*?((?:Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Satur|Sun)(?:day)?)?\s*(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})",
             line, re.I)
         if m:
-            day = {"Mon": "Monday", "Tue": "Tuesday", "Wed": "Wednesday",
-                   "Thu": "Thursday", "Fri": "Friday"}.get(m.group(4), m.group(4) or "")
+            short = (m.group(4) or "")[:3].title()
+            day = next((d for d in DAY_NAMES if short and d.startswith(short)), "")
             items.append({
                 "unitCode": m.group(1), "unitName": (m.group(2) or "").strip(),
                 "room": m.group(3), "day": day.title(),

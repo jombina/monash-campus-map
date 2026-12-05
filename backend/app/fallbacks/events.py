@@ -6,6 +6,7 @@ Returns one prepared sample event in Building 6 (rain-safe venue).
 
 import datetime as dt
 
+from app.data import loaders
 from app.services import event_reader
 
 
@@ -29,7 +30,7 @@ def event_failure(trace: list, detail: str = "") -> dict:
     trace.append({"step": "fallback", "reason": "ilmu-unavailable", "detail": detail[:200]})
     items = [event_reader._normalize(dict(SAMPLE_EVENT))]
     unresolved = event_reader.resolve_venues(items, trace)
-    saved = event_reader.save_resolved(items)
+    saved = len(loaders.load_events())  # a prepared sample is never stored
     return {
         "items": items,
         "unresolved": unresolved,

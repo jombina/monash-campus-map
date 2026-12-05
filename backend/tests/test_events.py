@@ -84,3 +84,4 @@ def test_event_ilmu_failure_returns_fallback(client, fake_key, monkeypatch, tmp_
     assert len(body["items"]) == 1
     assert body["items"][0]["venue"] == "6307"
     assert body["items"][0]["date"]
+    assert client.get("/events").json()["events"] == []

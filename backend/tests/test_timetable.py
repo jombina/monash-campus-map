@@ -48,7 +48,7 @@ def test_timetable_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
         raise RuntimeError("connection refused")
     monkeypatch.setattr(ic, "chat", boom, raising=False)
     monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
-    r = client.post("/timetable", data={"text": "FIT1045 Tutorial 6-3-04 Thu 14:00-16:00"})
+    r = client.post("/timetable", data={"text": "my timetable, somewhere"})
     assert r.status_code == 200
     body = r.json()
     assert body["fallback"] is True
@@ -76,3 +76,15 @@ def test_enrich_resolves_room():
     items, next_class, unresolved = timetable_reader.enrich(items, [])
     assert items[0]["resolved"] is True
     assert unresolved == []
+
+
+def test_timetable_failure_reads_own_pasted_text(client, fake_key, monkeypatch):
+    import app.clients.ilmu_chat as ic
+    def boom(*a, **k):
+        raise RuntimeError("connection refused")
+    monkeypatch.setattr(ic, "chat", boom, raising=False)
+    r = client.post("/timetable",
+                    data={"text": "FIT2004 Lecture 6307 Monday 11:00-13:00"})
+    body = r.json()
+    assert not body.get("fallback")
+    assert [(i["unitCode"], i["day"]) for i in body["items"]] == [("FIT2004", "Monday")]
