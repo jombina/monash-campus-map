@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.clients import mazemap
 from app.data import loaders
 from app.services import room_matcher, route_planner
 from app.services.room_matcher import WP_NODES
@@ -21,13 +22,22 @@ PREPARED_ROUTES = {
 }
 
 
+def _level(poi: dict):
+    """MazeMap's routing floor. floorName is only the sign label (ground "0"
+    can be z=-1 in several buildings), so it is the fallback."""
+    z = poi.get("z")
+    if z is None:
+        return poi.get("floorName")
+    return int(z) if float(z).is_integer() else z
+
+
 def _place(place_id: str) -> dict:
     poi = loaders.POIS_BY_ID.get(place_id)
     if not poi or not poi.get("point"):
         raise HTTPException(404, {"error": "place not found", "placeId": place_id})
     lon, lat = poi["point"]["coordinates"]
     return {"placeId": place_id, "name": poi.get("title") or place_id,
-            "lat": lat, "lon": lon, "z": poi.get("floorName")}
+            "lat": lat, "lon": lon, "z": _level(poi)}
 
 
 @router.get("/find-room")
@@ -60,12 +70,15 @@ def get_route(from_: str = Query(None, alias="from"), to: str = "",
             result = route_planner.plan(src, dst)
         except Exception as exc:
             fallback_path = PREPARED_ROUTES.get((from_, to))
-            if not fallback_path:
-                raise HTTPException(502, {"error": "mazemap routing unavailable",
+            if fallback_path:
+                result = json.loads(fallback_path.read_text(encoding="utf-8"))
+                result["fallback"] = True
+                result.pop("preparedFor", None)
+            elif isinstance(exc, mazemap.NoPath):
+                result = route_planner.estimate(src, dst)
+            else:
+                raise HTTPException(502, {"error": "mazemap routing failed",
                                           "detail": str(exc)[:200]}) from exc
-            result = json.loads(fallback_path.read_text(encoding="utf-8"))
-            result["fallback"] = True
-            result.pop("preparedFor", None)
         result["from"] = src
         result["to"] = dst
         return result

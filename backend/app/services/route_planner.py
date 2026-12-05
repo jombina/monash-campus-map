@@ -41,6 +41,9 @@ BRIDGE_SECONDS_PER_M = 1.3
 _M_PER_DEG_LAT = 111320.0
 _M_PER_DEG_LNG = 111320.0 * math.cos(math.radians(3.064))
 
+# Walking pace for the straight-line estimate.
+ESTIMATE_WALK_M_PER_S = 1.2
+
 # MazeMap calls issued concurrently per plan(): one worker per call (fastest +
 # 16 bridge legs), so a cold plan takes as long as the slowest single call.
 _MAX_WORKERS = 17
@@ -152,6 +155,39 @@ def _covered_candidate(bridge: dict, enter: dict, exit_: dict,
     }
 
 
+def _bridge_candidates(jobs: list) -> tuple[list, bool]:
+    """Covered options from the bridge legs that routed; one unroutable leg
+    only drops its own bridge. Also says whether any failure was temporary."""
+    candidates, transient = [], False
+    for bridge, enter, exit_, segs_a, segs_b in jobs:
+        try:
+            segments = segs_a.result() + segs_b.result()
+        except mazemap.NoPath:
+            continue
+        except Exception:
+            transient = True
+            continue
+        candidates.append(_covered_candidate(bridge, enter, exit_, segments))
+    return candidates, transient
+
+
+def estimate(from_place: dict, to_place: dict) -> dict:
+    """Straight open-air walk for a pair MazeMap cannot route. Never cached."""
+    metres = round(_point_dist_m(from_place["lat"], from_place["lon"],
+                                 to_place["lat"], to_place["lon"]), 1)
+    segments = [{
+        "coords": [[from_place["lon"], from_place["lat"]],
+                   [to_place["lon"], to_place["lat"]]],
+        "metres": metres,
+        "seconds": round(metres / ESTIMATE_WALK_M_PER_S, 1),
+        "floor": from_place["z"],
+        "indoor": False,
+    }]
+    return {"source": "Estimated walk", "estimated": True, "covered": None,
+            "fastest": {"type": "fastest", "segments": segments,
+                        **_summarise(segments)}}
+
+
 def plan(from_place: dict, to_place: dict) -> dict:
     """Two route options between MazeMap-style points.
 
@@ -187,9 +223,7 @@ def plan(from_place: dict, to_place: dict) -> dict:
                 bridge_jobs.append((bridge, enter, exit_, segs_a, segs_b))
 
         fastest_segments = fastest_future.result()
-        candidates = [_covered_candidate(bridge, enter, exit_,
-                                         segs_a.result() + segs_b.result())
-                      for bridge, enter, exit_, segs_a, segs_b in bridge_jobs]
+        candidates, transient = _bridge_candidates(bridge_jobs)
 
     fastest = {"type": "fastest", "segments": fastest_segments,
                **_summarise(fastest_segments)}
@@ -205,5 +239,7 @@ def plan(from_place: dict, to_place: dict) -> dict:
                    **_summarise(fastest_segments, bridge=bridge)}
 
     result = {"source": SOURCE, "fastest": fastest, "covered": covered}
-    _cache_put(key, result)
+    # a timed-out bridge leg may work next time, so don't freeze that answer
+    if not transient:
+        _cache_put(key, result)
     return copy.deepcopy(result)
