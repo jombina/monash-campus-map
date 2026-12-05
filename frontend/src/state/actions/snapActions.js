@@ -2,7 +2,8 @@ import { snap, snapFallback } from '../../api/snapClient.js'
 
 // Snap: photo -> position, with tappable alternatives.
 
-export function makeSnapActions(dispatch) {
+// live (User mode): never place the student at the sample spot; let them pick.
+export function makeSnapActions(dispatch, live) {
   const runSnap = async (photoFile) => {
     dispatch({ type: 'busy', busy: 'snap' })
     let res
@@ -10,6 +11,11 @@ export function makeSnapActions(dispatch) {
       res = await snap(photoFile)
     } catch {
       res = snapFallback()
+    }
+    if (live && (res.fallback || res.trace?.some((t) => t.step === 'fallback'))) {
+      dispatch({ type: 'fail', notice: "Couldn't place that photo. Pick where you are." })
+      dispatch({ type: 'panel', panel: 'locate' })
+      return null
     }
     const pos = res.position
       ? { ...res.position, lng: res.position.lng ?? res.position.lon }

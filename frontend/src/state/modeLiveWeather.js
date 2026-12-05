@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Live weather comes from useLiveWeather (built separately). Picked up via
 // a glob so the build still passes before that file exists; until then
@@ -10,6 +10,8 @@ const useLiveWeather = found['./useLiveWeather.js']?.useLiveWeather ?? (() => ({
 // overrides it for the rest of the session. Demo mode: manual only, no calls.
 export function useModeWeather({ live, setWeatherMode, cycleWeather }) {
   const manual = useRef(false)
+  // The live line and its rain warning describe the live mode, not the override.
+  const [overridden, setOverridden] = useState(false)
   const onMode = useCallback(
     (mode) => {
       if (!manual.current && mode) setWeatherMode(mode)
@@ -24,8 +26,9 @@ export function useModeWeather({ live, setWeatherMode, cycleWeather }) {
 
   const onWeatherTap = useCallback(() => {
     manual.current = true
+    setOverridden(true)
     cycleWeather()
   }, [cycleWeather])
 
-  return { liveData: live ? data ?? null : null, onWeatherTap }
+  return { liveData: live && !overridden ? data ?? null : null, onWeatherTap }
 }

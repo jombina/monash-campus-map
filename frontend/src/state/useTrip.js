@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useReducer } from 'react'
 import { places } from '../data/places.js'
 import { buildSteps } from './routeSteps.js'
 import { initial, reducer, traceChips } from './tripState.js'
+import { loadSaved, saveData } from './savedData.js'
 import { makeAskActions } from './actions/askActions.js'
 import { makeRouteActions } from './actions/routeActions.js'
 import { makeSnapActions } from './actions/snapActions.js'
@@ -17,8 +18,9 @@ export { traceChips }
 
 const WEATHER_CYCLE = ['Clear', 'Rain', 'Haze', 'Hot']
 
-export function useTrip() {
-  const [state, dispatch] = useReducer(reducer, initial)
+// live = User mode: only the student's own data, kept on the phone.
+export function useTrip({ live = false } = {}) {
+  const [state, dispatch] = useReducer(reducer, live, (own) => (own ? { ...initial, ...loadSaved() } : initial))
   const [weather, setWeather] = useState('Clear')
   const [weatherSweep, setWeatherSweep] = useState(0)
 
@@ -33,9 +35,9 @@ export function useTrip() {
     () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null }),
     [planRoute, originFromSnap, state.snapPosition],
   )
-  const { runSnap, pickAlternative } = makeSnapActions(dispatch)
-  const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch)
-  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch)
+  const { runSnap, pickAlternative } = makeSnapActions(dispatch, live)
+  const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch, live)
+  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch, live)
   const { locateMe, choosePlace } = makeLocateActions(dispatch)
 
   // The one-panel rule: every open/close goes through the reducer's single
@@ -68,7 +70,12 @@ export function useTrip() {
   const previewRoute = useCallback((chosen) => dispatch({ type: 'preview', chosen }), [])
 
   useEffect(() => {
-    ensureEvents()
+    if (live) saveData({ timetable: state.timetable, events: state.events })
+  }, [live, state.timetable, state.events])
+
+  useEffect(() => {
+    // The shared campus list isn't the student's own data.
+    if (!live) ensureEvents()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

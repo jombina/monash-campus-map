@@ -26,7 +26,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     }
     // No real geometry for this pair: keep the current map rather than draw a fake line.
     if (!res?.fastest?.segments?.length) {
-      dispatch({ type: 'busy', busy: null })
+      dispatch({ type: 'fail', notice: "Couldn't draw that walk. Try again." })
       return null
     }
     const options = { fastest: res.fastest, covered: res.covered ?? null }
