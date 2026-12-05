@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { press } from './motion/presets.js'
 
 // Small vertical pill beside the next-up card: the mode (tap to switch)
-// and, in Demo mode, "?" to replay the tour.
+// and "?" to replay the tour.
 export default function ModePill({ mode, onSwitch, onTour }) {
   return (
     <div className="mode-badge shrink-0 w-12 flex flex-col items-stretch overflow-hidden">

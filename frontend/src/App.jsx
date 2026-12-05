@@ -30,7 +30,7 @@ import NextUpCard from './ui/NextUpCard.jsx'
 import { useOverlayInsets } from './ui/useOverlayInsets.js'
 import { nextUpLines } from './state/nextUp.js'
 import { sampleWalkMinutes } from './state/sampleMoment.js'
-import { tourInsets } from './state/tour.js'
+import { tourInsets, DEMO_TOUR, USER_TOUR } from './state/tour.js'
 import WeatherAtmosphere from './ui/WeatherAtmosphere.jsx'
 import TourCard from './ui/TourCard.jsx'
 import { useTour } from './state/useTour.js'
@@ -75,7 +75,7 @@ export default function App({ mode, onSwitchMode }) {
 
   useModeSetup(mode.id, trip)
   const { liveData, onWeatherTap } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather })
-  const { logHelped } = useUsageLog({
+  const { logHelped, logTourStep, logTourSkip } = useUsageLog({
     enabled: live,
     timetable: trip.timetable,
     options: trip.options,
@@ -83,14 +83,34 @@ export default function App({ mode, onSwitchMode }) {
     chosen: trip.chosen,
     arrived: walking && arrived,
   })
-  const tour = useTour(!live)
+  const [doneFor, setDoneFor] = useState(null) // options whose arrived card was closed
+  const tour = useTour(live ? USER_TOUR : DEMO_TOUR, {
+    panel: walking && !panel && doneFor !== trip.options ? 'steps' : panel,
+    onShow: logTourStep,
+    onSkip: logTourSkip,
+  })
+  const signalTour = tour.signal
+  // Only a newly added timetable counts, so a replay stays on the first hint.
+  const seenTimetable = useRef(trip.timetable)
+  useEffect(() => {
+    if (trip.timetable === seenTimetable.current) return
+    seenTimetable.current = trip.timetable
+    if (trip.timetable?.length) signalTour('timetableAdded')
+  }, [trip.timetable, signalTour])
+  // Replaying the User tour first clears the sheets it would wait behind.
+  const replayTour = () => {
+    if (live) {
+      trip.openPanel(null)
+      setDoneFor(trip.options)
+    }
+    tour.reopen()
+  }
   const closeForTour = tour.step?.closePanels
   const { openPanel } = trip
   useEffect(() => {
     if (closeForTour) openPanel(null)
   }, [closeForTour, tour.index, openPanel])
   // Hints 3 and 4 also hide the step sheet so the card has room.
-  const [doneFor, setDoneFor] = useState(null) // options whose arrived card was closed
   const showSteps = walking && !closeForTour && doneFor !== trip.options
   const [helpedFor, setHelpedFor] = useState(null)
   const askHelped = live && walking && arrived && !panel && helpedFor !== trip.options
@@ -118,7 +138,7 @@ export default function App({ mode, onSwitchMode }) {
   const bottomRef = useRef(null)
   const insets = useOverlayInsets([hudRef], [bottomRef])
   const [tourBox, setTourBox] = useState(null)
-  const mapInsets = tour.step ? tourInsets(tourBox, insets) : insets
+  const mapInsets = tour.step && tour.step.dock !== 'bottom' ? tourInsets(tourBox, insets) : insets
 
   // ----- timetable flow -----
   const runTimetable = useCallback(
@@ -425,10 +445,14 @@ export default function App({ mode, onSwitchMode }) {
               answer={answer}
               weather={trip.weather}
               liveLine={live ? liveData?.line ?? null : null}
-              onOpen={() => nextItem && routeFromUpcoming(nextItem)}
+              onOpen={() => {
+                if (!nextItem) return
+                tour.signal('nextClassOpened')
+                routeFromUpcoming(nextItem)
+              }}
             />
             <span className="ml-auto" />
-            <ModePill mode={mode} onSwitch={onSwitchMode} onTour={live ? null : tour.reopen} />
+            <ModePill mode={mode} onSwitch={onSwitchMode} onTour={replayTour} />
           </div>
         )}
         <AnimatePresence>

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { openApp } from './helpers.js'
+import { openApp, overlaps, pinsInView, shot } from './helpers.js'
+import ROUTE from '../src/data/sampleRoute.json' with { type: 'json' }
 
 const OWN = {
   items: [{ unitCode: 'FIT9999', room: '6307', day: 'Monday', startTime: '09:00', endTime: '11:00', building: 'Building 6A', level: 3, lat: 3.063802, lng: 101.600332, resolved: true }],
@@ -46,4 +47,46 @@ test('A failed route says so', async ({ page }) => {
   await page.waitForTimeout(2500)
   await page.getByRole('button', { name: /^Next up:/ }).click()
   await expect(page.getByText("Couldn't draw that walk. Try again.")).toBeVisible()
+})
+
+test('User mode: three hints appear, stay clear and are logged', async ({ page }) => {
+  const usage = []
+  await page.route((u) => new URL(u).pathname === '/route', (r) => r.fulfill({ json: ROUTE }))
+  await mockTimetable(page, OWN)
+  const errors = await openApp(page, { mode: 'user', usage, tour: true })
+  const tip = page.getByRole('dialog', { name: 'Tip' })
+  const nextUp = page.locator('.next-up')
+  const clearOfNextUp = async () => {
+    await page.waitForTimeout(900)
+    if (await nextUp.count()) expect(overlaps(await tip.boundingBox(), await nextUp.boundingBox())).toBe(false)
+  }
+  const tourEvents = () => usage.filter((e) => e.event.startsWith('tour_')).map((e) => [e.event, e.props.step])
+
+  await expect(tip).toContainText('Add your timetable')
+  await clearOfNextUp()
+  await shot(page, 'user-tour-1')
+  await paste(page, 'FIT9999')
+
+  await expect(tip).toContainText('next class')
+  await clearOfNextUp()
+  await shot(page, 'user-tour-2')
+  await page.getByRole('button', { name: /^Next up:/ }).click()
+
+  await expect(tip).toContainText('Pick a route')
+  await clearOfNextUp()
+  await pinsInView(page, tip)
+  await shot(page, 'user-tour-3')
+  await expect.poll(tourEvents).toEqual([['tour_step', 1], ['tour_step', 2], ['tour_step', 3]])
+
+  // "?" replays from the first hint; Skip logs the step and it stays closed.
+  await page.getByRole('button', { name: 'Show tips' }).click()
+  await expect(tip).toContainText('Add your timetable')
+  await clearOfNextUp()
+  await tip.getByRole('button', { name: 'Skip' }).click()
+  await expect(tip).toBeHidden()
+  await expect.poll(() => tourEvents().at(-1)).toEqual(['tour_skipped', 1])
+  await page.reload()
+  await page.waitForTimeout(3000)
+  await expect(tip).toBeHidden()
+  expect(errors).toEqual([])
 })

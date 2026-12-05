@@ -4,7 +4,7 @@ import { routeViewedProps } from './usageEvents.js'
 
 // Watches trip state and logs User mode events once per change:
 // session_start, timetable_added, route_viewed, route_started, arrived.
-// helped is logged by the caller through logHelped.
+// helped and the tour events are logged by the caller.
 export function useUsageLog({ enabled, timetable, options, panel, chosen, arrived }) {
   const log = useMemo(() => makeUsageLogger(enabled), [enabled])
   const seen = useRef({ session: null, timetable, viewed: null, started: null, arrived: null })
@@ -41,5 +41,7 @@ export function useUsageLog({ enabled, timetable, options, panel, chosen, arrive
   }, [arrived, options, chosen, log])
 
   const logHelped = useCallback((answer) => log('helped', { answer }), [log])
-  return { logHelped }
+  const logTourStep = useCallback((step) => log('tour_step', { step }), [log])
+  const logTourSkip = useCallback((step) => log('tour_skipped', { step }), [log])
+  return { logHelped, logTourStep, logTourSkip }
 }

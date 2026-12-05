@@ -76,7 +76,7 @@ export default function TourCard({ step, index, total, done, onNext, onSkip, bot
               )}
             </motion.div>
           )}
-          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg flex flex-col" style={{ bottom: cardBottom(bottomInset) }}>
+          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg flex flex-col" style={{ bottom: step.dock === 'bottom' ? 0 : cardBottom(bottomInset) }}>
             <AnimatePresence mode="wait" initial={false}>
             <motion.section
               key={step.id}

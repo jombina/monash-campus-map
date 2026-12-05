@@ -20,7 +20,12 @@ const TIMETABLE = {
 
 export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], tour = false } = {}) {
   // The guided tour shows once per device; most tests start past it.
-  if (!tour) await page.addInitScript(() => localStorage.setItem('naung.tourSeen', '1'))
+  if (!tour) {
+    await page.addInitScript(() => {
+      localStorage.setItem('naung.tourSeen', '1')
+      localStorage.setItem('naung.userTourSeen', '1')
+    })
+  }
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))

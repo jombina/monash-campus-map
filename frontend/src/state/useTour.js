@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TOUR_STEPS, SUCCESS_MS, advanceDelay, nextIndex } from './tour.js'
+import { SUCCESS_MS, advanceDelay, nextIndex, visibleStep } from './tour.js'
 import { readLocal, writeLocal } from '../device/storage.js'
 
-const SEEN_KEY = 'naung.tourSeen'
 const START_DELAY_MS = 1400
 
 // Tour state: shown once per device (after the landing settles), can be
 // reopened any time. index null = closed. signal(event) moves a hint on when
-// the judge does its action: a short success state, then the next hint.
-export function useTour(enabled) {
+// the user does its action: a short success state, then the next hint.
+// `tour` is DEMO_TOUR or USER_TOUR; onShow and onSkip get the 1-based step.
+export function useTour(tour, { panel = null, onShow, onSkip } = {}) {
+  const { steps, seenKey } = tour
   const [index, setIndex] = useState(null)
   const [done, setDone] = useState(false)
   const timers = useRef([])
@@ -19,35 +20,51 @@ export function useTour(enabled) {
   }
 
   useEffect(() => {
-    if (!enabled || readLocal(SEEN_KEY)) return undefined
+    if (readLocal(seenKey)) return undefined
     const t = setTimeout(() => setIndex(0), START_DELAY_MS)
     return () => clearTimeout(t)
-  }, [enabled])
+  }, [seenKey])
 
   useEffect(() => clearTimers, [])
 
   const close = useCallback(() => {
     clearTimers()
-    writeLocal(SEEN_KEY, '1')
+    writeLocal(seenKey, '1')
     setDone(false)
     setIndex(null)
-  }, [])
+  }, [seenKey])
   const next = useCallback(() => {
     clearTimers()
     setDone(false)
     setIndex((i) => {
-      const n = i == null ? null : nextIndex(i)
-      if (n == null) writeLocal(SEEN_KEY, '1')
+      const n = i == null ? null : nextIndex(i, steps.length)
+      if (n == null) writeLocal(seenKey, '1')
       return n
     })
-  }, [])
+  }, [steps, seenKey])
   const reopen = useCallback(() => {
     clearTimers()
     setDone(false)
     setIndex(0)
   }, [])
 
-  const step = index == null ? null : TOUR_STEPS[index]
+  const step = index == null ? null : steps[index]
+  const shown = visibleStep(step, panel)
+
+  // Report each hint once per run, when it is first on screen.
+  const reported = useRef(null)
+  useEffect(() => {
+    if (index == null) reported.current = null
+    else if (shown && reported.current !== index) {
+      reported.current = index
+      onShow?.(index + 1)
+    }
+  }, [index, shown, onShow])
+
+  const skip = useCallback(() => {
+    if (index != null) onSkip?.(index + 1)
+    close()
+  }, [index, onSkip, close])
   const signal = useCallback(
     (event) => {
       const wait = advanceDelay(step, event)
@@ -63,5 +80,5 @@ export function useTour(enabled) {
     [step, done, next],
   )
 
-  return { step, index, total: TOUR_STEPS.length, done, next, skip: close, reopen, signal }
+  return { step: shown, index, total: steps.length, done, next, skip, reopen, signal }
 }
