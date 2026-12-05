@@ -22,6 +22,10 @@ export const initial = {
   // timetable
   timetable: [],
   nextClass: null,
+  // the student's own changes, by class key (classes.js); they win over a scan
+  classEdits: {},
+  // rows a scan read but could not schedule (no day or time)
+  unread: [],
   // events
   events: [],
   eventMini: null,
@@ -80,11 +84,16 @@ export function reducer(state, action) {
         ...state,
         busy: null,
         timetable: action.items,
+        unread: action.unread ?? [],
         nextClass: action.nextClass,
         trace: action.trace,
         notice: action.notice ?? null,
         runId: state.runId + 1,
       }
+    case 'classEdit':
+      return { ...state, classEdits: { ...state.classEdits, [action.key]: { ...state.classEdits[action.key], ...action.patch } }, runId: state.runId + 1 }
+    case 'unreadDone':
+      return { ...state, unread: state.unread.filter((_, i) => i !== action.index) }
     case 'events':
       return { ...state, busy: null, events: action.events, trace: action.trace, runId: state.runId + 1 }
     case 'addEvents': {

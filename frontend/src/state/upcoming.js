@@ -1,7 +1,10 @@
 // Pure upcoming list: today's and later-this-week classes and events merged
 // into one time-sorted list. No React, no fetch.
 
-const MAX_ITEMS = 8
+import { classTitle } from './classes.js'
+
+// A full week of classes must fit: the list scrolls rather than hide any.
+const MAX_ITEMS = 30
 const WEEK_AHEAD_MS = 7 * 24 * 60 * 60 * 1000
 
 // "6A · L3 · 6304" from a class/event shape; "Building 6A" shortens to
@@ -21,7 +24,8 @@ const msOf = (d) => (d ? d.getTime() : NaN)
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
 const dateFromDayTime = (day, time, now) => {
-  const idx = DAYS.indexOf((day ?? '').trim().toLowerCase())
+  const short = (day ?? '').trim().toLowerCase().slice(0, 3)
+  const idx = short.length === 3 ? DAYS.findIndex((d) => d.startsWith(short)) : -1
   const hm = /^(\d{1,2}):(\d{2})/.exec(time ?? '')
   if (idx < 0 || !hm) return null
   const d = new Date(now)
@@ -68,14 +72,17 @@ export function dayHeader(date, now) {
 export function buildUpcoming(classes, events, now = new Date()) {
   const nowMs = now.getTime()
   const rows = []
-  for (const c of classes ?? []) {
+  for (const [i, c] of (classes ?? []).entries()) {
     const start = startOf(c, 'class', now)
     const end = endOf(c, 'class', now) ?? start
     if (!start || msOf(end) < nowMs) continue
     rows.push({
-      id: `class-${c.unitCode ?? c.room}-${msOf(start)}`,
+      id: `class-${c.key ?? i}-${msOf(start)}`,
       kind: 'class',
-      title: c.unitCode ?? c.room ?? 'Class',
+      title: classTitle(c),
+      // next-up card: one line, so the unit code alone
+      shortTitle: c.unitCode || classTitle(c),
+      needsPlace: !!c.needsPlace,
       start,
       end,
       placeId: c.placeId ?? null,

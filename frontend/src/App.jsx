@@ -6,6 +6,8 @@ import { UpcomingList } from './ui/Upcoming.jsx'
 import { LocateButton, LocateSheet } from './ui/LocateButton.jsx'
 import ActionPill from './ui/ActionPill.jsx'
 import PlacePicker from './ui/PlacePicker.jsx'
+import ClassEditFlow from './ui/ClassEditFlow.jsx'
+import { draftFromUnread } from './state/classes.js'
 import SnapSheet from './ui/SnapSheet.jsx'
 import AskSheet from './ui/AskSheet.jsx'
 import RouteCompare from './ui/RouteCompare.jsx'
@@ -128,7 +130,11 @@ export default function App({ mode, onSwitchMode }) {
   )
   const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options) : null
 
-  const upcoming = buildUpcoming(trip.timetable, trip.events)
+  const upcoming = buildUpcoming(trip.classes, trip.events)
+  // Class being edited: { cls, isNew, unreadIndex }; shown in the 'editClass' panel.
+  const [editing, setEditing] = useState(null)
+  const editClass = (target) => { setEditing(target); trip.openPanel('editClass') }
+  const closeEdit = () => { setEditing(null); trip.openPanel('upcoming') }
   // Covered walk minutes for the next class (live mode, one route call).
   const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming, snapPosition: trip.snapPosition })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
@@ -162,7 +168,8 @@ export default function App({ mode, onSwitchMode }) {
       // Close Snap, flash the Upcoming list open for 2 s so the new classes
       // are seen, then collapse it.
       trip.openPanel('upcoming')
-      setTimeout(() => {
+      // Unread rows keep it open so the "couldn't be read" notice is seen.
+      if (!res.unread?.length) setTimeout(() => {
         trip.openPanel(null)
       }, 2000)
     },
@@ -461,7 +468,10 @@ export default function App({ mode, onSwitchMode }) {
         )}
         <AnimatePresence>
           {panel === 'upcoming' && (
-            <UpcomingList key="upcoming" items={upcoming} onPick={async (item) => {
+            <UpcomingList key="upcoming" items={upcoming} unread={trip.unread}
+              onEdit={(item) => editClass({ cls: item.raw })}
+              onAddUnread={(i) => editClass({ cls: draftFromUnread(trip.unread[i]), isNew: true, unreadIndex: i })}
+              onPick={async (item) => {
               await routeFromUpcoming(item)
               tour.signal('classOpened')
             }} onClose={() => trip.openPanel(null)} onAddTimetable={() => trip.openPanel('snap')} onAddEvent={addEventPoster} />
@@ -509,6 +519,17 @@ export default function App({ mode, onSwitchMode }) {
             <AnimatePresence mode="wait">
               {panel === 'search' && (
                 <PlacePicker key="search" initialFrom={askFill?.from} initialTo={askFill?.to} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setAskFill(null) }} />
+              )}
+              {panel === 'editClass' && editing && (
+                <ClassEditFlow key="editClass" cls={editing.cls} isNew={editing.isNew} places={pickerPlaces}
+                  onSave={(patch) => {
+                    if (editing.isNew) trip.addClass(trip.classEdits, { ...editing.cls, ...patch, type: patch.type || 'Class' }, editing.unreadIndex)
+                    else trip.editClass(editing.cls.key, patch)
+                    closeEdit()
+                  }}
+                  onDelete={() => { trip.deleteClass(editing.cls.key); closeEdit() }}
+                  onClose={closeEdit}
+                />
               )}
               {panel === 'start' && (
                 <StartPicker key="start" places={pickerPlaces} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />

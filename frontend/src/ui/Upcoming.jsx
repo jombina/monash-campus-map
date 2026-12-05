@@ -24,12 +24,13 @@ function rowsByDay(items, now) {
 
 // Notification-shade drop-down under the top bar: rows stagger in 40 ms
 // apart; swiping up or tapping the map closes it.
-export function UpcomingList({ items, onPick, onClose, onAddTimetable, onAddEvent }) {
+export function UpcomingList({ items, unread = [], onPick, onEdit, onAddUnread, onClose, onAddTimetable, onAddEvent }) {
   const posterRef = useRef(null)
   const hasClasses = items.some((it) => it.kind === 'class')
   const reduced = prefersReducedMotion()
   const [now] = useState(() => new Date())
   const { groups, multiDay } = rowsByDay(items, now)
+  const needPlace = items.filter((it) => it.needsPlace)
 
   return (
     <motion.div
@@ -43,17 +44,32 @@ export function UpcomingList({ items, onPick, onClose, onAddTimetable, onAddEven
       onDragEnd={(_, info) => {
         if (info.offset.y < -30 || info.velocity.y < -400) onClose()
       }}
-      className="glass-strong rounded-b-xl overflow-hidden z-30"
+      className="glass-strong rounded-b-xl overflow-hidden z-30 flex flex-col max-h-[calc(100dvh-140px)]"
       role="list"
       aria-label="Upcoming"
     >
+      {unread.length > 0 && onAddUnread && (
+        <div className="shrink-0 px-gutter-lg py-gutter-sm flex items-center gap-gutter-icon bg-coral/20" data-testid="unread-notice">
+          <span className="icon text-[20px] text-coral-ink shrink-0" aria-hidden="true">error</span>
+          <span className="flex-1 text-label-md font-bold text-ink">{unread.length} {unread.length === 1 ? "class couldn't" : "classes couldn't"} be read</span>
+          <button type="button" onClick={() => onAddUnread(0)} className="btn-spring min-h-[44px] px-gutter-md rounded-full bg-white text-label-md font-bold text-coral-ink">Add</button>
+        </div>
+      )}
+      {onEdit && needPlace.length > 0 && (
+        <button type="button" onClick={() => onEdit(needPlace[0])} data-testid="need-place-chip" className="btn-spring shrink-0 self-start ml-gutter-lg mt-gutter-sm px-gutter-sm min-h-[32px] rounded-full bg-coral/20 text-label-sm font-bold text-coral-ink inline-flex items-center gap-gutter-xs">
+          <span className="icon text-[15px]" aria-hidden="true">add_location</span>
+          {needPlace.length} {needPlace.length === 1 ? 'needs' : 'need'} a place
+        </button>
+      )}
+      <div className="overflow-y-auto overscroll-contain min-h-0 max-h-[40dvh]">
       {groups.map(({ day, item }, i) => (
         <div key={item.id}>
           {multiDay && day && <p className="text-label-sm font-bold text-ink-2 px-gutter-lg pt-gutter-sm">{day}</p>}
+          <div className="flex items-center">
           <motion.button
             type="button"
             role="listitem"
-            onClick={() => onPick(item)}
+            onClick={() => (item.needsPlace && onEdit ? onEdit(item) : onPick(item))}
             initial={{ opacity: 0, y: reduced ? 0 : 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={reduced ? { duration: 0 } : { delay: 0.04 * i, ...sheetSpring }}
@@ -65,13 +81,24 @@ export function UpcomingList({ items, onPick, onClose, onAddTimetable, onAddEven
                 {item.kind === 'event' && <span className="icon text-[16px] text-coral shrink-0" aria-label="Event">star</span>}
                 <span className="text-body-md font-bold text-ink truncate">{item.title}</span>
               </span>
-              {item.roomLabel && <span className="text-label-sm font-semibold text-ink-2 truncate">{item.roomLabel}</span>}
+              {item.needsPlace ? (
+                <span className="text-label-sm font-bold text-coral-ink truncate inline-flex items-center gap-gutter-xs"><span className="icon text-[15px]" aria-hidden="true">add_location</span>Set place</span>
+              ) : (
+                item.roomLabel && <span className="text-label-sm font-semibold text-ink-2 truncate">{item.roomLabel}</span>
+              )}
             </span>
             {item.isNext && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success shrink-0">Next</span>}
-            <span className="icon text-[20px] text-ink-2 shrink-0" aria-hidden="true">chevron_right</span>
+            {!onEdit && <span className="icon text-[20px] text-ink-2 shrink-0" aria-hidden="true">chevron_right</span>}
           </motion.button>
+          {onEdit && item.kind === 'class' && (
+            <button type="button" onClick={() => onEdit(item)} aria-label={`Edit ${item.title}`} className="btn-spring w-11 h-11 mr-gutter-sm shrink-0 rounded-full flex items-center justify-center text-ink-2">
+              <span className="icon text-[20px]" aria-hidden="true">edit</span>
+            </button>
+          )}
+          </div>
         </div>
       ))}
+      </div>
       {!hasClasses && onAddTimetable && (
         <button type="button" onClick={onAddTimetable} className="btn-spring w-full min-h-[56px] px-gutter-lg py-gutter-sm flex items-center gap-gutter-icon text-left border-t border-white/70">
           <span className="icon text-[20px] text-coral-ink shrink-0" aria-hidden="true">photo_camera</span>

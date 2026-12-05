@@ -7,6 +7,8 @@ import { makeAskActions } from './actions/askActions.js'
 import { makeRouteActions } from './actions/routeActions.js'
 import { makeSnapActions } from './actions/snapActions.js'
 import { makeTimetableActions } from './actions/timetableActions.js'
+import { makeClassActions } from './actions/classActions.js'
+import { applyClassEdits, withKeys } from './classes.js'
 import { makeEventsActions } from './actions/eventsActions.js'
 import { makeLocateActions } from './actions/locateActions.js'
 // useTrip: holds state + reducer and wires in the action modules
@@ -37,6 +39,8 @@ export function useTrip({ live = false } = {}) {
   )
   const { runSnap, pickAlternative } = makeSnapActions(dispatch, live)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch, live)
+  const classActions = useMemo(() => makeClassActions(dispatch), [])
+  const classes = useMemo(() => applyClassEdits(withKeys(state.timetable), state.classEdits), [state.timetable, state.classEdits])
   const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch)
   const { locateMe, choosePlace } = makeLocateActions(dispatch)
 
@@ -70,8 +74,8 @@ export function useTrip({ live = false } = {}) {
   const previewRoute = useCallback((chosen) => dispatch({ type: 'preview', chosen }), [])
 
   useEffect(() => {
-    if (live) saveData({ timetable: state.timetable, events: state.events })
-  }, [live, state.timetable, state.events])
+    if (live) saveData({ timetable: state.timetable, events: state.events, classEdits: state.classEdits, unread: state.unread })
+  }, [live, state.timetable, state.events, state.classEdits, state.unread])
 
   useEffect(() => {
     // The shared campus list isn't the student's own data.
@@ -128,6 +132,8 @@ export function useTrip({ live = false } = {}) {
     pickAlternative,
     sendTimetable,
     applyTimetable,
+    classes,
+    ...classActions,
     sendEvent,
     addEventPoster,
     locateMe,
