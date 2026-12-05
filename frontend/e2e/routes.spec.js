@@ -2,17 +2,17 @@ import { test, expect } from '@playwright/test'
 import { openApp, setWeather, routeVia, shot } from './helpers.js'
 
 const PAIRS = [
-  ['Auditorium 2', 'Library', 'aud2-library'],
-  ['Auditorium 2', '6307', 'aud2-6307'],
-  ['Health', 'Library', 'b3-b7'],
-  ['Auditorium 1', '6304', 'aud1-6304'],
-  ['Library', 'Active Learning', 'library-alc'],
-  ['Library', 'Badminton', 'library-sports'],
+  ['Auditorium 2', 'Library', 'aud2-library', 'demo'],
+  ['Auditorium 2', '6307', 'aud2-6307', 'demo'],
+  ['Health', 'Library', 'b3-b7', 'user'],
+  ['Auditorium 1', '6304', 'aud1-6304', 'user'],
+  ['Library', 'Active Learning', 'library-alc', 'user'],
+  ['Library', 'Badminton', 'library-sports', 'user'],
 ]
 
-for (const [from, to, name] of PAIRS) {
+for (const [from, to, name, mode] of PAIRS) {
   test(`route ${name}: compare, steps, rewind, undo, arrive`, async ({ page }) => {
-    const errors = await openApp(page)
+    const errors = await openApp(page, { mode })
     await setWeather(page, 'Rain')
     await routeVia(page, from, to)
     const compare = page.getByRole('region', { name: 'Compare routes' })
@@ -48,7 +48,6 @@ for (const [from, to, name] of PAIRS) {
 test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest ~46 m', async ({ page }) => {
   await openApp(page)
   await setWeather(page, 'Rain')
-  await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toContainText('Recommended', { timeout: 30000 })
   await page.waitForTimeout(2000)

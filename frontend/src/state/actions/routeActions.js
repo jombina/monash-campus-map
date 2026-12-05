@@ -1,14 +1,19 @@
 import { getRoute } from '../../api/routeSource.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
+import { withLibraryEntrance } from '../libraryEntrance.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
 // entry points used by the UI.
 
 export function makeRouteActions(dispatch, weather, snapPosition) {
+  // A walk to the Library uses the Level 1 entrance when Clear (shortest
+  // way) and Level 3 via the bridge in the covered weathers.
   const planRoute = async (fromPlace, toPlace) => {
-    if (!fromPlace || !toPlace) return null
-    if (fromPlace.id === toPlace.id) {
+    const from = withLibraryEntrance(fromPlace, weather)
+    const to = withLibraryEntrance(toPlace, weather)
+    if (!from || !to) return null
+    if (from.id === to.id) {
       dispatch({ type: 'notice', notice: `You're already at ${toPlace.name}` })
       return null
     }
@@ -16,12 +21,12 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     let res = null
     let source = 'api'
     try {
-      res = await getRoute(fromPlace.id, toPlace.id)
+      res = await getRoute(from.id, to.id)
     } catch {
       res = null
     }
     if (typeof res?.source === 'string' && res.source.includes('waypoint') && res.nodes?.length > 1) {
-      res = { fastest: graphOption(res, fromPlace, toPlace), covered: null }
+      res = { fastest: graphOption(res, from, to), covered: null }
       source = 'waypoint-graph'
     }
     // No real geometry for this pair: keep the current map rather than draw a fake line.
@@ -34,8 +39,8 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     // after the user taps a card ('choose').
     dispatch({
       type: 'route',
-      from: fromPlace,
-      to: toPlace,
+      from,
+      to,
       options,
       chosen: null,
       source,

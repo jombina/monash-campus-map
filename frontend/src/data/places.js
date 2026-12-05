@@ -18,15 +18,36 @@ export const places = [
   { id: "1222981", name: "Northern Car Park", sub: "Outdoor", lat: 3.063996, lng: 101.601504, level: 1, building: null },
 ]
 
-// Canteen: waypoint-graph landmark (snap fallback) — not a MazeMap POI id.
-export const CANTEEN = { id: "canteen", name: "Canteen", sub: "B6A · Level 1", lat: 3.06355, lng: 101.60032, level: 1, building: "B6A" }
+// The two Library routing points: Level 3 at the top of the B6A–B7 bridge,
+// and the Level 1 street entrance. Both carry MazeMap POI ids.
+export const LIBRARY_L3 = { id: "1000774330", name: "Library", sub: "B7 · Level 3", lat: 3.064174, lng: 101.600347, level: 3, building: "B7" }
+export const LIBRARY_L1 = { id: "1000774553", name: "Library entrance", sub: "B7 · Level 1", lat: 3.064201, lng: 101.600582, level: 1, building: "B7" }
+
+// Canteen: routes via its MazeMap room (6106, B6A Level 1), but shows
+// "Canteen · B6A · L1" — never its room number.
+export const CANTEEN = { id: "1000776043", name: "Canteen", sub: "B6A · Level 1", lat: 3.063593, lng: 101.600349, level: 1, building: "B6A" }
+
+// The seven places Demo mode routes offline between (Canteen included),
+// in place-list order.
+export const DEMO_PLACES = [...places, CANTEEN].filter((p) =>
+  [
+    "1000776049", // Auditorium 2
+    "1000774330", // Library
+    "1000776134", // Room 6307
+    "1000776137", // Room 6304
+    "1000776533", // Mind Link
+    "1000773265", // Lecture Theatre 4108
+    "1000776043", // Canteen
+  ].includes(p.id),
+)
 
 export const findPlace = (text) => {
   const q = (text || "").trim().toLowerCase()
   if (!q) return null
+  const all = [...places, LIBRARY_L1, CANTEEN]
   return (
-    [...places, CANTEEN].find((p) => p.name.toLowerCase() === q) ??
-    [...places, CANTEEN].find((p) => p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q)) ??
+    all.find((p) => p.name.toLowerCase() === q) ??
+    all.find((p) => p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q)) ??
     null
   )
 }

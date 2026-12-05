@@ -37,6 +37,8 @@ import TourCard from './ui/TourCard.jsx'
 import { useTour } from './state/useTour.js'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import { isUserMode } from './state/mode.js'
+import { DEMO_PLACES } from './data/places.js'
+import { withLibraryEntrance } from './state/libraryEntrance.js'
 import { answerLine } from './state/answerLine.js'
 import { useModeSetup } from './state/useModeSetup.js'
 import { useModeWeather } from './state/modeLiveWeather.js'
@@ -55,6 +57,8 @@ export default function App({ mode, onSwitchMode }) {
   const live = isUserMode(mode.id)
   const trip = useTrip({ live })
   const panel = trip.panel
+  // Demo mode's pickers offer only the seven offline places.
+  const pickerPlaces = live ? trip.places : DEMO_PLACES
   const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
   const [heard, setHeard] = useState('') // live transcript while listening
   const [clarify, setClarify] = useState(null) // {question, draft, known}
@@ -132,7 +136,7 @@ export default function App({ mode, onSwitchMode }) {
   // Next-up card: Demo mode times the walk from the bundled routes.
   const nextItem = upcoming[0] ?? null
   const walkMinutes = live ? leaveWalkMinutes : sampleWalkMinutes(nextItem)
-  const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null)
+  const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null, undefined, trip.weather)
 
   // Overlay heights pad the map camera so the route stays in the open area.
   const hudRef = useRef(null)
@@ -322,7 +326,10 @@ export default function App({ mode, onSwitchMode }) {
       setFocusPin(null)
       const dest = itemToPlace(item)
       if (!dest) return
-      setFocusPin(dest) // CampusMap flies + drops the pin
+      // The pin matches the route's real endpoint: the Library's entrance
+      // for the current weather, every other place itself.
+      const pinAt = withLibraryEntrance(dest, trip.weather)
+      setFocusPin(pinAt) // CampusMap flies + drops the pin
       setPendingDest(dest)
       // Start resolution in Ask order: snapped position, then GPS, then ask.
       if (trip.snapPosition) {
@@ -513,10 +520,10 @@ export default function App({ mode, onSwitchMode }) {
           <div className="px-gutter-sm">
             <AnimatePresence mode="wait">
               {panel === 'search' && (
-                <PlacePicker key="search" initialQuery={searchQuery} places={trip.places} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setSearchQuery('') }} />
+                <PlacePicker key="search" initialQuery={searchQuery} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setSearchQuery('') }} />
               )}
               {panel === 'start' && (
-                <StartPicker key="start" places={trip.places} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />
+                <StartPicker key="start" places={pickerPlaces} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />
               )}
               {panel === 'snap' && (
                 <div key="snap">
@@ -524,6 +531,8 @@ export default function App({ mode, onSwitchMode }) {
                     busy={trip.busy}
                     onTimetablePhoto={(photo) => runTimetable({ photo })}
                     onTimetableText={(text) => runTimetable({ text })}
+                    onEventPhoto={addEventPoster}
+                    onLocatePhoto={locatePhoto}
                     onClose={() => setPanel(null)}
                   />
                   {clarify && (
@@ -534,7 +543,7 @@ export default function App({ mode, onSwitchMode }) {
                 </div>
               )}
               {panel === 'locate' && (
-                <LocateSheet key="locate" places={trip.places} onPick={trip.choosePlace} onPhoto={locatePhoto} onClose={() => setPanel(null)} />
+                <LocateSheet key="locate" places={pickerPlaces} onPick={trip.choosePlace} onPhoto={locatePhoto} onClose={() => setPanel(null)} />
               )}
               {panel === 'ask' && (
                 <AskSheet

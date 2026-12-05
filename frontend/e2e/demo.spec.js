@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, routeVia, shot, overlaps, pinsInView } from './helpers.js'
+import { openApp, routeVia, shot, overlaps, pinsInView, setWeather } from './helpers.js'
 
 const TARGETS = ['[aria-label="Compare routes"]', 'button[aria-label^="Weather:"]', 'header button[aria-expanded]', 'button[aria-label="Ask voice assistant"]']
 
@@ -35,6 +35,56 @@ for (const [from, to, name, expected] of BUNDLED) {
     expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
   })
 }
+
+test('bundled route canteen-6307 works offline and never says the room number', async ({ page }) => {
+  const calls = await blockRoute(page)
+  const errors = await openApp(page)
+  await routeVia(page, 'Canteen', '6307')
+  const compare = page.getByRole('region', { name: 'Compare routes' })
+  await expect(compare).toBeVisible()
+  await expect(compare).toContainText(/m open/)
+  expect(calls).toEqual([])
+  // Steps name the Canteen by its display name, never its routing room.
+  await page.getByRole('button', { name: /Fastest/ }).click({ force: true })
+  const steps = page.getByRole('region', { name: 'Route steps' })
+  await expect(steps).toContainText('Leave Canteen')
+  await expect(steps).not.toContainText('6106')
+  await page.waitForTimeout(1800)
+  await shot(page, 'demo-route-canteen-6307')
+  expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
+})
+
+test('Clear routes to the Library Level 1 entrance, Rain back to Level 3', async ({ page }) => {
+  const calls = await blockRoute(page)
+  const errors = await openApp(page)
+  await setWeather(page, 'Clear')
+  await routeVia(page, 'Mind Link', 'Library')
+  const compare = page.getByRole('region', { name: 'Compare routes' })
+  await expect(compare).toBeVisible()
+  await expect(compare).toContainText('Library entrance')
+  await expect(compare).not.toContainText('Library entrance · L1 · Library')
+  await page.waitForTimeout(1800)
+  await shot(page, 'demo-route-library-l1-clear')
+  // The same walk in Rain arrives on Level 3 via the bridge.
+  await setWeather(page, 'Rain')
+  await routeVia(page, 'Mind Link', 'Library')
+  await expect(compare).toContainText('Library')
+  await page.waitForTimeout(1800)
+  await shot(page, 'demo-route-library-l3-rain')
+  expect(calls).toEqual([])
+  expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
+})
+
+test('Demo pickers offer only the seven offline places', async ({ page }) => {
+  const calls = await blockRoute(page)
+  const errors = await openApp(page)
+  await page.getByRole('button', { name: /Search campus/ }).click()
+  const list = page.getByRole('region', { name: 'Search from and to' }).locator('div.overflow-y-auto > button')
+  await expect(list).toHaveCount(7)
+  await expect(page.getByRole('region', { name: 'Search from and to' })).toContainText('Canteen')
+  expect(calls).toEqual([])
+  expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
+})
 
 test('Sample week: three classes, each opens its route offline', async ({ page }) => {
   const calls = await blockRoute(page)

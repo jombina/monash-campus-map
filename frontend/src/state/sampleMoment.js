@@ -49,6 +49,7 @@ export function sampleMoment(now = new Date()) {
   return {
     from: byId(AUD2),
     to: byId(LIBRARY),
+    // Landing: Hot, so the covered card keeps its real covered option here.
     options: { fastest: r.fastest, covered: r.covered },
     timetable: sampleTimetable(now),
   }
