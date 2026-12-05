@@ -1,11 +1,8 @@
-"""Prepared /ask answer used when the ILMU or MetMalaysia call fails/times out.
+"""Prepared /ask answer for the demo case: Library question from Aud 2.
 
-Returns a prepared SUCCESS answer for the standard scenario (rainy day,
-Auditorium 2 -> Library) so the app stays usable. "fallback": true is for
-logs/observability only; the client treats it as a normal answer.
-
-The route options come from the full prepared route JSON (same shape as
-GET /route, segments included), so the client can draw the route.
+Returned with "source": "prepared" when the question matches the prepared
+case (app/services/prepared_match.py). Never used on ILMU failure — a
+failed ILMU call is reported honestly as {"ok": false, ...} by the route.
 """
 
 import json
@@ -38,10 +35,10 @@ def _prepared_route() -> dict:
         return json.load(f)
 
 
-def ask_failure(trace: list, detail: str = "") -> dict:
+def prepared_ask(trace: list | None = None) -> dict:
     """Prepared weather-aware answer: covered route via the B6A-B7 L3 bridge."""
-    trace.append({"step": "fallback", "reason": "ilmu-or-weather-unavailable",
-                  "detail": detail[:200]})
+    if trace is not None:
+        trace.append({"step": "answer", "source": "prepared"})
     route = _prepared_route()
     return {
         "reply": _REPLY,
@@ -52,7 +49,6 @@ def ask_failure(trace: list, detail: str = "") -> dict:
         "to": route["to"],
         "weather": _PREPARED_WEATHER,
         "audioUrl": None,
-        "trace": trace,
-        "fallback": True,
-        "message": "Prepared answer: covered route to the Library (Level 3).",
+        "trace": trace if trace is not None else [],
+        "source": "prepared",
     }

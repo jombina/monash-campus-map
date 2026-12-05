@@ -1,6 +1,8 @@
 """Voice routes: ASR, TTS, embeddings, rerank, and cached navigation audio.
 
 Prefix /api: /api/asr, /api/tts, /api/embeddings, /api/rerank, /api/audio.
+ASR/TTS failures are reported honestly ({"ok": false, ...}) — no prepared
+fake answers.
 """
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -49,8 +51,8 @@ async def asr(audio: UploadFile = File(...)):
             data, filename=audio.filename or "audio.webm",
             content_type=audio.content_type or "audio/webm")
     except Exception as e:
-        # Prepared rojak question with fallback: true (logs only) — never a hard 5xx.
-        return fb.asr_failure(str(e))
+        # Honest failure: HTTP 200, ok=false, no made-up transcription.
+        return {"ok": False, "message": f"ILMU transcription is unavailable right now. ({str(e)[:120]})"}
     return {"text": text}
 
 
@@ -61,8 +63,8 @@ def tts(body: TTSBody):
         audio_bytes = ilmu_tts.synthesize(
             body.text, voice=body.voice, language=body.language, speed=body.speed)
     except Exception as e:
-        # Prepared reply text (no audio) with fallback: true (logs only).
-        return {"text": fb.tts_failure_text(body.text), "fallback": True}
+        # Honest failure: HTTP 200, ok=false, no made-up reply text.
+        return {"ok": False, "message": f"ILMU speech synthesis is unavailable right now. ({str(e)[:120]})"}
     return Response(content=audio_bytes, media_type="audio/mpeg")
 
 

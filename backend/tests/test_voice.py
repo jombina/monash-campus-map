@@ -31,7 +31,8 @@ def test_asr_empty_file(client, with_key):
     assert r.status_code == 400
 
 
-def test_asr_failure_returns_fallback(client, with_key, monkeypatch):
+def test_asr_failure_is_honest(client, with_key, monkeypatch):
+    """ILMU ASR down -> HTTP 200 {ok: false, message}, no made-up text."""
     import app.clients.ilmu_asr as ia
     def boom(*a, **k):
         raise RuntimeError("asr down")
@@ -39,8 +40,9 @@ def test_asr_failure_returns_fallback(client, with_key, monkeypatch):
     r = client.post("/api/asr", files={"audio": ("clip.webm", WAV_BYTES, "audio/webm")})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
-    assert body["text"] == "Hujan, how to go Library tak basah?"
+    assert body["ok"] is False
+    assert body["message"]
+    assert "text" not in body
 
 
 def test_tts_success(client, with_key, monkeypatch):
@@ -52,7 +54,8 @@ def test_tts_success(client, with_key, monkeypatch):
     assert r.headers["content-type"] == "audio/mpeg"
 
 
-def test_tts_failure_returns_reply_text(client, monkeypatch):
+def test_tts_failure_is_honest(client, monkeypatch):
+    """ILMU TTS down -> HTTP 200 {ok: false, message}, no made-up reply."""
     import app.clients.ilmu_tts as it
     def boom(*a, **k):
         raise RuntimeError("tts down")
@@ -60,9 +63,9 @@ def test_tts_failure_returns_reply_text(client, monkeypatch):
     r = client.post("/api/tts", json={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
-    assert body["text"] == ("Take the covered bridge on Level 3 to the Library, "
-                            "2 min longer, you'll stay dry. Jom!")
+    assert body["ok"] is False
+    assert body["message"]
+    assert "text" not in body
 
 
 def test_tts_validation(client, with_key):

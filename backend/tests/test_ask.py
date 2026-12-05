@@ -1,5 +1,5 @@
 """Tests for POST /ask: ILMU tool-calling agent, weather-aware routing,
-fallbacks.
+prepared demo case, honest failures.
 
 All ILMU (chat, embeddings, rerank, ASR, TTS), MetMalaysia and MazeMap calls
 are mocked — no network in tests, no real ILMU credit.
@@ -374,13 +374,14 @@ def test_ask_answer_cached_no_new_chat_calls(client, weather, mazemap_paths,
 
 def test_ask_max_three_chat_calls(client, weather, mazemap_paths, model,
                                   embeddings, tts):
-    """The model keeps requesting tools — the loop still stops at 3 calls."""
+    """The model keeps requesting tools — the loop still stops at 3 calls
+    (and with no reply produced, the answer is an honest ok=false)."""
     m = model([{"tools": [("getWeather", {})]}] * 5)
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
     assert m.calls == 3
     body = r.json()
-    assert "fallback" not in body or body.get("fallback") is True
+    assert body.get("ok") is False
 
 
 def test_ask_audio_question(client, weather, mazemap_paths, model,
@@ -414,32 +415,89 @@ def test_ask_unknown_place_no_options(client, weather, mazemap_paths, model,
     assert body["chosen"] is None
 
 
-# --- fallbacks ---
+# --- prepared demo case (Library from Aud 2) ---
 
-def test_ask_ilmu_failure_returns_prepared_answer(client, weather,
-                                                  mazemap_paths, model,
-                                                  embeddings, tts, monkeypatch):
-    """ILMU chat down -> prepared covered-route answer, fallback: true."""
-    def boom(*a, **k):
-        raise RuntimeError("ilmu down")
-    monkeypatch.setattr(agent.ilmu_chat, "chat_with_tools", boom)
-    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
+def test_ask_prepared_library_from_aud2(client, model, embeddings, tts):
+    """The demo question (Library from Aud 2, rain) -> prepared answer with
+    source: prepared and zero ILMU chat calls."""
+    m = model([{"reply": "should never be used"}])   # any script: must not run
+    r = client.post("/ask",
+                    data={"text": "Hujan, from Aud 2 how to go Library tak basah?"})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
+    assert body["source"] == "prepared"
     assert body["chosen"] == "covered"
+    assert "stay dry" in body["reply"]
     covered_via = (body["options"]["covered"]["via"] or {})
     assert "bridge" in covered_via["name"].lower()
     # full prepared route: fastest + covered options with segments, plus the
     # endpoints, same shape as GET /route
     assert body["options"]["fastest"]["segments"]
     assert body["options"]["covered"]["segments"]
-    assert body["options"]["fastest"]["minutes"] == 3
-    assert body["options"]["covered"]["minutes"] == 5
     assert body["from"]["placeId"] == "1000776049"
     assert body["to"]["placeId"] == "1000774330"
-    assert "stay dry" in body["reply"]
-    assert _get_trace(body, "fallback")["reason"] == "ilmu-or-weather-unavailable"
+    assert m.calls == 0                       # no ILMU call at all
+    assert _get_trace(body, "answer")["source"] == "prepared"
+
+
+def test_ask_prepared_question_long_voice_form(client, model, embeddings, tts):
+    """The long spoken form of the demo question also matches."""
+    model([{"reply": "never used"}])
+    q = ("Hujan, from Aud 2 how to go Library tak basah without melting "
+         "under the hot sun and without climbing any stairs at all today "
+         "please and thank you very much friend")
+    r = client.post("/ask", data={"text": q})
+    assert r.status_code == 200
+    assert r.json()["source"] == "prepared"
+
+
+def test_ask_prepared_question_audio(client, model, embeddings, tts, monkeypatch):
+    """The demo question by voice: transcribed, then answered prepared."""
+    from app.routes import ask as ask_route
+    monkeypatch.setattr(ask_route.ilmu_asr, "transcribe",
+                        lambda *a, **k: "Hujan, from Aud 2 how to go Library tak basah?")
+    model([{"reply": "never used"}])
+    r = client.post("/ask", files={"audio": ("clip.webm", WAV_BYTES,
+                                             "audio/webm")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "prepared"
+    assert _get_trace(body, "heard")["input"] == "audio"
+
+
+def test_ask_library_question_without_aud2_is_not_prepared(client, weather,
+                                                           mazemap_paths,
+                                                           model, embeddings,
+                                                           tts):
+    """'How to go Library' with no Aud 2 -> real ILMU agent, not the
+    prepared answer (the frontend resolveStart supplies the origin)."""
+    model([
+        {"tools": [("getWeather", {}),
+                   ("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+        {"reply": _json_reply("covered", REPLY_COVERED)},
+    ])
+    r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("source") != "prepared"
+    assert body["reply"] == REPLY_COVERED
+
+
+# --- honest failures (no faked answers on ILMU failure) ---
+
+def test_ask_ilmu_failure_is_honest(client, weather, mazemap_paths, model,
+                                    embeddings, tts, monkeypatch):
+    """ILMU chat down -> HTTP 200 {ok: false, message}, no reply/options."""
+    def boom(*a, **k):
+        raise RuntimeError("ilmu down")
+    monkeypatch.setattr(agent.ilmu_chat, "chat_with_tools", boom)
+    r = client.post("/ask", data={"text": "How do I get to the Canteen?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert body["message"]
+    assert "reply" not in body and "options" not in body
+    assert _get_trace(body, "failed")["reason"] == "ilmu-unavailable"
 
 
 def test_ask_weather_failure_model_answers_without_weather(client, mazemap_paths,

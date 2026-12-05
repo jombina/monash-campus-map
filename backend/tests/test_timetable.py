@@ -1,8 +1,9 @@
-"""Tests for POST /timetable (text path, validation, fallback)."""
+"""Tests for POST /timetable (text path, validation, prepared case,
+honest failures)."""
 
 import json
 
-from app.services import timetable_reader
+from app.services import prepared_match, timetable_reader
 
 
 def _fake_chat_reply(monkeypatch, items):
@@ -14,11 +15,22 @@ def _fake_chat_reply(monkeypatch, items):
     return raw
 
 
+def _boom(monkeypatch):
+    """Stub the chat client to raise (ILMU down)."""
+    import app.clients.ilmu_chat as ic
+
+    def boom(*a, **k):
+        raise RuntimeError("connection refused")
+    monkeypatch.setattr(ic, "chat", boom, raising=False)
+    monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
+
+
 def test_timetable_text(client, fake_key, monkeypatch):
-    _fake_chat_reply(monkeypatch, [{
-        "unitCode": "FIT1045", "room": "6-3-04", "day": "Thursday",
-        "startTime": "14:00", "endTime": "16:00", "type": "Tutorial",
-    }])
+    """Pasted classes read locally by the regex parser — no ILMU call."""
+    import app.clients.ilmu_chat as ic
+    monkeypatch.setattr(ic, "chat", lambda *a, **k: (_ for _ in ()).throw(
+        AssertionError("chat must not run for regex-readable text")),
+        raising=False)
     r = client.post("/timetable", data={"text": "FIT1045 Tutorial 6-3-04 Thu 14:00-16:00"})
     assert r.status_code == 200
     body = r.json()
@@ -42,25 +54,23 @@ def test_timetable_bad_draft_json(client, fake_key):
     assert r.status_code == 400
 
 
-def test_timetable_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
-    import app.clients.ilmu_chat as ic
-    def boom(*a, **k):
-        raise RuntimeError("connection refused")
-    monkeypatch.setattr(ic, "chat", boom, raising=False)
-    monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
+def test_timetable_ilmu_failure_is_honest(client, fake_key, monkeypatch):
+    """ILMU down and the text is not regex-readable -> HTTP 200
+    {ok: false, message}, no made-up sample week."""
+    _boom(monkeypatch)
     r = client.post("/timetable", data={"text": "my timetable, somewhere"})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
-    assert body["items"], "sample week must be non-empty"
-    assert any(it["room"] == "6307" for it in body["items"])
-    assert body["needsClarification"] is False
+    assert body["ok"] is False
+    assert body["message"]
+    assert "items" not in body and "nextClass" not in body
+    failed = next(t for t in body["trace"] if t["step"] == "failed")
+    assert failed["reason"] == "ilmu-unavailable"
 
 
-def test_timetable_regex_fallback(client, fake_key, monkeypatch):
-    import app.clients.ilmu_chat as ic
-    monkeypatch.setattr(ic, "chat", lambda *a, **k: "no json here",
-                        raising=False)
+def test_timetable_text_regex_fallback(client, fake_key, monkeypatch):
+    """Regex-readable text is parsed locally even when ILMU chat fails."""
+    _boom(monkeypatch)
     r = client.post("/timetable",
                     data={"text": "FIT1045 Tutorial 6-3-04 Thu 14:00-16:00\n"
                                   "MTH2010 Lecture 2308 Fri 09:00-11:00"})
@@ -79,12 +89,33 @@ def test_enrich_resolves_room():
 
 
 def test_timetable_failure_reads_own_pasted_text(client, fake_key, monkeypatch):
-    import app.clients.ilmu_chat as ic
-    def boom(*a, **k):
-        raise RuntimeError("connection refused")
-    monkeypatch.setattr(ic, "chat", boom, raising=False)
+    _boom(monkeypatch)
     r = client.post("/timetable",
                     data={"text": "FIT2004 Lecture 6307 Monday 11:00-13:00"})
     body = r.json()
-    assert not body.get("fallback")
+    assert body.get("ok") is not False
     assert [(i["unitCode"], i["day"]) for i in body["items"]] == [("FIT2004", "Monday")]
+
+
+def test_timetable_sample_photo_returns_prepared(client, fake_key,
+                                                  monkeypatch):
+    """The bundled sample timetable screenshot -> prepared answer, no ILMU."""
+    import app.clients.ilmu_chat as ic
+
+    def boom(*a, **k):  # pragma: no cover - must never be called
+        raise AssertionError("ILMU must not be called for the sample photo")
+    monkeypatch.setattr(ic, "chat", boom, raising=False)
+    monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
+    r = client.post("/timetable",
+                    files={"photo": ("timetable.png",
+                                     prepared_match.sample_image_bytes(),
+                                     "image/png")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "prepared"
+    assert [(i["unitCode"], i["room"]) for i in body["items"]] == \
+        [("FIT1045", "6307"), ("FIT1050", "6304")]
+    assert all(i.get("roomId") for i in body["items"])
+    assert body["needsClarification"] is False
+    # enrich appends findRoom steps after the prepared marker
+    assert any(t.get("source") == "prepared" for t in body["trace"])

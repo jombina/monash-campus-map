@@ -3,9 +3,12 @@
 import base64
 import json
 
+from app.services import prepared_match
+
 
 PNG_1PX = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+SAMPLE_PNG = prepared_match.sample_image_bytes()
 
 
 def test_snap_success(client, fake_key, monkeypatch):
@@ -35,7 +38,8 @@ def test_snap_rejects_non_image(client, fake_key):
     assert r.status_code == 415
 
 
-def test_snap_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
+def test_snap_ilmu_failure_is_honest(client, fake_key, monkeypatch):
+    """ILMU vision down -> HTTP 200 {ok: false, message}, no position."""
     import app.clients.ilmu_vision as iv
     def boom(*a, **k):
         raise RuntimeError("vision timeout")
@@ -43,7 +47,27 @@ def test_snap_ilmu_failure_returns_fallback(client, fake_key, monkeypatch):
     r = client.post("/snap", files={"photo": ("door.png", PNG_1PX, "image/png")})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
+    assert body["ok"] is False
+    assert body["message"]
+    assert "position" not in body and "candidates" not in body
+    failed = next(t for t in body["trace"] if t["step"] == "failed")
+    assert failed["reason"] == "ilmu-unavailable"
+
+
+def test_snap_sample_timetable_photo_returns_prepared(client, fake_key,
+                                                      monkeypatch):
+    """The bundled sample timetable screenshot -> prepared answer, no ILMU."""
+    import app.clients.ilmu_vision as iv
+
+    def boom(*a, **k):  # pragma: no cover - must never be called
+        raise AssertionError("vision must not be called for the sample photo")
+    monkeypatch.setattr(iv, "identify_location", boom)
+    r = client.post("/snap", files={"photo": ("timetable.png", SAMPLE_PNG,
+                                              "image/png")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "prepared"
     assert body["position"]["building"] == "Building 6A"
     assert body["position"]["level"] == 1
     assert "canteen" in body["position"]["description"].lower()
+    assert body["trace"][-1]["source"] == "prepared"

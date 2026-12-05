@@ -1,8 +1,10 @@
-"""Prepared /snap answer used when the vision call fails/times out.
+"""Prepared /snap answers for the demo case: the sample timetable image.
 
-Returns a prepared SUCCESS answer — Canteen sighting, Building 6A Level 1 — so
-the app stays usable. "fallback": true is for logs/observability only; the
-client treats it as a normal answer.
+The demo posts one specific photo (the bundled sample timetable
+screenshot, backend/app/fallbacks/sample_timetable.png). Matching it with
+ILMU vision would waste credit on input whose answer is already known, so
+the answer is returned with "source": "prepared". Never used on ILMU
+failure — a failed call is reported honestly as {"ok": false, ...}.
 """
 
 from app.data.loaders import ROOMS
@@ -11,11 +13,15 @@ from app.data.loaders import ROOMS
 _CANTEEN = next(r for r in ROOMS if r["roomId"] == "6A-1-M6109")
 
 
-def snap_failure(trace: list, detail: str = "") -> dict:
-    trace.append({"step": "fallback", "reason": "ilmu-unavailable", "detail": detail[:200]})
+def prepared_snap(trace: list | None = None) -> dict:
+    """Position for the sample timetable photo. The photo is a timetable
+    screenshot, not a room door, so the prepared answer places the student
+    at the canteen — the demo's standing spot."""
+    if trace is not None:
+        trace.append({"step": "answer", "source": "prepared"})
     position = {
-        "source": "prepared-fallback",
-        "read": "Canteen",
+        "source": "prepared",
+        "read": "Sample timetable",
         "confidence": 0.5,
         "node": "canteen",
         "roomId": _CANTEEN["roomId"],
@@ -28,9 +34,7 @@ def snap_failure(trace: list, detail: str = "") -> dict:
     return {
         "position": position,
         "candidates": [position],
-        "seen": {"roomId": "6109", "landmark": "canteen", "level": 1},
-        "trace": trace,
-        "fallback": True,
-        "message": "Prepared answer: you are near the canteen in Building 6A, "
-                   "Level 1.",
+        "seen": {"roomId": "", "landmark": "sample timetable", "level": None},
+        "trace": trace if trace is not None else [],
+        "source": "prepared",
     }

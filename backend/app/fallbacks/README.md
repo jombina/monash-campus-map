@@ -1,5 +1,11 @@
-# Fallbacks
+# Prepared answers
 
-One module per feature. Each exposes a function producing a prepared answer used
-when the corresponding ILMU call fails or times out, so the endpoint still returns
-a usable response instead of a hard 5xx.
+One module per feature. Each exposes a function producing the **prepared
+answer** for the one demo case whose input matches (matching lives in
+`app/services/prepared_match.py`): the sample timetable screenshot
+(`sample_timetable.png`, bundled here) and the Library-from-Aud-2
+question. Matched inputs are answered immediately with
+`"source": "prepared"` — no ILMU call, no credit spent.
+
+On ILMU failure the routes answer honestly (HTTP 200 with
+`{"ok": false, "message": ...}`) instead of serving a prepared answer.

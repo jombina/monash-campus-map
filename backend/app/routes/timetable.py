@@ -1,12 +1,20 @@
-"""Timetable route: POST /timetable with photo, text, or draft+followUp."""
+"""Timetable route: POST /timetable with photo, text, or draft+followUp.
+
+Matching logic lives in app/services/prepared_match.py: the bundled sample
+timetable screenshot (photo upload) gets the prepared answer
+("source": "prepared", no ILMU call). Pasted text is parsed locally with
+the regex parser first — classes read verbatim from the input before any
+ILMU call. Everything else calls ILMU; on failure the route answers HTTP
+200 with {"ok": false, ...} — never a faked sample week.
+"""
 
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from app.clients import ilmu_chat
 from app.fallbacks import timetable as fb
 from app.services import timetable_reader
+from app.services.prepared_match import is_sample_image
 
 router = APIRouter(tags=["timetable"])
 
@@ -39,21 +47,21 @@ async def timetable(
             img = await photo.read()
             if len(img) > MAX_IMAGE_BYTES:
                 raise HTTPException(413, "photo too large (max 8 MB)")
+            if is_sample_image(img):
+                # The demo's sample timetable screenshot: prepared answer.
+                return fb.prepared_timetable(trace)
             items = timetable_reader.extract_from_image(
                 __import__("base64").b64encode(img).decode(), trace)
         elif text:
-            items = timetable_reader.extract_from_text(text, trace)
-            if not items:                      # fallback: regex parse
-                items = fb.text_regex_fallback(text, trace)
+            items = fb.parse_timetable_text(text, trace)
+            if not items:                      # regex found nothing: ILMU chat
+                items = timetable_reader.extract_from_text(text, trace)
         else:
             raise HTTPException(400, "send a photo file or text field (or draft+followUp)")
     except HTTPException:
         raise
     except Exception as e:
-        items = fb.text_regex_fallback(text, trace) if text and not draft else []
-        if not items or timetable_reader.validate_items(items):
-            # Prepared sample week with fallback: true — never a hard 5xx.
-            return fb.timetable_failure(trace, str(e))
+        return _ilmu_failure(trace, e)
 
     items, next_class, unresolved = timetable_reader.enrich(items, trace)
     missing = timetable_reader.validate_items(items)
@@ -66,6 +74,14 @@ async def timetable(
                                  "question": timetable_reader.clarification_question(missing)}
         resp["draft"] = items              # frontend echoes this back with followUp
     return resp
+
+
+def _ilmu_failure(trace: list, exc: Exception) -> dict:
+    """Honest failure: HTTP 200, ok=false, no made-up timetable."""
+    trace.append({"step": "failed", "reason": "ilmu-unavailable",
+                  "detail": str(exc)[:200]})
+    return {"ok": False, "trace": trace,
+            "message": f"ILMU is unreachable, so I can't read that timetable right now. ({str(exc)[:120]})"}
 
 
 def _validate_inputs(photo, text, draft, followUp):

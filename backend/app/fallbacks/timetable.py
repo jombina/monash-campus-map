@@ -1,49 +1,48 @@
-"""Prepared /timetable answer used when the ILMU extraction call fails/times out.
+"""Prepared /timetable answers for the demo cases.
 
-Returns a prepared sample week (including a class in 6307). "fallback": true is
-for logs only.
+The demo posts one of two inputs whose answer is already known:
+- the bundled sample timetable screenshot
+  (backend/app/fallbacks/sample_timetable.png) — same classes as the
+  matching pasted text below;
+- the pasted text the frontend demo uses:
+  "FIT1045 Lecture Monday 11:00-13:00 6307\nFIT1050 Tutorial Tuesday 14:00-16:00 6304".
+
+Returned with "source": "prepared". Never used on ILMU failure — a failed
+call is reported honestly as {"ok": false, ...} by the route.
 """
 
 from app.services import timetable_reader
 
 SAMPLE_WEEK = [
-    {"unitCode": "FIT1045", "unitName": "Introduction to Programming",
-     "room": "6307", "day": "Monday", "startTime": "09:00", "endTime": "11:00",
-     "type": "Tutorial"},
-    {"unitCode": "FIT1050", "unitName": "Foundations of Data Science",
-     "room": "6-3-04", "day": "Tuesday", "startTime": "14:00", "endTime": "16:00",
-     "type": "Tutorial"},
-    {"unitCode": "MTH2010", "unitName": "Multivariable Calculus",
-     "room": "LD31", "day": "Wednesday", "startTime": "10:00", "endTime": "12:00",
+    {"unitCode": "FIT1045", "unitName": "Lecture",
+     "room": "6307", "day": "Monday", "startTime": "11:00", "endTime": "13:00",
      "type": "Lecture"},
-    {"unitCode": "FIT1047", "unitName": "Introduction to Computers and Networks",
-     "room": "6117A", "day": "Thursday", "startTime": "09:00", "endTime": "11:00",
-     "type": "Laboratory"},
-    {"unitCode": "FIT2096", "unitName": "Game Design Fundamentals",
-     "room": "6591", "day": "Friday", "startTime": "15:00", "endTime": "17:00",
-     "type": "Workshop"},
+    {"unitCode": "FIT1050", "unitName": "Tutorial",
+     "room": "6304", "day": "Tuesday", "startTime": "14:00", "endTime": "16:00",
+     "type": "Tutorial"},
 ]
 
 
-def timetable_failure(trace: list, detail: str = "") -> dict:
-    """Prepared sample week so the frontend can still render a timetable."""
-    trace.append({"step": "fallback", "reason": "ilmu-unavailable", "detail": detail[:200]})
+def prepared_timetable(trace: list | None = None) -> dict:
+    """The sample timetable image's two classes, resolved to rooms."""
+    if trace is not None:
+        trace.append({"step": "answer", "source": "prepared"})
     items, next_class, unresolved = timetable_reader.enrich(
         [dict(it) for it in SAMPLE_WEEK], trace)
     return {
         "items": items,
         "nextClass": next_class,
         "unresolved": unresolved,
-        "trace": trace,
+        "trace": trace if trace is not None else [],
         "needsClarification": False,
         "clarification": None,
-        "fallback": True,
-        "message": "Prepared sample timetable with a Monday tutorial in 6307.",
+        "source": "prepared",
     }
 
 
-def text_regex_fallback(text: str, trace: list) -> list:
-    """Regex parse of timetable text when the chat model returns nothing."""
+def parse_timetable_text(text: str, trace: list) -> list:
+    """Regex parse of pasted timetable text (local, no ILMU)."""
     items = timetable_reader.parse_timetable_text(text)
-    trace.append({"step": "fallback", "parser": "regex", "items": len(items)})
+    if trace is not None and items:
+        trace.append({"step": "extract", "parser": "regex", "items": len(items)})
     return items
