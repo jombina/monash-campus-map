@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import Sheet, { Pill } from './Sheet.jsx'
 import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
-import { roundTo5, routeSummary, wholeMinutes } from './format/routeLabel.js'
+import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 
 const HEADLINE = {
   Clear: 'Two ways to go',
@@ -75,7 +75,7 @@ const CARD = {
 
 function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose }) {
   const c = CARD[kind]
-  const open = useCountTo(roundTo5(countFrom), roundTo5(option.openMetres), option)
+  const open = useCountTo(roundMetres(countFrom), roundMetres(option.openMetres), option)
   return (
     <motion.button
       variants={staggerItem}
@@ -94,7 +94,7 @@ function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose })
           {badge && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success">{badge}</span>}
         </span>
         <span className="text-sheet-title font-extrabold text-ink tabular-nums whitespace-nowrap">
-          {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundTo5(open)} m open</span>
+          {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundMetres(open)} m open</span>
         </span>
       </span>
     </motion.button>

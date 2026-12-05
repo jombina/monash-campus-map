@@ -1,9 +1,9 @@
-export const roundTo5 = (m) => Math.max(0, Math.round((m ?? 0) / 5) * 5)
+export const roundMetres = (m) => Math.max(0, Math.round(m ?? 0))
 
 export const wholeMinutes = (min) => Math.max(1, Math.round(min ?? 0))
 
 export const routeLabel = (option, openMetres = option?.openMetres) =>
-  `${wholeMinutes(option?.minutes)} min · ${roundTo5(openMetres)} m open`
+  `${wholeMinutes(option?.minutes)} min · ${roundMetres(openMetres)} m open`
 
 const EXPOSURE = { Rain: 'in the rain', Haze: 'in the haze', Hot: 'in the sun', Clear: 'in the open' }
 
@@ -16,10 +16,10 @@ export function routeSummary(options, { to, weather = 'Clear' } = {}) {
   if (!fastest) return ''
   const where = EXPOSURE[weather] ?? EXPOSURE.Clear
   const place = to?.name ? ` to ${to.name}` : ''
-  if (covered && roundTo5(covered.openMetres) < roundTo5(fastest.openMetres)) {
+  if (covered && roundMetres(covered.openMetres) < roundMetres(fastest.openMetres)) {
     const extra = wholeMinutes(covered.minutes) - wholeMinutes(fastest.minutes)
     const cost = extra > 0 ? `+${extra} min, ` : ''
-    return `Take the ${viaName(covered.via)}${place}. ${cost}${roundTo5(covered.openMetres)} m ${where} instead of ${roundTo5(fastest.openMetres)} m. Jom!`
+    return `Take the ${viaName(covered.via)}${place}. ${cost}${roundMetres(covered.openMetres)} m ${where} instead of ${roundMetres(fastest.openMetres)} m. Jom!`
   }
-  return `Fastest way${place}: ${wholeMinutes(fastest.minutes)} min, ${roundTo5(fastest.openMetres)} m ${where}.`
+  return `Fastest way${place}: ${wholeMinutes(fastest.minutes)} min, ${roundMetres(fastest.openMetres)} m ${where}.`
 }

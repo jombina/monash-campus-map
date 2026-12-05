@@ -5,7 +5,7 @@ const ANSWERS = {
   Hot: 'Take the Level 3 bridge, 0 m in the sun',
   Rain: 'Take the Level 3 bridge, 0 m in the rain',
   Haze: 'Take the Level 3 bridge, 0 m in the haze',
-  Clear: 'Clear sky, fastest way, 45 m outside',
+  Clear: 'Clear sky, fastest way, 46 m outside',
 }
 
 // Counts GPS calls so Demo mode can prove it never asks for the position.
