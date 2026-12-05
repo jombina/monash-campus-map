@@ -9,6 +9,14 @@ const MIN_WALK_MIN = 1
 
 export const FALLBACK_WALK_MIN = 8
 
+// Leave advice only makes sense for a class today, within the next few hours.
+const LEAVE_WINDOW_MS = 3 * 60 * 60 * 1000
+
+export function isLeaveDue(classStart, now = new Date()) {
+  const start = new Date(classStart)
+  return start.toDateString() === now.toDateString() && start - now <= LEAVE_WINDOW_MS
+}
+
 // Covered-option walk minutes: distance / 1.2 m/s, rounded up, at least 1.
 // No usable distance -> null, so the fallback estimate applies instead.
 export function coveredWalkMinutes(covered) {

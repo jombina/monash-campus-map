@@ -1,15 +1,22 @@
-import { leaveLabel, leaveNowLabel, rainWithinWalk } from './leaveBy.js'
-import { timeLabel } from './upcoming.js'
+import { isLeaveDue, leaveLabel, leaveNowLabel, rainWithinWalk } from './leaveBy.js'
+import { dayHeader, timeLabel } from './upcoming.js'
 
 // Pure: the next-up card's first two lines for the next Upcoming item.
 // Line 1 "FIT1045 · Library"; line 2 the leave-by line (classes) or the
-// start time (events); urgent when rain falls inside the walk.
+// start time (events, and classes not due yet); urgent when rain falls inside
+// the walk of a due class.
 const placeOf = (item) => item.raw?.room ?? item.raw?.venue ?? item.roomLabel ?? null
 
-export function nextUpLines(item, walkMinutes, weatherData) {
+function startsLine(start, now) {
+  const day = dayHeader(start, now)
+  const prefix = day === 'Today' ? '' : `${day === 'Tomorrow' ? 'tomorrow' : day} `
+  return `Starts ${prefix}${timeLabel(start)}`
+}
+
+export function nextUpLines(item, walkMinutes, weatherData, now = new Date()) {
   if (!item) return null
   const title = [item.title, placeOf(item)].filter(Boolean).join(' · ')
-  if (item.kind !== 'class') return { title, when: `Starts ${timeLabel(item.start)}`, urgent: false }
+  if (item.kind !== 'class' || !isLeaveDue(item.start, now)) return { title, when: startsLine(item.start, now), urgent: false }
   const urgent = rainWithinWalk(weatherData, walkMinutes)
   return { title, when: urgent ? leaveNowLabel(walkMinutes) : leaveLabel(item, walkMinutes), urgent }
 }

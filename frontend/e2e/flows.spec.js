@@ -39,7 +39,8 @@ test('Snap paste -> classes in Upcoming -> tap row routes', async ({ page }) => 
   await shot(page, 'upcoming-after-paste')
   await expect(page.getByRole('list', { name: 'Upcoming' })).toContainText('FIT')
   await page.waitForTimeout(2000) // list auto-collapses
-  await expect(page.getByRole('button', { name: /^Next up: .*Leave/ })).toBeVisible()
+  // The prepared week's next class can be days away, which shows its start instead.
+  await expect(page.getByRole('button', { name: /^Next up: .*(Leave|Starts)/ })).toBeVisible()
   await shot(page, 'topbar-next-class')
   await page.getByRole('button', { name: /^Classes/ }).click()
   const list = page.getByRole('list', { name: 'Upcoming' })
