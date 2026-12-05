@@ -15,6 +15,7 @@ import Toast from './ui/Toast.jsx'
 import StartPicker from './ui/StartPicker.jsx'
 import { EventMiniCard } from './ui/EventMiniCard.jsx'
 import { canSpeak, speak } from './device/speech.js'
+import { canListen, listenOnce, stopListening } from './device/speechInput.js'
 import { useTrip, traceChips } from './state/useTrip.js'
 import { buildUpcoming } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
@@ -23,6 +24,9 @@ import { itemToPlace } from './search/itemToPlace.js'
 import { metresFromCampus, ON_CAMPUS_M } from './data/campusView.js'
 import { locate } from './device/geolocation.js'
 import { APP_NAME } from './config.js'
+
+// Stable empty list: a fresh [] each render would re-run the map's camera effect.
+const NO_EVENTS = []
 
 // One panel at a time (the reducer owns the rule via state.panel): Upcoming
 // list, Snap, Ask, Route compare, Steps, Start picker, Place search, Locate.
@@ -85,9 +89,19 @@ export default function App() {
   )
 
   // ----- ask flow -----
-  const startAsk = useCallback(() => {
+  // Voice first: the browser hears one question; with no speech support or
+  // no words heard, the sheet switches to the text box.
+  const askTextRef = useRef(null)
+  const startAsk = useCallback(async () => {
     trip.openPanel('ask')
+    if (!canListen()) {
+      setAskPhase('type')
+      return
+    }
     setAskPhase('listening')
+    const heard = await listenOnce()
+    if (heard) askTextRef.current?.(heard)
+    else setAskPhase((p) => (p === 'listening' ? 'type' : p))
   }, [trip])
 
   // Ask never picks a route for the user: it ends in RouteCompare, the
@@ -106,11 +120,6 @@ export default function App() {
     }
   }, [trip])
 
-  const finishListening = useCallback(async () => {
-    setAskPhase('thinking')
-    afterAsk(await trip.runAsk({ text: '' }))
-  }, [trip, afterAsk])
-
   const askText = useCallback(
     async (text) => {
       if (!text?.trim()) return
@@ -120,6 +129,9 @@ export default function App() {
     },
     [trip, afterAsk],
   )
+  useEffect(() => {
+    askTextRef.current = askText
+  }, [askText])
 
   const pickStart = useCallback(
     async (start) => {
@@ -159,6 +171,16 @@ export default function App() {
       trip.openPanel('start')
     },
     [trip],
+  )
+
+  // Event poster: placed on the map, then routed like any Upcoming row.
+  const addEventPoster = useCallback(
+    async (photo) => {
+      trip.openPanel(null)
+      const ev = await trip.addEventPoster(photo)
+      if (ev) await routeFromUpcoming({ kind: 'event', title: ev.eventName, roomLabel: ev.venue, raw: ev })
+    },
+    [trip, routeFromUpcoming],
   )
 
   const pickStartForDest = useCallback(
@@ -209,7 +231,7 @@ export default function App() {
   }, [trip, panel])
 
   return (
-    <main className="relative h-full w-full max-w-[390px] mx-auto overflow-hidden flex flex-col bg-canvas">
+    <main className="relative h-full w-full max-w-[390px] mx-auto overflow-clip flex flex-col bg-canvas">
       {/* map + weather tint */}
       <div className="absolute inset-0 z-0">
         <CampusMap
@@ -222,7 +244,7 @@ export default function App() {
           to={trip.to}
           runId={trip.runId}
           focusPin={focusPin ?? (panel === null ? trip.focusPin : null)}
-          events={panel === null ? trip.events : []}
+          events={panel === null ? trip.events : NO_EVENTS}
           onEventTap={(ev) => trip.setEventMini(ev)}
           snapPosition={trip.snapPosition}
           radarOn={radarOn}
@@ -245,7 +267,7 @@ export default function App() {
         />
         <AnimatePresence>
           {panel === 'upcoming' && (
-            <UpcomingList key="upcoming" items={upcoming} onPick={routeFromUpcoming} onClose={() => trip.openPanel(null)} />
+            <UpcomingList key="upcoming" items={upcoming} onPick={routeFromUpcoming} onClose={() => trip.openPanel(null)} onAddTimetable={() => trip.openPanel('snap')} onAddEvent={addEventPoster} />
           )}
         </AnimatePresence>
         <AnimatePresence>
@@ -253,9 +275,9 @@ export default function App() {
           <EventMiniCard
             event={trip.eventMini}
             onRoute={() => {
-              setFocusPin(null)
-              trip.planToEvent(trip.eventMini)
+              const ev = trip.eventMini
               trip.setEventMini(null)
+              routeFromUpcoming({ kind: 'event', title: ev.eventName, roomLabel: ev.venue, raw: ev })
             }}
             onClose={() => trip.setEventMini(null)}
           />
@@ -312,9 +334,9 @@ export default function App() {
                   phase={askPhase}
                   answer={trip.askAnswer}
                   chips={traceChips(trip.trace)}
-                  onDone={finishListening}
                   onAskText={askText}
                   onClose={() => {
+                    stopListening()
                     setPanel(null)
                     setAskPhase(null)
                   }}

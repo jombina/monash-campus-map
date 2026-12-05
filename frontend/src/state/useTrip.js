@@ -15,6 +15,8 @@ import { makeLocateActions } from './actions/locateActions.js'
 
 export { traceChips }
 
+const WEATHER_CYCLE = ['Clear', 'Rain', 'Haze', 'Hot']
+
 export function useTrip() {
   const [state, dispatch] = useReducer(reducer, initial)
   const [weather, setWeather] = useState('Clear')
@@ -24,7 +26,7 @@ export function useTrip() {
   // Actions are rebuilt when weather or the snapped position changes, so
   // each call resolves with the values from the latest render (no stale
   // closures, no refs handed to the action factories).
-  const { planRoute, chooseRoute, originFromSnap, planFromTo, planToClass, planToEvent } = useMemo(
+  const { planRoute, chooseRoute, originFromSnap, planFromTo, planToClass } = useMemo(
     () => makeRouteActions(dispatch, weather, state.snapPosition),
     [weather, state.snapPosition],
   )
@@ -34,7 +36,7 @@ export function useTrip() {
   )
   const { runSnap, pickAlternative } = makeSnapActions(dispatch)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch)
-  const { ensureEvents, sendEvent } = makeEventsActions(dispatch)
+  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch)
   const { locateMe, choosePlace } = makeLocateActions(dispatch)
 
   // The one-panel rule: every open/close goes through the reducer's single
@@ -43,7 +45,7 @@ export function useTrip() {
 
   const cycleWeather = useCallback(() => {
     setWeather((w) => {
-      const next = w === 'Clear' ? 'Rain' : w === 'Rain' ? 'Haze' : 'Clear'
+      const next = WEATHER_CYCLE[(WEATHER_CYCLE.indexOf(w) + 1) % WEATHER_CYCLE.length]
       setWeatherSweep((n) => n + 1)
       return next
     })
@@ -102,6 +104,7 @@ export function useTrip() {
     sendTimetable,
     applyTimetable,
     sendEvent,
+    addEventPoster,
     locateMe,
     choosePlace,
     openPanel,
@@ -109,7 +112,6 @@ export function useTrip() {
     routeAsk,
     planFromTo,
     planToClass,
-    planToEvent,
     traceChips,
     setNotice: (notice) => dispatch({ type: 'notice', notice }),
     setEventMini: (event) => dispatch({ type: 'eventMini', event }),

@@ -10,12 +10,35 @@ const midCoord = (coords) => {
   return { lat, lng }
 }
 
+// /route returns the covered bridge as option.bridgeLine, outside segments.
+// Splice it in at the gap whose ends are nearest the bridge's ends, so the
+// line, the 3D height and the bridge step all include it.
+export function withBridge(option) {
+  const segs = option?.segments ?? []
+  const line = option?.bridgeLine
+  if (!line?.coords?.length || !segs.length) return segs
+  const [a, b] = [line.coords[0], line.coords.at(-1)]
+  const d = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2
+  let best = { i: segs.length, cost: Infinity, flip: false }
+  for (let i = 0; i <= segs.length; i++) {
+    const end = segs[i - 1]?.coords.at(-1)
+    const start = segs[i]?.coords[0]
+    for (const flip of [false, true]) {
+      const [s0, s1] = flip ? [b, a] : [a, b]
+      const cost = (end ? d(end, s0) : 0) + (start ? d(s1, start) : 0)
+      if (cost < best.cost) best = { i, cost, flip }
+    }
+  }
+  const bridge = { ...line, covered: true, indoor: false, coords: best.flip ? [...line.coords].reverse() : line.coords }
+  return [...segs.slice(0, best.i), bridge, ...segs.slice(best.i)]
+}
+
 // Steps follow the Stitch step sheet: leave -> floor change -> bridge ->
 // open stretch -> arrive. Each step keeps the path points it covers so the
 // map can grey out done steps and glow the current one.
 export function buildSteps(option, fromPlace, toPlace) {
   if (!option) return []
-  const segments = option.segments ?? []
+  const segments = withBridge(option)
   const flat = []
   const steps = []
 
@@ -50,9 +73,9 @@ export function buildSteps(option, fromPlace, toPlace) {
 
   if (coveredSeg) {
     push({
-      icon: 'bridge',
-      title: 'Cross the covered bridge',
-      chip: `Bridge L${coveredSeg.floor ?? fromLevel}`,
+      icon: 'roofing',
+      title: `Take the Level ${coveredSeg.floor ?? fromLevel} bridge`,
+      chip: option.via?.name?.replace(/ Level \d+ bridge$/, '') ?? `Bridge L${coveredSeg.floor ?? fromLevel}`,
       chipBg: 'mint',
       point: midCoord(coveredSeg.coords),
       covered: true,

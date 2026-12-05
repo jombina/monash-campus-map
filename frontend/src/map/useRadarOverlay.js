@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { fetchRadarFrames } from '../api/radarClient.js'
-import { addRadar, removeRadar, setRadarAttribution, setRadarOpacity, setRadarTiles } from './radarLayer.js'
+import { addRadar, hasRadar, hideRadar, removeRadar, setRadarAttribution, showRadarFrame } from './radarLayer.js'
 import { prefersReducedMotion } from '../ui/motion/reducedMotion.js'
 
 // Frame loop timing: 700 ms per frame, 1.5 s pause on the last one.
@@ -30,8 +30,8 @@ export function useRadarOverlay(map, ready, visible) {
 
     if (!visible) {
       stopTimers()
-      if (map.getLayer('rain-radar') || map.getSource('rain-radar')) {
-        setRadarOpacity(map, false)
+      if (hasRadar(map)) {
+        hideRadar(map)
         setRadarAttribution(map, false)
         fadeRef.current = setTimeout(() => {
           if (alive) removeRadar(map)
@@ -45,8 +45,8 @@ export function useRadarOverlay(map, ready, visible) {
 
     let frame = 0
     const step = (frames) => {
+      showRadarFrame(map, frame % frames.length)
       if (prefersReducedMotion() || frames.length < 2) return
-      setRadarTiles(map, [frames[frame % frames.length].url])
       const isLast = frame % frames.length === frames.length - 1
       timerRef.current = setTimeout(() => {
         if (!alive) return
@@ -57,10 +57,10 @@ export function useRadarOverlay(map, ready, visible) {
 
     fetchRadarFrames().then((frames) => {
       if (!alive || !frames.length) return
-      addRadar(map, prefersReducedMotion() ? [frames.at(-1)] : [frames[0]])
-      setRadarOpacity(map, true)
+      const shown = prefersReducedMotion() ? [frames.at(-1)] : frames
+      addRadar(map, shown)
       setRadarAttribution(map, true)
-      step(frames)
+      step(shown)
     })
 
     return () => {

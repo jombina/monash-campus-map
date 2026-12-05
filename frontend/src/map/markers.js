@@ -7,6 +7,14 @@ function el(className, html) {
   return node
 }
 
+// MapLibre positions a marker by setting `transform` on its root element, so
+// any element with a CSS transform animation must sit inside a plain root.
+function anchored(child) {
+  const root = document.createElement('div')
+  root.appendChild(child)
+  return root
+}
+
 // "You are here" coral dot
 export const hereDot = () =>
   '<div style="width:28px;height:28px;border-radius:9999px;background:rgba(255,138,122,.28);display:grid;place-items:center"><div style="width:15px;height:15px;border-radius:9999px;background:#FF8A7A;border:2.5px solid #fff"></div></div>'
@@ -36,7 +44,7 @@ export function createStepMarkers(map, steps, path, currentStep, arrived) {
         : state === 'done'
           ? '<div style="width:22px;height:22px;border-radius:9999px;background:' + (arrived ? '#D6F5E8' : '#E5E7EB') + ';border:2px solid ' + (arrived ? '#059669' : '#9CA3AF') + ';display:grid;place-items:center;color:' + (arrived ? '#059669' : '#4B5563') + ';font:800 10px Nunito,sans-serif">' + (i + 1) + '</div>'
           : '<div style="width:22px;height:22px;border-radius:9999px;background:#fff;border:2px solid #6C8CFF;display:grid;place-items:center;color:#111827;font:800 10px Nunito,sans-serif">' + (i + 1) + '</div>'
-    const marker = new maplibregl.Marker({ element: el('step-dot pin-bounce-in', dot) }).setLngLat([p.lng, p.lat]).addTo(map)
+    const marker = new maplibregl.Marker({ element: anchored(el('step-dot pin-bounce-in', dot)) }).setLngLat([p.lng, p.lat]).addTo(map)
     markers.push(marker)
     // bridge points carry a floor label
     if (s.point && s.chip) {
@@ -72,34 +80,38 @@ export function createDestinationPin(map, place, { pulse = true, label } = {}) {
         '<div style="position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:9999px;border:2px solid #9BB2FF;opacity:0;animation:pinHalo 900ms cubic-bezier(0.22,1,0.36,1) 260ms 3 both"></div>'
       : '') +
     '<div style="width:30px;height:30px;border-radius:9999px;background:#fff;border:3px solid #6C8CFF;display:grid;place-items:center;box-shadow:0 4px 14px rgba(108,140,255,.4)"><span class="icon" style="font-size:16px;color:#3D5CE0">place</span></div></div>'
-  const out = [new maplibregl.Marker({ element: el('pin-bounce-in', html) }).setLngLat([place.lng, place.lat]).addTo(map)]
-  if (label) {
-    const badge = el(
-      'float-badge glass-strong pin-bounce-in',
-      '<span class="icon" style="font-size:13px;color:#6C8CFF">location_on</span><span style="font-weight:800">' + label + '</span>',
-    )
-    Object.assign(badge.style, {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '6px',
-      padding: '4px 12px',
-      borderRadius: '9999px',
-      fontSize: '13px',
-      lineHeight: '18px',
-      color: '#111827',
-      whiteSpace: 'nowrap',
-    })
-    const wrap = el('', '')
-    wrap.appendChild(badge)
-    out.push(new maplibregl.Marker({ element: wrap, anchor: 'bottom', offset: [0, -60] }).setLngLat([place.lng, place.lat]).addTo(map))
-  }
+  const out = [new maplibregl.Marker({ element: anchored(el('pin-bounce-in', html)) }).setLngLat([place.lng, place.lat]).addTo(map)]
+  if (label) out.push(createPlaceLabel(map, place, label, { icon: 'location_on', color: '#6C8CFF', offsetY: -60 }))
   return out
 }
 
-// "You are here" marker
-export function createHereMarker(map, point) {
-  if (!point?.lat) return null
-  return new maplibregl.Marker({ element: el('', hereDot()) }).setLngLat([point.lng, point.lat]).addTo(map)
+// Floating name badge over a pin ("Library · B7 · Level 3").
+export function createPlaceLabel(map, place, label, { icon, color, offsetY }) {
+  const badge = el(
+    'float-badge glass-strong pin-bounce-in',
+    '<span class="icon" style="font-size:13px;color:' + color + '">' + icon + '</span><span style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + label + '</span>',
+  )
+  Object.assign(badge.style, {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '4px 12px',
+    borderRadius: '9999px',
+    fontSize: '13px',
+    lineHeight: '18px',
+    color: '#111827',
+    whiteSpace: 'nowrap',
+    maxWidth: '220px',
+  })
+  return new maplibregl.Marker({ element: anchored(badge), anchor: 'bottom', offset: [0, offsetY] }).setLngLat([place.lng, place.lat]).addTo(map)
+}
+
+// "You are here" marker, with an optional start label.
+export function createHereMarker(map, point, label) {
+  if (!point?.lat) return []
+  const out = [new maplibregl.Marker({ element: el('', hereDot()) }).setLngLat([point.lng, point.lat]).addTo(map)]
+  if (label) out.push(createPlaceLabel(map, point, label, { icon: 'trip_origin', color: '#FF8A7A', offsetY: -18 }))
+  return out
 }
 
 // Event pins: separate accent colour (lavender-deep) with a star, tappable.

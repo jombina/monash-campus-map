@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { buildUpcoming, timeLabel, dayHeader } from '../state/upcoming.js'
+import { buildUpcoming, timeLabel, dayHeader, leaveBy } from '../state/upcoming.js'
 import { press, sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
 
 const MIN_NARROW_PX = 360
-const MIN_TITLE_CHARS = 8
 
 // The Upcoming chip in the top bar. It never says "Upcoming": an
 // event_upcoming icon stands for the list, followed by the next item
@@ -16,26 +15,29 @@ export function UpcomingChip({ items, onToggle, open }) {
   const next = items?.[0] ?? null
   const count = items?.length ?? 0
   const narrow = useNarrow(MIN_NARROW_PX)
-  const roomShort = next?.roomLabel?.split(' · ').pop() ?? ''
-  // Narrow widths (or a title that would truncate below the readable
-  // minimum) fall back to icon + time + count badge only.
-  const showTitle = !!next && !narrow && (next.title?.length ?? 0) >= MIN_TITLE_CHARS
+  // Narrow widths fall back to icon + time + count badge only.
+  const showTitle = !!next && !narrow
+  // Classes show when to leave; events show their start time.
+  const when = next ? (next.kind === 'class' ? leaveBy(next.start) : next.start) : null
 
   return (
     <motion.button
       {...press}
       type="button"
       onClick={onToggle}
-      aria-label={next ? `Next: ${next.title}, ${timeLabel(next.start)}, ${count} items` : 'Add your timetable'}
+      aria-label={next ? `Next: ${next.title}, ${next.kind === 'class' ? 'leave by' : 'at'} ${timeLabel(when)}, ${count} items` : 'Add your timetable'}
       aria-expanded={open}
       className="btn-spring min-w-0 flex-1 h-[56px] px-gutter-sm rounded-full bg-lavender/90 border border-white flex items-center gap-gutter-icon text-ink"
     >
       <span className="icon text-[20px] text-periwinkle-deep shrink-0" aria-hidden="true">event_upcoming</span>
       {next ? (
         <>
-          <span className="text-label-lg font-extrabold tabular-nums whitespace-nowrap shrink-0">{timeLabel(next.start)}</span>
-          {showTitle && <span className="text-label-lg font-bold truncate min-w-0">{next.title}</span>}
-          {showTitle && roomShort && <span className="text-label-lg font-bold truncate min-w-0 text-ink-2">{roomShort}</span>}
+          {showTitle && <span className="text-label-lg font-extrabold truncate min-w-0">{next.title}</span>}
+          <span className="text-label-lg font-bold tabular-nums whitespace-nowrap shrink-0">
+            {next.kind === 'class' && <span className="text-ink-2">leave </span>}
+            {timeLabel(when)}
+          </span>
+          <span className="flex-1" />
           {count > 1 && <span className="count-badge shrink-0" aria-hidden="true">{count}</span>}
           <motion.span
             className="icon text-[20px] text-periwinkle-deep shrink-0"
@@ -81,7 +83,9 @@ function rowsByDay(items, now) {
 
 // Notification-shade drop-down under the top bar: rows stagger in 40 ms
 // apart; swiping up or tapping the map closes it.
-export function UpcomingList({ items, onPick, onClose }) {
+export function UpcomingList({ items, onPick, onClose, onAddTimetable, onAddEvent }) {
+  const posterRef = useRef(null)
+  const hasClasses = items.some((it) => it.kind === 'class')
   const reduced = prefersReducedMotion()
   const [now] = useState(() => new Date())
   const { groups, multiDay } = rowsByDay(items, now)
@@ -116,7 +120,7 @@ export function UpcomingList({ items, onPick, onClose }) {
           >
             <span className="text-label-lg font-extrabold text-ink tabular-nums shrink-0 w-[52px]">{timeLabel(item.start)}</span>
             <span className="flex-1 min-w-0 flex flex-col gap-gutter-xs">
-              <span className="flex items-center gap-gutter-xs min-w-0">
+              <span className="flex items-center gap-gutter-icon min-w-0">
                 {item.kind === 'event' && <span className="icon text-[16px] text-coral shrink-0" aria-label="Event">star</span>}
                 <span className="text-body-md font-bold text-ink truncate">{item.title}</span>
               </span>
@@ -127,6 +131,23 @@ export function UpcomingList({ items, onPick, onClose }) {
           </motion.button>
         </div>
       ))}
+      {!hasClasses && onAddTimetable && (
+        <button type="button" onClick={onAddTimetable} className="btn-spring w-full min-h-[56px] px-gutter-lg py-gutter-sm flex items-center gap-gutter-icon text-left border-t border-white/70">
+          <span className="icon text-[20px] text-coral-ink shrink-0" aria-hidden="true">photo_camera</span>
+          <span className="flex-1 text-body-md font-bold text-ink">Add your timetable</span>
+          <span className="icon text-[20px] text-ink-2 shrink-0" aria-hidden="true">chevron_right</span>
+        </button>
+      )}
+      {onAddEvent && (
+        <>
+          <button type="button" onClick={() => posterRef.current?.click()} className="btn-spring w-full min-h-[56px] px-gutter-lg py-gutter-sm flex items-center gap-gutter-icon text-left border-t border-white/70">
+            <span className="icon text-[20px] text-coral shrink-0" aria-hidden="true">add_photo_alternate</span>
+            <span className="flex-1 text-body-md font-bold text-ink">Add event poster</span>
+            <span className="icon text-[20px] text-ink-2 shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+          <input ref={posterRef} type="file" accept="image/*" className="hidden" aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; if (f) { onAddEvent(f); e.target.value = '' } }} />
+        </>
+      )}
     </motion.div>
   )
 }

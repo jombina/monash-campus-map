@@ -9,8 +9,9 @@ import { createDestinationPin, createEventPins, createHereMarker, createStepMark
 import { useRadarOverlay } from './useRadarOverlay.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
+const SIDE_ON_BEARING = -115
 const EMPTY = { type: 'FeatureCollection', features: [] }
-const PADDING = { top: 210, bottom: 300, left: 50, right: 50 }
+const PADDING = { top: 200, bottom: 390, left: 50, right: 50 }
 
 function hideBasemapBuildings(map) {
   for (const layer of map.getStyle().layers) {
@@ -23,13 +24,15 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
   const mapRef = useRef(null)
   const deckRef = useRef(null)
   const tapRef = useRef(onTap)
+  const eventTapRef = useRef(onEventTap)
   const [map, setMap] = useState(null)
   const [ready, setReady] = useState(false)
 
-  // keep the tap callback fresh without re-creating the map
+  // keep the tap callbacks fresh without re-creating the map
   useEffect(() => {
     tapRef.current = onTap
-  }, [onTap])
+    eventTapRef.current = onEventTap
+  }, [onTap, onEventTap])
 
   useEffect(() => {
     const instance = new maplibregl.Map({ container: containerRef.current, style: BASEMAP_STYLE, ...HOME, attributionControl: { compact: true } })
@@ -79,15 +82,17 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (path?.length > 1 && steps?.length) {
       markers.push(...createStepMarkers(map, steps, path, stepIndex, arrived))
     }
-    if (from) markers.push(createHereMarker(map, from))
-    if (snapPosition && !from) markers.push(createHereMarker(map, snapPosition))
+    if (from) markers.push(...createHereMarker(map, from, path?.length > 1 ? pinLabel(from) : null))
+    if (snapPosition && !from) markers.push(...createHereMarker(map, snapPosition))
     if (target) markers.push(...createDestinationPin(map, target, { pulse: true, label: pinLabel(target) }))
-    if (events?.length) markers.push(...createEventPins(map, events, onEventTap))
+    if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev)))
 
     if (path?.length > 1) {
       const bounds = path.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
-      const camera = map.cameraForBounds(bounds, { padding: PADDING, maxZoom: 18.2 })
-      map.flyTo({ ...camera, pitch: 60, bearing: -30, duration: 1600 })
+      // A route that changes floor is viewed side-on so its height reads as 3D.
+      const bearing = path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
+      const camera = map.cameraForBounds(bounds, { padding: PADDING, maxZoom: 18.2, bearing })
+      map.flyTo({ ...camera, pitch: 60, bearing, duration: 1600 })
     } else if (target) {
       map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding: { top: 120, bottom: 160 } })
     }
@@ -95,7 +100,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     return () => {
       markers.forEach((m) => m?.remove())
     }
-  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, onEventTap, snapPosition])
+  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition])
 
   // Static route line (MapLibre) under the deck.gl walking trail; both clear with the route.
   useEffect(() => {

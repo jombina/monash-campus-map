@@ -4,13 +4,21 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundTo5, routeSummary, wholeMinutes } from './format/routeLabel.js'
 
+const HEADLINE = {
+  Clear: 'Two ways to go',
+  Rain: 'Hujan? Ikut sini.',
+  Haze: 'Haze today, stay covered.',
+  Hot: 'Panas! Stay in the shade.',
+}
+
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
 export default function RouteCompare({ options, chosen, weather, onChoose, destination, onClose, fromAsk, onSpeak }) {
   if (!options?.fastest) return null
   const rainy = weather !== 'Clear'
   const { fastest, covered } = options
-  const headline = rainy ? (weather === 'Haze' ? 'Haze today, stay covered.' : 'Hujan? Ikut sini.') : 'Two ways to go'
+  const headline = HEADLINE[weather] ?? HEADLINE.Clear
+  const summary = routeSummary(options, { to: destination, weather })
 
   return (
     <Sheet label="Compare routes">
@@ -26,9 +34,9 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
 
       {fromAsk && (
         <div className="rounded-lg bg-white/90 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
-          <p className="flex-1 text-label-lg font-bold text-ink">{routeSummary(options)}</p>
+          <p className="flex-1 text-label-lg font-bold text-ink">{summary}</p>
           {onSpeak && (
-            <motion.button {...press} type="button" onClick={() => onSpeak(routeSummary(options))} aria-label="Read reply aloud" className="w-11 h-11 rounded-full bg-lavender text-periwinkle-deep flex items-center justify-center shrink-0">
+            <motion.button {...press} type="button" onClick={() => onSpeak(summary)} aria-label="Read reply aloud" className="w-11 h-11 rounded-full bg-lavender text-periwinkle-deep flex items-center justify-center shrink-0">
               <span className="icon text-[20px]" aria-hidden="true">volume_up</span>
             </motion.button>
           )}

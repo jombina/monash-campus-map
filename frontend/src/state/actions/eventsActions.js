@@ -32,5 +32,17 @@ export function makeEventsActions(dispatch) {
     }
   }
 
-  return { ensureEvents, sendEvent }
+  // Poster photo -> placed events added to the map; resolves the first one.
+  const addEventPoster = async (photo) => {
+    const res = await sendEvent({ photo })
+    const placed = (res.items ?? []).filter((e) => e.lat)
+    if (!placed.length) {
+      dispatch({ type: 'busy', busy: null })
+      return null
+    }
+    dispatch({ type: 'addEvents', events: placed })
+    return placed[0]
+  }
+
+  return { ensureEvents, sendEvent, addEventPoster }
 }

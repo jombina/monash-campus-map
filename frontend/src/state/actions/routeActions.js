@@ -2,12 +2,16 @@ import { route } from '../../api/routeClient.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 
-// Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass /
-// planToEvent entry points used by the UI.
+// Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
+// entry points used by the UI.
 
 export function makeRouteActions(dispatch, weather, snapPosition) {
   const planRoute = async (fromPlace, toPlace) => {
     if (!fromPlace || !toPlace) return null
+    if (fromPlace.id === toPlace.id) {
+      dispatch({ type: 'notice', notice: `You're already at ${toPlace.name}` })
+      return null
+    }
     dispatch({ type: 'busy', busy: 'route' })
     let res = null
     let source = 'api'
@@ -87,19 +91,5 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     return planRoute(originFromSnap(), dest)
   }
 
-  const planToEvent = async (ev) => {
-    if (!ev?.lat) return null
-    const dest = {
-      ...nearestPlace(ev.lat, ev.lng),
-      name: ev.eventName,
-      sub: `${ev.venue} · ${ev.building ?? ''}`,
-      lat: ev.lat,
-      lng: ev.lng,
-      level: ev.level ?? 1,
-      building: ev.building,
-    }
-    return planRoute(originFromSnap(), dest)
-  }
-
-  return { planRoute, chooseRoute, originFromSnap, planFromTo, planToClass, planToEvent }
+  return { planRoute, chooseRoute, originFromSnap, planFromTo, planToClass }
 }

@@ -1,7 +1,6 @@
 // Pure MapLibre helpers for the live rain radar: add/update/remove a raster
 // source + layer drawn below the campus buildings and labels.
 
-export const RADAR_SOURCE_ID = 'rain-radar'
 export const RADAR_LAYER_ID = 'rain-radar'
 export const RADAR_ATTRIBUTION = 'Radar © RainViewer'
 
@@ -18,51 +17,55 @@ const belowBuildings = (map) => {
   return undefined
 }
 
-// register(map, frames, { latest }) makes the source + layer exist.
+// One raster source + layer per frame. Animating by setTiles() on a single
+// source makes MapLibre 6 reload tiles against an empty template mid-swap
+// (console TypeError), so frames are pre-added and only opacity changes.
+const frameId = (i) => `${RADAR_LAYER_ID}-${i}`
+let frameCount = 0
+
 export function addRadar(map, frames) {
-  if (!map.getSource(RADAR_SOURCE_ID)) {
-    map.addSource(RADAR_SOURCE_ID, {
+  removeRadar(map)
+  frameCount = frames.length
+  const before = belowBuildings(map)
+  frames.forEach((f, i) => {
+    map.addSource(frameId(i), {
       type: 'raster',
-      tiles: frames.map((f) => f.url),
+      tiles: [f.url],
       tileSize: TILE_SIZE,
       maxzoom: MAX_TILE_ZOOM,
-      attribution: RADAR_ATTRIBUTION,
     })
-  } else {
-    map.getSource(RADAR_SOURCE_ID).setTiles(frames.map((f) => f.url))
-  }
-  if (!map.getLayer(RADAR_LAYER_ID)) {
     map.addLayer(
       {
-        id: RADAR_LAYER_ID,
+        id: frameId(i),
         type: 'raster',
-        source: RADAR_SOURCE_ID,
-        paint: {
-          'raster-opacity': 0,
-          'raster-fade-duration': FADE_MS,
-          'raster-resampling': 'linear',
-        },
+        source: frameId(i),
+        paint: { 'raster-opacity': 0, 'raster-fade-duration': FADE_MS, 'raster-resampling': 'linear' },
       },
-      belowBuildings(map),
+      before,
     )
+  })
+}
+
+export const hasRadar = (map) => frameCount > 0 && !!map.getLayer(frameId(0))
+
+// Show frame `index` (or hide every frame with index = -1).
+export function showRadarFrame(map, index, transitionMs = 0) {
+  for (let i = 0; i < frameCount; i++) {
+    if (!map.getLayer(frameId(i))) continue
+    map.setPaintProperty(frameId(i), 'raster-opacity-transition', { duration: transitionMs })
+    map.setPaintProperty(frameId(i), 'raster-opacity', i === index ? OPACITY : 0)
   }
 }
 
-// swapRadarTiles(map, frames) updates the tile set without flicker.
-export function setRadarTiles(map, frames) {
-  map.getSource(RADAR_SOURCE_ID)?.setTiles(frames.map((f) => f.url))
-}
-
-// Fade the overlay in/out (transition on raster-opacity).
-export function setRadarOpacity(map, visible) {
-  if (!map.getLayer(RADAR_LAYER_ID)) return
-  map.setPaintProperty(RADAR_LAYER_ID, 'raster-opacity-transition', { duration: TRANSITION_MS })
-  map.setPaintProperty(RADAR_LAYER_ID, 'raster-opacity', visible ? OPACITY : 0)
-}
+// Fade the whole overlay out.
+export const hideRadar = (map) => showRadarFrame(map, -1, TRANSITION_MS)
 
 export function removeRadar(map) {
-  if (map.getLayer(RADAR_LAYER_ID)) map.removeLayer(RADAR_LAYER_ID)
-  if (map.getSource(RADAR_SOURCE_ID)) map.removeSource(RADAR_SOURCE_ID)
+  for (let i = 0; i < frameCount; i++) {
+    if (map.getLayer(frameId(i))) map.removeLayer(frameId(i))
+    if (map.getSource(frameId(i))) map.removeSource(frameId(i))
+  }
+  frameCount = 0
 }
 
 // Show/hide "Radar © RainViewer" in the attribution control while the radar

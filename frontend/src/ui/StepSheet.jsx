@@ -47,7 +47,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
                 <span className="icon text-[20px]" aria-hidden="true">{step.icon}</span>
               </span>
               <div className="min-w-0">
-                <p className="text-sheet-title font-extrabold text-ink truncate">{step.title}</p>
+                <p className="text-sheet-title font-extrabold text-ink line-clamp-2">{step.title}</p>
                 {step.chip && (
                   <span className={`inline-block mt-gutter-xs px-gutter-sm py-gutter-xs rounded-full ${CHIP_BG[step.chipBg] ?? 'bg-mint'} text-label-sm font-semibold text-ink`}>
                     {step.chip}

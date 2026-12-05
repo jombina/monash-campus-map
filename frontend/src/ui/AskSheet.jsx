@@ -7,14 +7,12 @@ const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 
 // Ask sheet: listening (waveform), thinking (agent step chips from trace,
 // 150ms apart), answer card + one-tap Manglish question chips.
 //
-// When the device has no microphone (getUserMedia unavailable) the listening
-// phase is skipped entirely: the sheet shows the text box + suggestion chips
-// instead of sending empty audio.
-export default function AskSheet({ phase, answer, chips, onDone, onAskText, onClose }) {
+// phase 'type' (no speech support, or nothing heard) shows the text box +
+// suggestion chips instead.
+export default function AskSheet({ phase, answer, chips, onAskText, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
-  const [hasMic] = useState(() => typeof navigator !== 'undefined' && !!(navigator.mediaDevices?.getUserMedia ?? navigator.getUserMedia))
-  const micPhase = phase === 'listening' ? (hasMic ? 'listening' : 'type') : phase
+  const micPhase = phase
 
   // Chips appear one by one, 150ms apart, while the agent thinks.
   useEffect(() => {
@@ -25,15 +23,6 @@ export default function AskSheet({ phase, answer, chips, onDone, onAskText, onCl
       timers.forEach(clearTimeout)
     }
   }, [phase, chips])
-
-  useEffect(() => {
-    if (micPhase === 'listening') {
-      // auto-record: simulate a voice hold; real capture ends on onDone
-      const t = setTimeout(() => onDone?.(), 2500)
-      return () => clearTimeout(t)
-    }
-    return undefined
-  }, [micPhase, onDone])
 
   const submit = () => {
     const text = draft.trim()

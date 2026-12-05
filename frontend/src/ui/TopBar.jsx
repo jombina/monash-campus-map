@@ -6,6 +6,7 @@ const WEATHER = {
   Clear: { icon: 'wb_sunny', label: 'Clear' },
   Rain: { icon: 'rainy', label: 'Rain' },
   Haze: { icon: 'mist', label: 'Haze' },
+  Hot: { icon: 'thermostat', label: 'Hot' },
 }
 
 // One glass bar: [weather chip] [Upcoming chip, remaining width] [search

@@ -84,6 +84,11 @@ export function reducer(state, action) {
       }
     case 'events':
       return { ...state, busy: null, events: action.events, trace: action.trace, runId: state.runId + 1 }
+    case 'addEvents': {
+      const key = (e) => `${e.eventName}|${e.date}|${e.time}`
+      const seen = new Set(action.events.map(key))
+      return { ...state, busy: null, events: [...state.events.filter((e) => !seen.has(key(e))), ...action.events], runId: state.runId + 1 }
+    }
     case 'eventMini':
       return { ...state, eventMini: action.event, runId: state.runId + 1 }
     case 'notice':

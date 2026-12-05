@@ -39,6 +39,7 @@
   --spacing-gutter-xl: 24px;
   --spacing-touch: 44px;
   --spacing-gap-icon: 8px;
+  --spacing-gutter-icon: 8px;
   --spacing-sheet-side: 20px;
   --spacing-sheet-group: 16px;
   --spacing-primary-btn: 48px;
@@ -147,6 +148,7 @@ body {
 .weather-tint { transition: background-color 380ms var(--ease-soft), background 380ms var(--ease-soft); }
 .tint-clear { background: linear-gradient(180deg, rgba(230,224,255,.55), rgba(245,242,255,.25) 40%, rgba(214,245,232,.55)); }
 .tint-rain { background: linear-gradient(180deg, rgba(115,118,134,.22), rgba(230,224,255,.4) 45%, rgba(214,245,232,.5)); }
+.tint-hot { background: linear-gradient(180deg, rgba(255,170,110,.26), rgba(255,226,200,.35) 45%, rgba(255,240,225,.4)); }
 .tint-haze { background: linear-gradient(180deg, rgba(107,114,128,.28), rgba(230,224,255,.55) 45%, rgba(243,243,254,.55)); }
 
 /* rain streaks */

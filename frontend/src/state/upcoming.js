@@ -108,3 +108,10 @@ export function buildUpcoming(classes, events, now = new Date()) {
 // "14:00" from a row start, Asia/Kuala_Lumpur like the rest of the UI.
 export const timeLabel = (start) =>
   new Intl.DateTimeFormat('en-MY', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(start))
+
+// Leave-by time for a class: start minus a typical cross-campus walk plus a
+// lift/door buffer (8 min total), or minus the planned route's minutes when known.
+const DEFAULT_WALK_MIN = 5
+const BUFFER_MIN = 3
+export const leaveBy = (start, walkMinutes = DEFAULT_WALK_MIN) =>
+  new Date(new Date(start).getTime() - (walkMinutes + BUFFER_MIN) * 60000)
