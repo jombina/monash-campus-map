@@ -11,6 +11,7 @@ const OWN = {
 const mockTimetable = (page, json) => page.route((u) => new URL(u).pathname === '/timetable', (r) => r.fulfill({ json }))
 
 async function paste(page, text) {
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   await page.getByRole('button', { name: 'Paste' }).click()
   await page.getByLabel('Timetable text').fill(text)
   await page.getByRole('button', { name: 'Read timetable' }).click()
@@ -23,7 +24,7 @@ test('User mode: own timetable survives a reload, no sample items', async ({ pag
   await expect(page.getByText('1 class added')).toBeVisible()
   await page.reload()
   await page.waitForTimeout(2500)
-  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeHidden()
+  await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeHidden()
   await page.getByRole('button', { name: /^Classes, 1 items/ }).click()
   const list = page.getByRole('list', { name: 'Upcoming' })
   await expect(list).toContainText('FIT9999')

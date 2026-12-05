@@ -12,6 +12,7 @@ const PASTE = 'FIT1045 Lecture Monday 11:00-13:00 6307\nFIT1050 Tutorial Tuesday
 
 async function pasteTimetable(page) {
   await page.getByRole('button', { name: /Snap timetable/ }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   const sheet = page.getByRole('region', { name: 'Add your timetable' })
   await expect(sheet).toBeVisible()
   await page.getByRole('button', { name: 'Paste' }).click()
@@ -21,13 +22,14 @@ async function pasteTimetable(page) {
   await expect(page.getByRole('list', { name: 'Upcoming' })).toBeVisible({ timeout: 30000 })
 }
 
-test('Snap sheet has only Photo / Upload / Paste', async ({ page }) => {
+test('Snap Timetable step has Photo / Upload / Paste', async ({ page }) => {
   await openApp(page)
   await page.getByRole('button', { name: /Snap timetable/ }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   const sheet = page.getByRole('region', { name: 'Add your timetable' })
   await expect(sheet).toBeVisible()
   for (const b of ['Photo', 'Upload', 'Paste']) await expect(sheet.getByRole('button', { name: b })).toBeVisible()
-  await expect(sheet.getByRole('button')).toHaveCount(4) // + close
+  await expect(sheet.getByRole('button')).toHaveCount(5) // + back, close
   await page.waitForTimeout(600)
   await shot(page, 'snap-sheet')
 })
@@ -55,6 +57,7 @@ test('Snap paste -> classes in Upcoming -> tap row routes', async ({ page }) => 
 test('Snap upload screenshot -> classes appear', async ({ page }) => {
   await openApp(page)
   await page.getByRole('button', { name: /Snap timetable/ }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Upload' }).click()
   await (await chooser).setFiles('e2e/fixtures/timetable.png')
@@ -93,7 +96,7 @@ test.describe('GPS denied', () => {
   // GPS only exists in User mode; Demo mode uses a simulated position.
   test('Where am I: denied -> picker with photo option', async ({ page }) => {
     await openApp(page, { mode: 'user' })
-    await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
+    await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
     await page.getByRole('button', { name: 'Close' }).first().click()
     await page.getByRole('button', { name: /Where am I/ }).click()
     await expect(page.getByText(/Where are you/)).toBeVisible({ timeout: 15000 })
@@ -185,10 +188,10 @@ test('Visual: touch targets >= 44 px, icon gap 8 px', async ({ page }) => {
 test('Upcoming with events only offers Add your timetable', async ({ page }) => {
   // User mode starts with no timetable (Demo mode has the sample week).
   await openApp(page, { mode: 'user' })
-  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
+  await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
   await page.getByRole('button', { name: /^Classes|Add your timetable/ }).click()
   await page.getByRole('button', { name: 'Add your timetable' }).click({ force: true })
-  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
+  await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
 })
 
 test('Event poster from Upcoming -> pin -> Route compare', async ({ page }) => {
@@ -203,5 +206,45 @@ test('Event poster from Upcoming -> pin -> Route compare', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
   await page.waitForTimeout(2500)
   await shot(page, 'event-poster-route')
+  expect(errors).toEqual([])
+})
+
+const SPOT = { position: { lat: 3.06417, lng: 101.59996, level: 1, description: 'Outside Auditorium 2' }, candidates: [], trace: [] }
+
+test('Snap asks what is in the photo: timetable, event poster or where I am', async ({ page }) => {
+  const errors = await openApp(page)
+  const hits = []
+  const mock = (path, json) => page.route((u) => new URL(u).pathname === path, (r) => { hits.push(path); return r.fulfill({ json }) })
+  await mock('/event', POSTER_EVENT)
+  await mock('/snap', SPOT)
+  const open = () => page.getByRole('button', { name: /Snap timetable/ }).click()
+  const sheet = page.getByRole('region', { name: "What's in the photo?" })
+  const pick = async (name) => {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name, exact: true }).click()
+    await (await chooser).setFiles('e2e/fixtures/timetable.png')
+  }
+
+  await open()
+  for (const b of ['Timetable', 'Event poster', 'Where I am']) await expect(sheet.getByRole('button', { name: b, exact: true })).toBeVisible()
+  await expect(sheet.getByRole('button')).toHaveCount(4) // + close
+  await page.waitForTimeout(600)
+  const box = await sheet.boundingBox()
+  expect(box.height).toBeLessThan(page.viewportSize().height / 2)
+  await shot(page, 'snap-choices')
+
+  await pick('Where I am')
+  await expect(sheet).toBeHidden()
+  await expect.poll(() => hits).toEqual(['/snap'])
+
+  await open()
+  await page.getByRole('button', { name: 'Event poster', exact: true }).click()
+  const poster = page.getByRole('region', { name: 'Add event poster' })
+  await expect(poster.getByRole('button', { name: 'Photo' })).toBeVisible()
+  await page.waitForTimeout(600)
+  await shot(page, 'snap-poster')
+  await pick('Upload')
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
+  expect(hits).toEqual(['/snap', '/event'])
   expect(errors).toEqual([])
 })

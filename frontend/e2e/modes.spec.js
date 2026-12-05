@@ -75,7 +75,7 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   const usage = []
   const errors = await openApp(page, { mode: 'user', usage })
   await expect(page.getByRole('button', { name: /Switch mode \(User · Live\)/ })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
+  await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
   expect(await page.evaluate(() => window.__gpsCalls)).toBeGreaterThan(0)
   await page.waitForTimeout(600)
   await shot(page, 'modes-user')

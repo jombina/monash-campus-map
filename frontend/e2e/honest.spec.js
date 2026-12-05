@@ -24,6 +24,7 @@ async function typeAsk(page, text) {
 
 async function upload(page, file) {
   await page.getByRole('button', { name: /Snap timetable/ }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Upload' }).click()
   await (await chooser).setFiles(file)

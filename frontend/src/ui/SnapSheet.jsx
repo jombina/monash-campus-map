@@ -4,54 +4,72 @@ import Sheet from './Sheet.jsx'
 import { sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
 
-// Snap = timetable only. Three equal actions in one row (Photo / Upload /
-// Paste); the paste textarea animates open only after tapping Paste.
-export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onClose }) {
+const TITLES = { choose: "What's in the photo?", timetable: 'Add your timetable', event: 'Add event poster' }
+
+function Tile({ icon, label, tint, iconColor, ...props }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`btn-spring min-h-[48px] rounded-lg ${tint} border border-white py-gutter-sm flex flex-col items-center justify-center gap-gutter-icon disabled:opacity-50`}
+    >
+      <span className={`icon text-[20px] ${iconColor}`} aria-hidden="true">{icon}</span>
+      <span className="text-label-md font-semibold text-ink text-center">{label}</span>
+    </button>
+  )
+}
+
+function FileInput({ inputRef, camera, onFile }) {
+  return <input ref={inputRef} type="file" accept="image/*" capture={camera ? 'environment' : undefined} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { onFile(f); e.target.value = '' } }} aria-hidden="true" />
+}
+
+// The one photo button: pick what is in the photo, then Camera / Upload /
+// Paste. "Where I am" has a single source, so it opens the camera at once.
+export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
   const photoRef = useRef(null)
   const uploadRef = useRef(null)
+  const locateRef = useRef(null)
+  const [step, setStep] = useState('choose')
   const [paste, setPaste] = useState(false)
   const [text, setText] = useState('')
   const reduced = prefersReducedMotion()
+  const onPhoto = step === 'event' ? onEventPhoto : onTimetablePhoto
+  const back = () => {
+    setStep('choose')
+    setPaste(false)
+  }
 
   return (
-    <Sheet label="Add your timetable">
-      <div className="flex items-center justify-between">
-        <span className="text-sheet-title font-extrabold text-ink">Add your timetable</span>
-        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close">
+    <Sheet label={TITLES[step]}>
+      <div className="flex items-center justify-between gap-gutter-sm">
+        {step !== 'choose' && (
+          <button type="button" onClick={back} className="btn-spring w-11 h-11 shrink-0 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Back">
+            <span className="icon text-[20px]" aria-hidden="true">arrow_back</span>
+          </button>
+        )}
+        <span className="flex-1 text-sheet-title font-extrabold text-ink">{TITLES[step]}</span>
+        <button type="button" onClick={onClose} className="btn-spring w-11 h-11 shrink-0 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2" aria-label="Close">
           <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-gutter-sm">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => photoRef.current?.click()}
-          className="btn-spring min-h-[48px] rounded-lg bg-coral/20 border border-white py-gutter-sm flex flex-col items-center justify-center gap-gutter-icon disabled:opacity-50"
-        >
-          <span className="icon text-[20px] text-coral-ink" aria-hidden="true">photo_camera</span>
-          <span className="text-label-md font-semibold text-ink">Photo</span>
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => uploadRef.current?.click()}
-          className="btn-spring min-h-[48px] rounded-lg bg-lavender/80 border border-white py-gutter-sm flex flex-col items-center justify-center gap-gutter-icon disabled:opacity-50"
-        >
-          <span className="icon text-[20px] text-periwinkle-deep" aria-hidden="true">image</span>
-          <span className="text-label-md font-semibold text-ink">Upload</span>
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => setPaste((v) => !v)}
-          aria-expanded={paste}
-          className="btn-spring min-h-[48px] rounded-lg bg-mint/70 border border-white py-gutter-sm flex flex-col items-center justify-center gap-gutter-icon disabled:opacity-50"
-        >
-          <span className="icon text-[20px] text-success" aria-hidden="true">content_paste</span>
-          <span className="text-label-md font-semibold text-ink">Paste</span>
-        </button>
-      </div>
+      {step === 'choose' && (
+        <div className="grid grid-cols-3 gap-gutter-sm">
+          <Tile icon="calendar_month" label="Timetable" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => setStep('timetable')} />
+          <Tile icon="add_photo_alternate" label="Event poster" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => setStep('event')} />
+          <Tile icon="my_location" label="Where I am" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => locateRef.current?.click()} />
+        </div>
+      )}
+
+      {step !== 'choose' && (
+        <div className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <Tile icon="photo_camera" label="Photo" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => photoRef.current?.click()} />
+          <Tile icon="image" label="Upload" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => uploadRef.current?.click()} />
+          {step === 'timetable' && (
+            <Tile icon="content_paste" label="Paste" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => setPaste((v) => !v)} aria-expanded={paste} />
+          )}
+        </div>
+      )}
 
       <AnimatePresence initial={false}>
         {paste && (
@@ -86,8 +104,9 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onC
       </AnimatePresence>
 
       {/* hidden file inputs: camera capture vs screenshot upload */}
-      <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { onTimetablePhoto(f); e.target.value = '' } }} aria-hidden="true" />
-      <input ref={uploadRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { onTimetablePhoto(f); e.target.value = '' } }} aria-hidden="true" />
+      <FileInput inputRef={photoRef} camera onFile={onPhoto} />
+      <FileInput inputRef={uploadRef} onFile={onPhoto} />
+      <FileInput inputRef={locateRef} camera onFile={onLocatePhoto} />
     </Sheet>
   )
 }
