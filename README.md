@@ -92,3 +92,13 @@ with Monash/MazeMap.
 - Routes are straight-line approximations with a corridor detour factor — not
   turn-by-turn through the real path network (MazeMap's routing graph isn't public).
 - Basemap tiles from OpenStreetMap; attribution shown on the map.
+
+## Credits
+
+- **ILMU** (YTL AI Labs) — LLM, vision, speech and embedding models behind Ask and Snap.
+- **MazeMap** — indoor POI data and indoor routing (campus 415, Monash Malaysia).
+- **MET Malaysia** via [data.gov.my](https://data.gov.my) — live weather observations.
+- **Open-Meteo** — weather forecasts for the weather mode.
+- **RainViewer** — rain radar tiles.
+- **OpenStreetMap / OpenFreeMap** — basemap tiles.
+
