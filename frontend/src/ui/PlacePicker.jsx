@@ -1,28 +1,41 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
-import { matchPlaces } from '../search/parseAskPlaces.js'
+import EndField from './EndField.jsx'
+import NoMatch from './NoMatch.jsx'
+import { placeChip } from './format/placeChip.js'
+import { usePlaceSearch } from './usePlaceSearch.js'
 
 // Search sheet: From / To fields and a short list of mapped places only.
 // Manglish/room-code input is accepted; matching is on the place list.
-export default function PlacePicker({ places, snapPosition, initialFrom = null, initialTo = null, onGo, onClose }) {
+export default function PlacePicker({ places, snapPosition, initialFrom = null, initialTo = null, searchAll = false, onGo, onClose }) {
   const [from, setFrom] = useState(initialFrom ?? (snapPosition ? { name: snapPosition.description ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null))
   const [to, setTo] = useState(initialTo)
   const [query, setQuery] = useState('')
-  const [picking, setPicking] = useState(initialTo && !initialFrom ? 'from' : 'to')
+  // Both ends prefilled (by Ask): nothing to type, so neither row is a text box.
+  const [picking, setPicking] = useState(initialFrom && initialTo ? null : initialTo ? 'from' : 'to')
+  // Only a tap moves the cursor, so opening the sheet never raises the keyboard.
+  const [tapped, setTapped] = useState(false)
 
-  const list = useMemo(() => {
-    return matchPlaces(places, query)
-  }, [places, query])
+  const list = usePlaceSearch(places, query, searchAll)
 
   const pick = (place) => {
     if (picking === 'from') {
       setFrom(place)
-      setPicking('to')
+      setPicking(to ? null : 'to')
     } else {
       setTo(place)
+      setPicking(from ? null : 'from')
     }
     setQuery('')
   }
+
+  const activate = (end) => {
+    setPicking(end)
+    setTapped(true)
+    setQuery('')
+  }
+
+  const field = (end) => ({ active: picking === end, focus: tapped, query, onQuery: setQuery, onActivate: () => activate(end) })
 
   const go = () => {
     if (from && to) onGo(from, to)
@@ -37,52 +50,27 @@ export default function PlacePicker({ places, snapPosition, initialFrom = null, 
         </button>
       </div>
 
-      <div className="flex flex-col gap-gutter-xs" role="radiogroup" aria-label="Pick from or to">
-        <button
-          type="button"
-          onClick={() => setPicking('from')}
-          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-icon text-left ${picking === 'from' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
-        >
-          <span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />
-          <span className={`text-body-md font-semibold truncate ${from ? 'text-ink' : 'text-ink-2'}`}>
-            {from ? `From: ${from.name}` : 'From: pick a place'}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setPicking('to')}
-          className={`min-h-[44px] rounded-full px-gutter-md flex items-center gap-gutter-icon text-left ${picking === 'to' ? 'bg-white border-2 border-periwinkle' : 'bg-white/90 border border-white'}`}
-        >
-          <span className="icon text-[18px] text-periwinkle shrink-0" aria-hidden="true">search</span>
-          <span className={`text-body-md font-semibold truncate ${to ? 'text-ink' : 'text-ink-2'}`}>
-            {to ? `To: ${to.name}` : 'To: pick a place'}
-          </span>
-        </button>
+      <div className="flex flex-col gap-gutter-xs" role="group" aria-label="Pick from or to">
+        <EndField label="From" icon={<span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />} place={from} {...field('from')} />
+        <EndField label="To" icon={<span className="icon text-[18px] text-periwinkle shrink-0" aria-hidden="true">search</span>} place={to} {...field('to')} />
       </div>
 
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={picking === 'from' ? 'From where? e.g. Aud 2' : 'To where? e.g. Library, 6307'}
-        aria-label="Filter places"
-        className="w-full min-h-[44px] rounded-full bg-white/90 border border-white px-gutter-md text-body-md font-semibold text-ink placeholder:text-ink-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-periwinkle"
-      />
-
-      <div className="flex flex-col gap-gutter-xs max-h-[240px] overflow-y-auto">
-        {list.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => pick(p)}
-            className="btn-spring min-h-[44px] rounded-md bg-white/80 px-gutter-md flex items-center justify-between text-left"
-          >
-            <span className="text-label-md font-semibold text-ink truncate">{p.name}</span>
-            <Pill>{p.sub}</Pill>
-          </button>
-        ))}
-        {!list.length && <p className="text-label-sm text-ink-2 px-gutter-sm">No mapped place matches that — try a room code like 6307.</p>}
-      </div>
+      {picking && (
+        <div className="flex flex-col gap-gutter-xs max-h-[240px] overflow-y-auto">
+          {list.map((p) => (
+            <button
+              key={p.key ?? p.id}
+              type="button"
+              onClick={() => pick(p)}
+              className="btn-spring min-h-[44px] rounded-md bg-white/80 px-gutter-md flex items-center justify-between text-left"
+            >
+              <span className="text-label-md font-semibold text-ink truncate">{p.name}</span>
+              <Pill>{placeChip(p)}</Pill>
+            </button>
+          ))}
+        </div>
+      )}
+      {picking && !list.length && <NoMatch places={places} onPick={pick} />}
 
       <button
         type="button"

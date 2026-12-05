@@ -508,10 +508,10 @@ export default function App({ mode, onSwitchMode }) {
           <div className="px-gutter-sm">
             <AnimatePresence mode="wait">
               {panel === 'search' && (
-                <PlacePicker key="search" initialFrom={askFill?.from} initialTo={askFill?.to} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setAskFill(null) }} />
+                <PlacePicker key="search" searchAll={live} initialFrom={askFill?.from} initialTo={askFill?.to} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setAskFill(null) }} />
               )}
               {panel === 'start' && (
-                <StartPicker key="start" places={pickerPlaces} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />
+                <StartPicker key="start" searchAll={live} places={pickerPlaces} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />
               )}
               {panel === 'snap' && (
                 <div key="snap">
@@ -531,7 +531,7 @@ export default function App({ mode, onSwitchMode }) {
                 </div>
               )}
               {panel === 'locate' && (
-                <LocateSheet key="locate" places={pickerPlaces} onPick={trip.choosePlace} onPhoto={locatePhoto} onClose={() => setPanel(null)} />
+                <LocateSheet key="locate" searchAll={live} places={pickerPlaces} onPick={trip.choosePlace} onPhoto={locatePhoto} onClose={() => setPanel(null)} />
               )}
               {panel === 'ask' && (
                 <AskSheet
@@ -542,7 +542,6 @@ export default function App({ mode, onSwitchMode }) {
                   answer={trip.askAnswer}
                   chips={traceChips(trip.trace)}
                   onAskText={askFromSheet}
-                  onCancel={cancelAsk}
                   onSendListening={sendAsk}
                   onClose={cancelAsk}
                 />

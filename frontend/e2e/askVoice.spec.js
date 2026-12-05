@@ -94,7 +94,7 @@ test('Ask without SpeechRecognition still offers the text box', async ({ page })
   await expect(page.getByTestId('heard-text')).toHaveCount(0)
 })
 
-test('Cancel while listening: X stops the mic and no question is sent', async ({ page }) => {
+test('Cancel while listening: the header X stops the mic and no question is sent', async ({ page }) => {
   await installMock(page)
   await openApp(page)
   const asks = []
@@ -106,7 +106,7 @@ test('Cancel while listening: X stops the mic and no question is sent', async ({
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
 
-  await page.getByRole('button', { name: 'Stop listening' }).click()
+  await page.getByRole('button', { name: 'Close ask sheet' }).click()
   await expect(page.getByRole('region', { name: 'Ask assistant' })).toHaveCount(0)
   await page.waitForTimeout(5500) // the final result would have landed here
   expect(asks).toEqual([])
@@ -233,7 +233,7 @@ test('Cancel while recording: no ASR, no question, mic released', async ({ page 
   const calls = await mockAsr(page, { json: { ok: true, text: 'nope' } })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
-  await page.getByRole('button', { name: 'Stop listening' }).click()
+  await page.getByRole('button', { name: 'Close ask sheet' }).click()
   await page.waitForTimeout(2000)
   expect(calls).toEqual([])
   expect(asks).toEqual([])
@@ -258,7 +258,7 @@ test('Cancel while ILMU is still transcribing: the question is dropped', async (
   expect(box.y).toBeGreaterThanOrEqual(0)
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height)
   await shot(page, 'ask-voice-transcribing')
-  await page.getByRole('button', { name: 'Stop listening' }).click()
+  await page.getByRole('button', { name: 'Close ask sheet' }).click()
   await page.waitForTimeout(3000)
   await expect(page.getByRole('region', { name: 'Ask assistant' })).toHaveCount(0)
   expect(asks).toEqual([])

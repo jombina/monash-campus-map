@@ -10,7 +10,7 @@ export function libraryEntrance(weather) {
 // The place object a routed walk actually uses: the Library swaps its
 // entrance by weather; every other place routes by itself.
 export function withLibraryEntrance(place, weather) {
-  if (!place) return place
+  if (!place || place.fixedEntrance) return place
   if (place.id === LIBRARY_L3.id && weather === 'Clear') return LIBRARY_L1
   return place
 }
