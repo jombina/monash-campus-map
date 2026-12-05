@@ -50,3 +50,21 @@ export function cacheGet(key) {
 export function cachePut(key, value) {
   cache.set(key, { t: Date.now(), value: structuredClone(value) })
 }
+
+// JSON POST with keepalive, so an event sent as the page closes still lands.
+export async function postJson(path, body, timeoutMs = 5000) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+      signal: ctrl.signal,
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  } finally {
+    clearTimeout(timer)
+  }
+}

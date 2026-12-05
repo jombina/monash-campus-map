@@ -22,8 +22,17 @@ import { radarVisible } from './state/radarVisible.js'
 import { nearestPlace } from './data/places.js'
 import { itemToPlace } from './search/itemToPlace.js'
 import { metresFromCampus, ON_CAMPUS_M } from './data/campusView.js'
-import { locate } from './device/geolocation.js'
+import { locate } from './device/position.js'
 import { APP_NAME } from './config.js'
+import ModeBadge from './ui/ModeBadge.jsx'
+import AnswerLine from './ui/AnswerLine.jsx'
+import HelpedPrompt from './ui/HelpedPrompt.jsx'
+import WeatherLineSlot from './ui/WeatherLineSlot.jsx'
+import { isUserMode } from './state/mode.js'
+import { answerLine } from './state/answerLine.js'
+import { useModeSetup } from './state/useModeSetup.js'
+import { useModeWeather } from './state/modeLiveWeather.js'
+import { useUsageLog } from './state/useUsageLog.js'
 
 // Stable empty list: a fresh [] each render would re-run the map's camera effect.
 const NO_EVENTS = []
@@ -31,9 +40,12 @@ const NO_EVENTS = []
 // One panel at a time (the reducer owns the rule via state.panel): Upcoming
 // list, Snap, Ask, Route compare, Steps, Start picker, Place search, Locate.
 // Route compare shows Covered + Fastest; steps start only after a card tap.
-export default function App() {
+// mode: MODES entry (Demo or User); the layout is the same in both, only
+// the badge, the line under the top bar and live data differ.
+export default function App({ mode, onSwitchMode }) {
   const trip = useTrip()
   const panel = trip.panel
+  const live = isUserMode(mode.id)
   const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
   const [clarify, setClarify] = useState(null) // {question, draft, known}
   const undoRef = useRef(0)
@@ -52,6 +64,28 @@ export default function App() {
   }, [])
 
   const arrived = trip.steps?.length > 0 && trip.stepIndex >= trip.steps.length - 1
+
+  useModeSetup(mode.id, trip)
+  const { liveData, onWeatherTap } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather })
+  const { logHelped } = useUsageLog({
+    enabled: live,
+    timetable: trip.timetable,
+    options: trip.options,
+    panel,
+    chosen: trip.chosen,
+    arrived: walking && arrived,
+  })
+  const [helpedFor, setHelpedFor] = useState(null)
+  const askHelped = live && walking && arrived && helpedFor !== trip.options
+  const answerHelped = useCallback(
+    (a) => {
+      logHelped(a)
+      setHelpedFor(trip.options)
+      trip.setNotice('Thanks')
+    },
+    [logHelped, trip],
+  )
+  const answer = !live && trip.options ? answerLine(trip.weather, trip.options) : null
 
   const upcoming = buildUpcoming(trip.timetable, trip.events)
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
@@ -260,11 +294,18 @@ export default function App() {
         <TopBar
           upcoming={upcoming}
           weather={trip.weather}
-          onWeather={trip.cycleWeather}
+          onWeather={onWeatherTap}
           onUpcoming={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           upcomingOpen={panel === 'upcoming'}
           onSearch={() => setPanel('search')}
         />
+        {panel !== 'upcoming' && (
+          <div className="flex flex-col items-start gap-gutter-xs">
+            {answer && <AnswerLine text={answer} weather={trip.weather} />}
+            {live && <WeatherLineSlot data={liveData} />}
+            <ModeBadge mode={mode} onSwitch={onSwitchMode} />
+          </div>
+        )}
         <AnimatePresence>
           {panel === 'upcoming' && (
             <UpcomingList key="upcoming" items={upcoming} onPick={routeFromUpcoming} onClose={() => trip.openPanel(null)} onAddTimetable={() => trip.openPanel('snap')} onAddEvent={addEventPoster} />
@@ -290,6 +331,9 @@ export default function App() {
 
       {/* toast */}
       <div className="relative z-20 mt-auto pb-gutter-sm">
+        <AnimatePresence>
+          {askHelped && <HelpedPrompt key="helped" onAnswer={answerHelped} />}
+        </AnimatePresence>
         <AnimatePresence>
           {trip.notice && (
             <Toast key={trip.notice} onAutoDismiss={() => trip.setNotice(null)}>

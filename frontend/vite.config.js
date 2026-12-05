@@ -25,7 +25,7 @@ export default defineConfig({
   // Same-origin API paths in dev, so the app works without VITE_API_BASE.
   server: {
     proxy: {
-      '^/(route|ask|timetable|events?|snap|health)([?/]|$)': { target: BACKEND, changeOrigin: true },
+      '^/(route|ask|timetable|events?|snap|health|usage|weather)([?/]|$)': { target: BACKEND, changeOrigin: true },
       '/api': { target: BACKEND, changeOrigin: true },
     },
   },

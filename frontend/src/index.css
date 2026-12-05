@@ -14,9 +14,14 @@
   --color-steel: #3C6090;
   --color-plum: #594F7A;
   --color-success: #059669;
-  --color-canvas: #F5F2FF;
-  --font-sans: "Nunito", sans-serif;
+  --color-canvas: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-line: #E5E7EB;
+  --color-hot: #EA580C;
+  --font-sans: "Inter", system-ui, sans-serif;
   --radius-sm: 12px;
+  --radius-ctl: 8px;
+  --radius-card: 12px;
   --radius-md: 20px;
   --radius-lg: 24px;
   --radius-xl: 28px;
@@ -57,9 +62,9 @@
 
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: linear-gradient(135deg, var(--color-lavender), var(--color-mint));
+  background: var(--color-canvas);
   color: var(--color-ink);
-  font-family: "Nunito", sans-serif;
+  font-family: var(--font-sans);
   font-weight: 600;
   -webkit-font-smoothing: antialiased;
 }
@@ -86,6 +91,21 @@ body {
 /* pulsing blue dot behind the Where am I icon */
 @keyframes locatePulse { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.14); opacity: .25; } }
 .locate-pulse { animation: locatePulse 1600ms ease-in-out infinite; background: rgba(108,140,255,.22); }
+
+/* --- modes: entry cards, badge, answer line (same tokens in both modes) --- */
+.mode-surface { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.mode-card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); color: var(--color-ink); }
+.mode-card .mode-card-sub { color: var(--color-ink-2); }
+.mode-card-primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-surface); }
+.mode-card-primary .mode-card-sub { color: var(--color-line); }
+.mode-badge { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-ctl); }
+.mode-dot { width: 8px; height: 8px; border-radius: 9999px; }
+.mode-dot-demo { background: var(--color-periwinkle); }
+.mode-dot-user { background: var(--color-success); }
+.answer-line { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-ctl); }
+.answer-icon-hot { color: var(--color-hot); }
+.answer-icon-rain, .answer-icon-clear { color: var(--color-periwinkle-deep); }
+.answer-icon-haze { color: var(--color-ink-2); }
 
 /* --- glass panels --- */
 .glass { background: rgba(255,255,255,.76); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8px 24px rgba(108,140,255,.12); }

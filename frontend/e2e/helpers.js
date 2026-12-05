@@ -1,14 +1,26 @@
 import { expect } from '@playwright/test'
 
 // Shared helpers for the phone e2e pass. /ask is always intercepted so no test reaches ILMU.
-export async function openApp(page, { ask = 'block' } = {}) {
+// Tests enter Demo mode via ?mode=demo unless they ask for User mode;
+// /usage is captured (never sent) and returned for User mode checks.
+export const LIVE_WEATHER = { mode: 'Hot', feelsLike: 36, humidity: 70, pm25: 20, rainInMinutes: null, line: 'Feels like 36°C, stay under cover', source: 'open-meteo', updatedAt: '2026-12-05T14:00:00+08:00' }
+
+export async function openApp(page, { ask = 'block', mode = 'demo', usage = [] } = {}) {
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.route((u) => new URL(u).pathname === '/ask', (r) =>
     r.fulfill({ json: ask === 'block' ? { fallback: true, trace: [] } : ask }),
   )
-  await page.goto('/')
+  await page.route((u) => new URL(u).pathname === '/usage', (r) => {
+    usage.push(JSON.parse(r.request().postData() ?? '{}'))
+    return r.fulfill({ status: 204 })
+  })
+  // Live weather (User mode) is fixed so no test depends on Open-Meteo.
+  await page.route((u) => new URL(u).pathname === '/weather/now', (r) =>
+    r.fulfill({ json: LIVE_WEATHER }),
+  )
+  await page.goto(`/?mode=${mode}`)
   await expect(page.getByRole('button', { name: /Search campus/ })).toBeVisible()
   await page.waitForTimeout(2500)
   return errors

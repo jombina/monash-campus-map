@@ -56,6 +56,9 @@ export function reducer(state, action) {
       if (action.panel === false) return s
       return { ...s, panel: action.panel ?? 'route' }
     }
+    // Highlight one option on the map without starting steps (sample moment).
+    case 'preview':
+      return state.chosen === action.chosen ? state : { ...state, chosen: action.chosen, runId: state.runId + 1 }
     case 'tick':
       return { ...state, stepIndex: action.index }
     case 'snap':

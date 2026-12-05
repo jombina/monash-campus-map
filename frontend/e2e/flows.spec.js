@@ -86,8 +86,10 @@ test('Where am I: GPS on campus -> dot + toast', async ({ page }) => {
 
 test.describe('GPS denied', () => {
   test.use({ permissions: [] })
+  // GPS only exists in User mode; Demo mode uses a simulated position.
   test('Where am I: denied -> picker with photo option', async ({ page }) => {
-    await openApp(page)
+    await openApp(page, { mode: 'user' })
+    await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
     await page.getByRole('button', { name: /Where am I/ }).click()
     await expect(page.getByText(/Where are you/)).toBeVisible({ timeout: 15000 })
     await page.waitForTimeout(600)
@@ -125,6 +127,7 @@ test('Weather: Clear / Rain / Haze change the recommendation; radar only in rain
   const radar = []
   const errors = await openApp(page)
   page.on('request', (r) => r.url().includes('rainviewer') && radar.push(r.url()))
+  await setWeather(page, 'Clear')
   await page.getByRole('button', { name: /Search campus/ }).click()
   await page.getByRole('button', { name: /^From:/ }).click()
   await page.getByLabel('Filter places').fill('Auditorium 2'); await page.locator('div.overflow-y-auto > button').first().click({ force: true })
@@ -147,6 +150,8 @@ test('Weather: Clear / Rain / Haze change the recommendation; radar only in rain
 
 test('Events: pin -> card -> Route', async ({ page }) => {
   await openApp(page)
+  // Demo mode lands on Route compare; event pins show once it is closed.
+  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   const pin = page.locator('.maplibregl-marker').filter({ has: page.locator('text=star') }).first()
   await expect(pin).toBeVisible()
   await pin.click({ force: true })
@@ -173,7 +178,9 @@ test('Visual: touch targets >= 44 px, icon gap 8 px', async ({ page }) => {
 })
 
 test('Upcoming with events only offers Add your timetable', async ({ page }) => {
-  await openApp(page)
+  // User mode starts with no timetable (Demo mode has the sample week).
+  await openApp(page, { mode: 'user' })
+  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
   await page.getByRole('button', { name: /^Next:|Add your timetable/ }).click()
   await page.getByRole('button', { name: 'Add your timetable' }).click({ force: true })
   await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()

@@ -40,10 +40,10 @@ export function createStepMarkers(map, steps, path, currentStep, arrived) {
     const state = arrived ? 'done' : i < currentStep ? 'done' : i === currentStep ? 'current' : 'next'
     const dot =
       state === 'current'
-        ? '<div style="position:relative;width:34px;height:34px;display:grid;place-items:center"><div style="position:absolute;inset:0;border-radius:9999px;background:rgba(108,140,255,.35);animation:stepGlow 1600ms ease-in-out infinite"></div><div style="position:relative;width:26px;height:26px;border-radius:9999px;background:#3D5CE0;border:2.5px solid #fff;display:grid;place-items:center;color:#fff;font:800 11px Nunito,sans-serif">' + (i + 1) + '</div></div>'
+        ? '<div style="position:relative;width:34px;height:34px;display:grid;place-items:center"><div style="position:absolute;inset:0;border-radius:9999px;background:rgba(108,140,255,.35);animation:stepGlow 1600ms ease-in-out infinite"></div><div style="position:relative;width:26px;height:26px;border-radius:9999px;background:#3D5CE0;border:2.5px solid #fff;display:grid;place-items:center;color:#fff;font:800 11px Inter,sans-serif">' + (i + 1) + '</div></div>'
         : state === 'done'
-          ? '<div style="width:22px;height:22px;border-radius:9999px;background:' + (arrived ? '#D6F5E8' : '#E5E7EB') + ';border:2px solid ' + (arrived ? '#059669' : '#9CA3AF') + ';display:grid;place-items:center;color:' + (arrived ? '#059669' : '#4B5563') + ';font:800 10px Nunito,sans-serif">' + (i + 1) + '</div>'
-          : '<div style="width:22px;height:22px;border-radius:9999px;background:#fff;border:2px solid #6C8CFF;display:grid;place-items:center;color:#111827;font:800 10px Nunito,sans-serif">' + (i + 1) + '</div>'
+          ? '<div style="width:22px;height:22px;border-radius:9999px;background:' + (arrived ? '#D6F5E8' : '#E5E7EB') + ';border:2px solid ' + (arrived ? '#059669' : '#9CA3AF') + ';display:grid;place-items:center;color:' + (arrived ? '#059669' : '#4B5563') + ';font:800 10px Inter,sans-serif">' + (i + 1) + '</div>'
+          : '<div style="width:22px;height:22px;border-radius:9999px;background:#fff;border:2px solid #6C8CFF;display:grid;place-items:center;color:#111827;font:800 10px Inter,sans-serif">' + (i + 1) + '</div>'
     const marker = new maplibregl.Marker({ element: anchored(el('step-dot pin-bounce-in', dot)) }).setLngLat([p.lng, p.lat]).addTo(map)
     markers.push(marker)
     // bridge points carry a floor label

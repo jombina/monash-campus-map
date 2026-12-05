@@ -51,6 +51,23 @@ export function useTrip() {
     })
   }, [])
 
+  // Set weather directly (live weather in User mode, the sample moment in
+  // Demo mode); the sweep plays only on a real change.
+  const setWeatherMode = useCallback((next) => {
+    setWeather((w) => {
+      if (w === next) return w
+      setWeatherSweep((n) => n + 1)
+      return next
+    })
+  }, [])
+
+  // Show prepared route options (same shape as GET /route) without a fetch.
+  const showRoute = useCallback(
+    (from, to, options) => dispatch({ type: 'route', from, to, options, chosen: null, source: 'sample', trace: [], panel: 'route' }),
+    [],
+  )
+  const previewRoute = useCallback((chosen) => dispatch({ type: 'preview', chosen }), [])
+
   useEffect(() => {
     ensureEvents()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,6 +106,9 @@ export function useTrip() {
     weather,
     weatherSweep,
     cycleWeather,
+    setWeatherMode,
+    showRoute,
+    previewRoute,
     steps,
     path,
     altPath,

@@ -1,4 +1,4 @@
-import { locate } from '../../device/geolocation.js'
+import { locate } from '../../device/position.js'
 import { nearestPlace } from '../../data/places.js'
 import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 
