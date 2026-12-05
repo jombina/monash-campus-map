@@ -8,7 +8,7 @@ const CHIP_BG = {
 
 // Step route sheet: ONE instruction at a time ("Step N of M"), tick to
 // advance, "Rewind to last step" (disabled on step 1), confetti on arrival.
-export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination }) {
+export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onDone }) {
   const last = steps.length - 1
   const arrived = stepIndex >= last
   const step = steps[Math.min(stepIndex, last)]
@@ -71,9 +71,9 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
               <p className="text-label-md font-semibold text-ink-2">{destination?.name ?? 'Destination'}{destination?.sub ? ` · ${destination.sub}` : ''}</p>
             </div>
           </div>
-          <span className="px-gutter-sm py-gutter-xs rounded-full bg-lavender text-label-sm font-semibold text-ink shrink-0">
-            {steps.length} of {steps.length}
-          </span>
+          <button type="button" onClick={onDone} className="btn-spring shrink-0 min-w-[var(--spacing-touch)] min-h-[var(--spacing-touch)] px-gutter-lg rounded-full bg-periwinkle-deep text-white text-label-md font-semibold">
+            Done
+          </button>
           {/* confetti burst */}
           <span className="confetti-dot absolute left-8 top-3 w-2.5 h-2.5 rounded-full bg-periwinkle" style={{ '--tx': '-18px', '--ty': '-24px' }} />
           <span className="confetti-dot absolute left-12 top-3 w-2.5 h-2.5 rounded-full bg-coral" style={{ '--tx': '20px', '--ty': '-26px' }} />

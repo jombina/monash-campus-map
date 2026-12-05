@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { cardPlacement } from '../state/tour.js'
+import { cardBottom } from '../state/tour.js'
 import { press } from './motion/presets.js'
 
 const RING_PAD = 6
@@ -28,37 +28,11 @@ function useTargetRect(selector) {
   return rect
 }
 
-// The next-up row under the top bar, which top-docked cards cover; falls
-// back to just under the bar when the row is hidden (classes list open).
-function useHudRow(active) {
-  const [row, setRow] = useState({ top: 80, height: 0 })
-  useEffect(() => {
-    if (!active) return undefined
-    const measure = () => {
-      const r = document.querySelector('[data-hud-row]')?.getBoundingClientRect()
-      const bar = document.querySelector('header')?.getBoundingClientRect()
-      const next = r?.height ? { top: Math.round(r.top), height: Math.round(r.height) } : { top: Math.round((bar?.bottom ?? 72) + 8), height: 0 }
-      setRow((p) => (p.top === next.top && p.height === next.height ? p : next))
-    }
-    measure()
-    const t = setInterval(measure, 300)
-    window.addEventListener('resize', measure)
-    return () => {
-      clearInterval(t)
-      window.removeEventListener('resize', measure)
-    }
-  }, [active])
-  return row
-}
-
 // One small hint card with Next and Skip, docked above the bottom overlays
-// (bottomInset) or under the top bar per step, plus a pulsing ring on its
-// target. Reports its box so the map can keep the route clear of it.
+// (bottomInset), plus a pulsing ring on its target. Reports its box so the map can keep the route clear of it.
 export default function TourCard({ step, index, total, done, onNext, onSkip, bottomInset, onHeight }) {
   const rect = useTargetRect(step?.target)
   const reduce = useReducedMotion()
-  const row = useHudRow(!!step)
-  const place = cardPlacement(step?.dock, row, bottomInset)
   const last = index === total - 1
   const cardRef = useRef(null)
   useEffect(() => {
@@ -102,7 +76,7 @@ export default function TourCard({ step, index, total, done, onNext, onSkip, bot
               )}
             </motion.div>
           )}
-          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg flex flex-col" style={place}>
+          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg flex flex-col" style={{ bottom: cardBottom(bottomInset) }}>
             <AnimatePresence mode="wait" initial={false}>
             <motion.section
               key={step.id}

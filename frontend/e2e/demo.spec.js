@@ -86,6 +86,9 @@ test('Guided tour: each hint moves on when the judge does its action', async ({ 
     const b = await sheet.boundingBox({ timeout: 1000 }).catch(() => null)
     if (b) expect(overlaps(await card.boundingBox(), b)).toBe(false)
     expect(overlaps(await card.boundingBox(), await page.locator(TARGETS[i]).first().boundingBox())).toBe(false)
+    // The next-up card and its answer line stay readable under every hint.
+    const nextUp = page.locator('[data-hud-row] .next-up')
+    if (await nextUp.count()) expect(overlaps(await card.boundingBox(), await nextUp.boundingBox())).toBe(false)
     await pinsInView(page, card)
     await shot(page, `demo-tour-${i + 1}`)
     await actions[i]()

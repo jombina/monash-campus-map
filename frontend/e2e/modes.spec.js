@@ -102,6 +102,8 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   await shot(page, 'modes-user-helped')
   await helped.getByRole('button', { name: 'yes' }).click()
   await expect(helped).toBeHidden()
+  await steps.getByRole('button', { name: 'Done' }).click()
+  await expect(steps).toBeHidden()
 
   const names = usage.map((e) => e.event)
   expect(names[0]).toBe('session_start')
