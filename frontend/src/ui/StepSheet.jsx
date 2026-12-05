@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
 
 const CHIP_BG = {
@@ -6,12 +7,22 @@ const CHIP_BG = {
   coral: 'bg-coral/25',
 }
 
-// Step route sheet: ONE instruction at a time ("Step N of M"), tick to
-// advance, "Rewind to last step" (disabled on step 1), confetti on arrival.
+// Step route sheet: every walking step as a short numbered row ("1.", "2.",
+// ...), the current one highlighted; tick to advance, "Rewind to last step"
+// (disabled on step 1), confetti on arrival. The list caps its height and
+// scrolls inside (.steps-list in index.css), so the sheet stays short and
+// the overlay insets it reports keep the map camera's open space over the
+// route line and pins.
 export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onDone }) {
   const last = steps.length - 1
   const arrived = stepIndex >= last
   const step = steps[Math.min(stepIndex, last)]
+  const currentRef = useRef(null)
+
+  // The highlighted row stays in view when the list scrolls.
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [stepIndex])
 
   return (
     <Sheet label="Route steps">
@@ -25,39 +36,49 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
             <Pill icon={step.icon === 'directions_walk' ? 'directions_walk' : 'umbrella'}>{step.chip ?? 'Route'}</Pill>
           </div>
 
-          <div className="rounded-lg bg-lavender/75 border border-periwinkle px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm min-w-0">
-              <span className="w-11 h-11 rounded-full bg-periwinkle-deep text-white flex items-center justify-center shrink-0">
-                <span className="icon text-[20px]" aria-hidden="true">{step.icon}</span>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sheet-title font-extrabold text-ink line-clamp-2">{step.title}</p>
-                {step.chip && (
-                  <span className={`inline-block mt-gutter-xs px-gutter-sm py-gutter-xs rounded-full ${CHIP_BG[step.chipBg] ?? 'bg-mint'} text-label-sm font-semibold text-ink`}>
-                    {step.chip}
+          <ol className="steps-list flex flex-col gap-gutter-xs list-none m-0 p-0" aria-label="Walking steps">
+            {steps.map((s, i) => {
+              const state = i < stepIndex ? 'done' : i === stepIndex ? 'current' : 'next'
+              return (
+                <li
+                  key={i}
+                  ref={i === stepIndex ? currentRef : undefined}
+                  aria-current={i === stepIndex ? 'true' : undefined}
+                  className={`flex items-center gap-gutter-sm rounded-lg px-gutter-sm py-gutter-sm ${state === 'current' ? 'bg-lavender/75 border border-periwinkle' : state === 'done' ? 'opacity-40' : ''}`}
+                >
+                  <span className={`w-5 shrink-0 text-label-md font-bold tabular-nums ${state === 'current' ? 'text-periwinkle-deep' : 'text-ink-2'}`}>
+                    {i + 1}.
                   </span>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-gutter-xs shrink-0">
-              <button
-                type="button"
-                onClick={onRewind}
-                disabled={stepIndex === 0}
-                aria-label="Rewind to last step"
-                className={`btn-spring w-11 h-11 rounded-full bg-white border flex items-center justify-center ${stepIndex === 0 ? 'border-white text-ink-2 opacity-40 cursor-default' : 'border-periwinkle text-periwinkle-deep'}`}
-              >
-                <span className="icon text-[20px]" aria-hidden="true">undo</span>
-              </button>
-              <button
-                type="button"
-                onClick={onTick}
-                aria-label={`Mark step ${stepIndex + 1} done`}
-                className="btn-spring tick-pop w-12 h-12 rounded-full bg-periwinkle-deep text-white flex items-center justify-center"
-              >
-                <span className="icon text-[24px]" aria-hidden="true">check</span>
-              </button>
-            </div>
+                  <span className={`icon text-[18px] shrink-0 ${state === 'current' ? 'text-periwinkle-deep' : 'text-ink-2'}`} aria-hidden="true">{s.icon}</span>
+                  <p className="min-w-0 flex-1 text-sheet-body font-semibold text-ink line-clamp-2">{s.title}</p>
+                  {s.chip && (
+                    <span className={`shrink-0 px-gutter-sm py-gutter-xs rounded-full ${CHIP_BG[s.chipBg] ?? 'bg-mint'} text-label-sm font-semibold text-ink`}>
+                      {s.chip}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+
+          <div className="flex items-center justify-end gap-gutter-xs">
+            <button
+              type="button"
+              onClick={onRewind}
+              disabled={stepIndex === 0}
+              aria-label="Rewind to last step"
+              className={`btn-spring w-11 h-11 rounded-full bg-white border flex items-center justify-center ${stepIndex === 0 ? 'border-white text-ink-2 opacity-40 cursor-default' : 'border-periwinkle text-periwinkle-deep'}`}
+            >
+              <span className="icon text-[20px]" aria-hidden="true">undo</span>
+            </button>
+            <button
+              type="button"
+              onClick={onTick}
+              aria-label={`Mark step ${stepIndex + 1} done`}
+              className="btn-spring tick-pop w-12 h-12 rounded-full bg-periwinkle-deep text-white flex items-center justify-center"
+            >
+              <span className="icon text-[24px]" aria-hidden="true">check</span>
+            </button>
           </div>
         </>
       ) : (

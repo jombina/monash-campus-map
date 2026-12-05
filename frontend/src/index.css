@@ -135,6 +135,12 @@ body {
    Sides 20px, 16px between groups. */
 .sheet-panel { max-height: var(--spacing-sheet-max); overflow-y: auto; padding-bottom: calc(var(--spacing-gutter-lg) + env(safe-area-inset-bottom)); }
 
+/* walking-steps list: capped so the sheet never grows over the map's route
+   line or pins; long routes scroll inside the list itself. The sheet's
+   measured height feeds useOverlayInsets, which keeps the map camera's open
+   space — a sheet taller than the screen once crashed the map at 360x740. */
+.steps-list { max-height: 168px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
 /* sheets spring up 380ms */
 @keyframes sheetSpringUp { 0% { transform: translateY(24px); opacity: 0; } 70% { transform: translateY(-4px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
 .sheet-enter { animation: sheetSpringUp 380ms var(--ease-spring) both; }
