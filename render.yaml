@@ -6,7 +6,7 @@
 # in from the Render dashboard once the backend URL is known.
 services:
   - type: web
-    name: monash-campus-map
+    name: naung
     runtime: static
     branch: campus-frontend
     rootDir: frontend
