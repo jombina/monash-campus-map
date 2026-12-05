@@ -8,64 +8,64 @@
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.59984194929777,
+   "lat": 3.0642577704437874,
+   "lng": 101.59996690486538,
    "desc": "L1 corridor"
   },
   "L1c0": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.599997,
+   "lat": 3.0640589642331006,
+   "lng": 101.60008849604606,
    "desc": "L1 corridor"
   },
   "L1c1": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.600022,
+   "lat": 3.064026909200815,
+   "lng": 101.60010810111378,
    "desc": "L1 corridor"
   },
   "L1c2": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.600157,
+   "lat": 3.0638538120264314,
+   "lng": 101.60021396847945,
    "desc": "L1 corridor"
   },
   "L1c3": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.600167,
+   "lat": 3.0638409900135097,
+   "lng": 101.60022181050654,
    "desc": "L1 corridor"
   },
   "L1c4": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.60018,
+   "lat": 3.063824321396723,
+   "lng": 101.60023200514175,
    "desc": "L1 corridor"
   },
   "L1c5": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.600196,
+   "lat": 3.063803806176052,
+   "lng": 101.60024455238509,
    "desc": "L1 corridor"
   },
   "L1e": {
    "type": "corridor",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.60046603335154,
+   "lat": 3.0634883846582808,
+   "lng": 101.60043746625145,
    "desc": "L1 corridor"
   },
   "L1-M6106": {
@@ -120,112 +120,112 @@
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.59984104016317,
+   "lat": 3.0642577704437874,
+   "lng": 101.59996690486538,
    "desc": "L2 corridor"
   },
   "L2c0": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600091,
+   "lat": 3.0639245913805375,
+   "lng": 101.60017067936286,
    "desc": "L2 corridor"
   },
   "L2c1": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600145,
+   "lat": 3.063852613139391,
+   "lng": 101.60021470172661,
    "desc": "L2 corridor"
   },
   "L2c2": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600163,
+   "lat": 3.0638286203923424,
+   "lng": 101.60022937584787,
    "desc": "L2 corridor"
   },
   "L2c3": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600186,
+   "lat": 3.0637979629933323,
+   "lng": 101.60024812611391,
    "desc": "L2 corridor"
   },
   "L2c4": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600213,
+   "lat": 3.06376197387275,
+   "lng": 101.60027013729581,
    "desc": "L2 corridor"
   },
   "L2c5": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600223,
+   "lat": 3.0637486445688276,
+   "lng": 101.60027828958539,
    "desc": "L2 corridor"
   },
   "L2c6": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600228,
+   "lat": 3.063741979916866,
+   "lng": 101.60028236573018,
    "desc": "L2 corridor"
   },
   "L2c7": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600266,
+   "lat": 3.063691328561973,
+   "lng": 101.60031334443062,
    "desc": "L2 corridor"
   },
   "L2c8": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600278,
+   "lat": 3.0636753333972737,
+   "lng": 101.60032312717811,
    "desc": "L2 corridor"
   },
   "L2c9": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600295,
+   "lat": 3.0636526735806133,
+   "lng": 101.60033698607042,
    "desc": "L2 corridor"
   },
   "L2c10": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600314,
+   "lat": 3.0636273479031764,
+   "lng": 101.60035247542062,
    "desc": "L2 corridor"
   },
   "L2c11": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600332,
+   "lat": 3.0636033551561273,
+   "lng": 101.60036714954188,
    "desc": "L2 corridor"
   },
   "L2e": {
    "type": "corridor",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.60041825393985,
+   "lat": 3.0634883846582808,
+   "lng": 101.60043746625145,
    "desc": "L2 corridor"
   },
   "L2-6207": {
@@ -328,89 +328,81 @@
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.59984077664168,
+   "lat": 3.0642577704437874,
+   "lng": 101.59996690486538,
    "desc": "L3 corridor"
   },
   "L3c0": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.60018,
+   "lat": 3.0638054437733455,
+   "lng": 101.60024355081985,
    "desc": "L3 corridor"
   },
   "L3c1": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600213,
+   "lat": 3.0637614409658744,
+   "lng": 101.60027046322514,
    "desc": "L3 corridor"
   },
   "L3c2": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600222,
+   "lat": 3.0637494402001932,
+   "lng": 101.60027780297203,
    "desc": "L3 corridor"
   },
   "L3c3": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600251,
+   "lat": 3.06371077106636,
+   "lng": 101.60030145326758,
    "desc": "L3 corridor"
   },
   "L3c4": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600256,
+   "lat": 3.063704103974317,
+   "lng": 101.60030553090475,
    "desc": "L3 corridor"
   },
   "L3c5": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600295,
+   "lat": 3.0636521006563986,
+   "lng": 101.60033733647462,
    "desc": "L3 corridor"
   },
   "L3c6": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600314,
+   "lat": 3.0636267657066507,
+   "lng": 101.60035283149583,
    "desc": "L3 corridor"
   },
   "L3c7": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600332,
+   "lat": 3.0636027641753083,
+   "lng": 101.60036751098961,
    "desc": "L3 corridor"
   },
   "L3e": {
    "type": "corridor",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.60041777916453,
+   "lat": 3.0634883846582808,
+   "lng": 101.60043746625145,
    "desc": "L3 corridor"
-  },
-  "L3-6317": {
-   "type": "room",
-   "building": "6A",
-   "level": 3,
-   "lat": 3.06374242665502,
-   "lng": 101.60018042023461,
-   "desc": "Door 6317 (L3)"
   },
   "L3-M6304": {
    "type": "room",
@@ -472,48 +464,48 @@
    "type": "lift",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.60008,
+   "lat": 3.063969617504531,
+   "lng": 101.6001431410905,
    "desc": "Lift A lobby L1"
   },
   "liftBL1": {
    "type": "lift",
    "building": "6A",
    "level": 1,
-   "lat": 3.063931,
-   "lng": 101.600013,
+   "lat": 3.063999439755491,
+   "lng": 101.60012490160646,
    "desc": "Lift B lobby L1"
   },
   "liftAL2": {
    "type": "lift",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.60008,
+   "lat": 3.063910668224029,
+   "lng": 101.60017919485658,
    "desc": "Lift A lobby L2"
   },
   "liftBL2": {
    "type": "lift",
    "building": "6A",
    "level": 2,
-   "lat": 3.06385,
-   "lng": 101.600013,
+   "lat": 3.063940490474989,
+   "lng": 101.60016095537254,
    "desc": "Lift B lobby L2"
   },
   "liftAL3": {
    "type": "lift",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.60008,
+   "lat": 3.06392231252635,
+   "lng": 101.60017207312501,
    "desc": "Lift A lobby L3"
   },
   "liftBL3": {
    "type": "lift",
    "building": "6A",
    "level": 3,
-   "lat": 3.063866,
-   "lng": 101.600013,
+   "lat": 3.0639521347773107,
+   "lng": 101.60015383364097,
    "desc": "Lift B lobby L3"
   },
   "libEntranceL1": {
@@ -799,11 +791,6 @@
   [
    "L3c7",
    "L3e",
-   0.1
-  ],
-  [
-   "L3c0",
-   "L3-6317",
    0.1
   ],
   [

@@ -1049,8 +1049,7 @@
             const end = route.nodes[route.nodes.length - 1];
             popup.remove();
             popup.setLngLat(coords[coords.length - 1])
-                .setHTML(`<b>🧭 ${route.totalMinutes} min walk</b><br>` +
-                    route.segments.map(s => `${s.id}: ${s.instruction}`).join('<br>'))
+                .setHTML(`<b>🧭 ${route.totalMinutes} min walk</b>`)
                 .addTo(map);
             map.flyTo({ center: coords[Math.floor(coords.length / 2)], zoom: 18.5, pitch: 50, duration: 1200 });
             // store for the instruction-list teammate's tick feature
@@ -1064,14 +1063,154 @@
                     const lngs = r.nodes.map(n => n.lng);
                     const mid = r.nodes[Math.floor(r.nodes.length / 2)];
                     popup.setLngLat([mid.lng, mid.lat])
-                        .setHTML(`<b>🧭 ${r.totalMinutes} min walk</b><br>` +
-                            r.segments.map(s => `${s.id}: ${s.instruction}`).join('<br>'))
+                        .setHTML(`<b>🧭 ${route.totalMinutes} min walk</b>`)
                         .addTo(map);
                 });
                 // pointer feedback on hover
                 map.on('mouseenter', 'p2-route-line', () => map.getCanvas().style.cursor = 'pointer');
                 map.on('mouseleave', 'p2-route-line', () => map.getCanvas().style.cursor = '');
             }
+            // offer navigation mode
+            startNavigationMode(window.P2_ROUTE);
+        }
+
+        // ==========================================================
+        // P2: navigation mode — chase cam, one segment at a time,
+        // tick to advance (walker moves only on tick)
+        // ==========================================================
+        let navMode = null;   // {route, segIdx, walker, lineSrcId}
+
+        function startNavigationMode(p2) {
+            const route = p2.route;
+            navMode = { route, segIdx: 0, walker: null };
+            // UI: instruction bar + tick button + exit
+            let bar = document.getElementById('nav-mode-bar');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'nav-mode-bar';
+                bar.style.cssText = `position:absolute;left:50%;transform:translateX(-50%);
+                    bottom:20px;z-index:14;background:#0f172aee;border:1px solid #38bdf8;
+                    border-radius:12px;padding:12px 16px;color:#e2e8f0;font-size:14px;
+                    max-width:86%;box-shadow:0 6px 18px rgba(0,0,0,.5)`;
+                document.getElementById('map-wrap').appendChild(bar);
+            }
+            bar.style.display = 'block';
+            renderNavSegment();
+        }
+
+        function renderNavSegment() {
+            const { route, segIdx } = navMode;
+            const seg = route.segments[segIdx];
+            const bar = document.getElementById('nav-mode-bar');
+            bar.innerHTML =
+                `<div style="color:#94a3b8;font-size:12px">Step ${segIdx + 1} of ${route.segments.length} · ${route.totalMinutes} min total</div>` +
+                `<div style="margin:6px 0;font-size:15px"><b style="color:#38bdf8">${seg.instruction}</b> <span style="color:#94a3b8">(${seg.minutes} min)</span></div>` +
+                `<button id="nav-tick" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer">✓ Done</button>` +
+                `<button id="nav-exit" style="background:#1e293b;color:#f87171;border:none;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;margin-left:8px">Exit</button>`;
+            document.getElementById('nav-tick').addEventListener('click', advanceNavSegment);
+            document.getElementById('nav-exit').addEventListener('click', exitNavigationMode);
+            drawNavSegment(seg);
+        }
+
+        function drawNavSegment(seg) {
+            // walker marker at segment start
+            if (!navMode.walker) {
+                const el = document.createElement('div');
+                el.textContent = '🚶';
+                el.style.cssText = 'font-size:26px;filter:drop-shadow(0 0 6px #38bdf8)';
+                navMode.walker = new maplibregl.Marker({ element: el })
+                    .setLngLat([seg.from.lng, seg.from.lat]).addTo(map);
+            } else {
+                navMode.walker.setLngLat([seg.from.lng, seg.from.lat]);
+            }
+            // current segment: bright glowing line; rest of route: dim
+            const src = map.getSource('p2-route');
+            const allCoords = navMode.route.nodes.map(n => [n.lng, n.lat]);
+            const segCoords = [[seg.from.lng, seg.from.lat], [seg.to.lng, seg.to.lat]];
+            // dim full route
+            map.addSource('p2-route-dim', { type: 'geojson', data:
+                { type: 'Feature', geometry: { type: 'LineString', coordinates: allCoords } } });
+            if (!map.getLayer('p2-route-dim-line')) {
+                map.addLayer({
+                    id: 'p2-route-dim-line', type: 'line', source: 'p2-route-dim',
+                    paint: { 'line-color': '#38bdf8', 'line-width': 3, 'line-opacity': 0.25 }
+                });
+            }
+            // bright current segment
+            src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: segCoords } });
+            // chase cam: low pitch, close zoom, bearing along the segment
+            const from = seg.from, to = seg.to;
+            const bearing = Math.atan2(to.lng - from.lng, to.lat - from.lat) * 180 / Math.PI;
+            if (typeof showFloor === 'function' && from.level != null) {
+                const bName = Object.values(BID_TO_NAME).find(n => n.includes('6'));
+                // auto floor switch so the segment is visible without user hunting
+                try { apply3dLayout(null, String(from.level)); } catch (e) {}
+            }
+            const floorBanner = document.getElementById('floor-banner');
+            if (floorBanner && from.level != null) {
+                floorBanner.style.display = 'block';
+                floorBanner.textContent = `Level ${from.level} · navigation`;
+            }
+            map.flyTo({ center: [(from.lng + to.lng) / 2, (from.lat + to.lat) / 2],
+                        zoom: 19.2, pitch: 68, bearing: bearing, duration: 1400 });
+        }
+
+        function advanceNavSegment() {
+            const { route, segIdx } = navMode;
+            if (segIdx + 1 >= route.segments.length) {
+                // arrived
+                const bar = document.getElementById('nav-mode-bar');
+                const last = route.segments[route.segments.length - 1];
+                navMode.walker.setLngLat([last.to.lng, last.to.lat]);
+                bar.innerHTML = `<div style="color:#4ade80;font-size:16px"><b>🎉 You have arrived!</b></div>` +
+                    `<div style="color:#94a3b8;font-size:13px">${last.to.desc || ''}</div>`;
+                // voice arrival cue if TTS available
+                if (window.P2_SPEAK) window.P2_SPEAK('You have arrived at your destination.');
+                const end = route.nodes[route.nodes.length - 1];
+                map.flyTo({ center: [end.lng, end.lat], zoom: 19.5, pitch: 55, duration: 1200 });
+                navMode = null;
+                // auto-exit: clear nav UI, walker and route line after a moment
+                setTimeout(() => { exitNavigationMode(); }, 3000);
+                return;
+            }
+            navMode.segIdx++;
+            // move walker along the completed segment path, camera following
+            const done = route.segments[segIdx];
+            const walker = navMode.walker;
+            const via = done.via || [];          // corridor nodes crossed by this segment
+            const fullPath = [
+                [done.from.lng, done.from.lat],
+                ...via.map(id => { const n = navMode.route.nodes.find(x => x.id === id) ||
+                        (route.nodes.find(x => x.id === id) || {}); return [n.lng, n.lat]; }).filter(p => p[0] != null),
+                [done.to.lng, done.to.lat]
+            ];
+            // animate walker hop-by-hop while the camera chases
+            let i = 0;
+            const hop = () => {
+                if (i < fullPath.length) {
+                    const p = fullPath[i];
+                    walker.setLngLat(p);
+                    map.flyTo({ center: p, zoom: 19.2, pitch: 68, duration: 700 });
+                    i++;
+                    setTimeout(hop, 720);
+                } else {
+                    renderNavSegment();          // next segment view (camera re-aims)
+                }
+            };
+            hop();
+        }
+
+        function exitNavigationMode() {
+            const bar = document.getElementById('nav-mode-bar');
+            if (bar) bar.style.display = 'none';
+            if (navMode && navMode.walker) navMode.walker.remove();
+            navMode = null;
+            // clear route lines entirely (navigation finished)
+            for (const sid of ['p2-route', 'p2-route-dim']) {
+                if (map.getSource(sid)) map.getSource(sid).setData(emptyFC());
+            }
+            popup.remove();
+            window.P2_ROUTE = null;
         }
 
         async function refreshEvents() {
