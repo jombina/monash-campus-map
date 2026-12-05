@@ -1,4 +1,4 @@
-import { route } from '../../api/routeClient.js'
+import { getRoute } from '../../api/routeSource.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 
@@ -16,7 +16,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     let res = null
     let source = 'api'
     try {
-      res = await route(fromPlace.id, toPlace.id)
+      res = await getRoute(fromPlace.id, toPlace.id)
     } catch {
       res = null
     }

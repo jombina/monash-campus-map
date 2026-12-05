@@ -27,6 +27,8 @@ import { APP_NAME } from './config.js'
 import ModeBadge from './ui/ModeBadge.jsx'
 import AnswerLine from './ui/AnswerLine.jsx'
 import WeatherAtmosphere from './ui/WeatherAtmosphere.jsx'
+import TourCard, { TourButton } from './ui/TourCard.jsx'
+import { useTour } from './state/useTour.js'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import WeatherLineSlot from './ui/WeatherLineSlot.jsx'
 import { isUserMode } from './state/mode.js'
@@ -76,6 +78,12 @@ export default function App({ mode, onSwitchMode }) {
     chosen: trip.chosen,
     arrived: walking && arrived,
   })
+  const tour = useTour(!live)
+  const closeForTour = tour.step?.closePanels
+  const { openPanel } = trip
+  useEffect(() => {
+    if (closeForTour) openPanel(null)
+  }, [closeForTour, tour.index, openPanel])
   const [helpedFor, setHelpedFor] = useState(null)
   const askHelped = live && walking && arrived && helpedFor !== trip.options
   const answerHelped = useCallback(
@@ -306,7 +314,10 @@ export default function App({ mode, onSwitchMode }) {
           <div className="flex flex-col items-start gap-gutter-xs">
             {answer && <AnswerLine answer={answer} weather={trip.weather} />}
             {live && <WeatherLineSlot data={liveData} />}
-            <ModeBadge mode={mode} onSwitch={onSwitchMode} />
+            <div className="flex items-center gap-gutter-xs">
+              <ModeBadge mode={mode} onSwitch={onSwitchMode} />
+              {!live && <TourButton onClick={tour.reopen} />}
+            </div>
           </div>
         )}
         <AnimatePresence>
@@ -420,6 +431,8 @@ export default function App({ mode, onSwitchMode }) {
             </AnimatePresence>
           </div>
         )}
+
+        <TourCard step={tour.step} index={tour.index} total={tour.total} onNext={tour.next} onSkip={tour.skip} />
 
         <ActionPill onSnap={() => setPanel('snap')} onAsk={startAsk} busy={trip.busy} listening={askPhase === 'listening'} />
       </div>

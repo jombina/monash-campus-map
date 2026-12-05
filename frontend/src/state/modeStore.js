@@ -2,6 +2,7 @@ import { pickInitialMode, isUserMode } from './mode.js'
 import { readLocal, writeLocal, removeLocal } from '../device/storage.js'
 import { readQueryParam, dropQueryParam } from '../device/pageUrl.js'
 import { setSimulatedPosition } from '../device/position.js'
+import { setBundledRoutes } from '../api/routeSource.js'
 
 // Mode persistence (localStorage + ?mode= link) and switching the device
 // layer to match. No UI here.
@@ -10,6 +11,7 @@ const PARAM = 'mode'
 
 export function activateMode(mode) {
   setSimulatedPosition(!isUserMode(mode))
+  setBundledRoutes(!isUserMode(mode))
 }
 
 export function loadInitialMode() {

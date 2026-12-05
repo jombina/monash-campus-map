@@ -203,3 +203,7 @@ body {
   will-change: background-position;
 }
 @media (prefers-reduced-motion: reduce) { .heat-shimmer { animation: none; } }
+
+/* guided tour (Demo mode) */
+.tour-ring { border: 2px solid var(--color-periwinkle-deep); border-radius: var(--radius-card); box-shadow: 0 0 0 4px rgba(108, 140, 255, .18); }
+.tour-next { background: var(--color-ink); color: var(--color-surface); }

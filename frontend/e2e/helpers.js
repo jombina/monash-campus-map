@@ -5,7 +5,9 @@ import { expect } from '@playwright/test'
 // /usage is captured (never sent) and returned for User mode checks.
 export const LIVE_WEATHER = { mode: 'Hot', feelsLike: 36, humidity: 70, pm25: 20, rainInMinutes: null, line: 'Feels like 36°C, stay under cover', source: 'open-meteo', updatedAt: '2026-12-05T14:00:00+08:00' }
 
-export async function openApp(page, { ask = 'block', mode = 'demo', usage = [] } = {}) {
+export async function openApp(page, { ask = 'block', mode = 'demo', usage = [], tour = false } = {}) {
+  // The guided tour shows once per device; most tests start past it.
+  if (!tour) await page.addInitScript(() => localStorage.setItem('naung.tourSeen', '1'))
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))

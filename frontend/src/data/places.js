@@ -6,6 +6,8 @@ export const places = [
   { id: "1000775194", name: "Auditorium 1", sub: "B5 · Level 1", lat: 3.064081, lng: 101.600815, level: 1, building: "B5" },
   { id: "1000776134", name: "Room 6307", sub: "B6A · Level 3", lat: 3.063802, lng: 101.600332, level: 3, building: "B6A" },
   { id: "1000776137", name: "Room 6304", sub: "B6A · Level 3", lat: 3.063775, lng: 101.600251, level: 3, building: "B6A" },
+  { id: "1000776533", name: "Mind Link", sub: "Link Deck · Level 4", lat: 3.063266, lng: 101.600561, level: 4, building: "Link Deck" },
+  { id: "1000773265", name: "Lecture Theatre 4108", sub: "B4 · Level 1", lat: 3.063759, lng: 101.601188, level: 1, building: "B4" },
   { id: "1000772258", name: "MMDAC Exam Hall", sub: "B9 · Level 6", lat: 3.064424, lng: 101.600603, level: 6, building: "B9" },
   { id: "1000774027", name: "Active Learning Classroom", sub: "B9 · Level 4", lat: 3.064085, lng: 101.600608, level: 4, building: "B9" },
   { id: "1001017082", name: "Health & Wellness Centre", sub: "B3 · Level 1", lat: 3.064522, lng: 101.601174, level: 1, building: "B3" },
