@@ -114,6 +114,7 @@ test('Ask by text (no mic): Library question ends on Route compare', async ({ pa
   await shot(page, 'ask-type')
   await page.getByLabel('Ask a question').fill('Hujan, from Aud 2 how to go Library tak basah?')
   await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('button', { name: /Find route/ }).click()
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible({ timeout: 30000 })
   await page.waitForTimeout(2500)
@@ -128,6 +129,7 @@ test('Ask chip without a start uses GPS', async ({ page }) => {
   await page.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await page.getByRole('button', { name: 'Hujan, how to go Library tak basah?' }).click()
+  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
 })
 

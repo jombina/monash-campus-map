@@ -1,23 +1,23 @@
 import { ask } from '../../api/askClient.js'
 import { locate } from '../../device/position.js'
-import { places, findPlace, nearestPlace } from '../../data/places.js'
+import { places, findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 import { parseAskPlaces } from '../../search/parseAskPlaces.js'
-import { isPreparedQuestion, PREPARED_FROM_ID, PREPARED_TO_ID } from '../../prepared/match.js'
 import { failureMessage } from '../failure.js'
 
-const findById = (id) => places.find((p) => p.id === id)
+const askable = [...places, CANTEEN]
+const findById = (id) => askable.find((p) => p.id === id)
+const UNCLEAR = "Couldn't tell where to go. Name a room or building."
 
 // A backend place dict ({placeId, name, ...}) mapped onto a routable place.
 const knownPlace = (p) => (p?.placeId ? findById(String(p.placeId)) ?? null : null)
 
-// Ask orchestration. Routes always come from GET /route (via planRoute);
-// the start is never assumed. Outcomes:
-//   { status: 'route' }                  RouteCompare shows, user picks
-//   { status: 'needStart', to }          ask the user where they are
-//   { status: 'needPlace', text }        open place search with their words
-//   { status: 'failed', message }        no answer: say why, route nothing
-export function makeAskActions(dispatch, { planRoute, snapStart, live }) {
+// Ask only fills in From and To; the user confirms with Find route (routeAsk).
+// Routes always come from GET /route (via planRoute). Outcomes:
+//   { status: 'confirm', from, to, answer }  open the search sheet filled in
+//   { status: 'route' }                      RouteCompare shows, user picks
+//   { status: 'failed', message }            no answer: say why, route nothing
+export function makeAskActions(dispatch, { planRoute, snapStart }) {
   const resolveStart = async (named) => {
     if (named) return named
     if (snapStart) return snapStart
@@ -28,40 +28,39 @@ export function makeAskActions(dispatch, { planRoute, snapStart, live }) {
 
   const routeAsk = async (from, to, answer = {}) => {
     const options = await planRoute(from, to)
-    if (!options) return { status: 'needPlace', text: to?.name ?? '' }
+    if (!options) return { status: 'confirm', from, to, answer }
     dispatch({ type: 'askReply', answer: { audioUrl: answer.audioUrl ?? null, options }, trace: answer.trace ?? [] })
     return { status: 'route' }
   }
 
+  const confirm = async (named, to, answer) => {
+    const from = to ? await resolveStart(named) : named
+    dispatch({ type: 'busy', busy: null })
+    return { status: 'confirm', from, to, answer }
+  }
+
   const runAsk = async ({ text, audio }) => {
     dispatch({ type: 'busy', busy: 'ask' })
+    const typed = parseAskPlaces(text ?? '', askable)
+    if (typed.to) return confirm(typed.from, typed.to, {})
     let res
-    let offline = false
     try {
       res = await ask({ text, audio })
     } catch {
-      offline = !live && isPreparedQuestion(text)
-      res = offline ? {} : { ok: false }
+      res = { ok: false }
     }
     if (res.ok === false) {
+      // A start read from the words is still worth filling in.
+      if (typed.from) return confirm(typed.from, null, {})
       dispatch({ type: 'busy', busy: null })
       return { status: 'failed', message: failureMessage(res) }
     }
-    // The prepared question has fixed ends, however it was worded.
-    const named = offline
-      ? { from: findById(PREPARED_FROM_ID), to: findById(PREPARED_TO_ID) }
-      : parseAskPlaces(text ?? res.heard ?? '', places)
+    const named = text ? typed : parseAskPlaces(res.heard ?? '', askable)
     const to = named.to ?? knownPlace(res.to) ?? findPlace(text ?? '')
-    if (!to) {
-      dispatch({ type: 'busy', busy: null })
-      return { status: 'needPlace', text: text ?? '' }
-    }
-    const from = await resolveStart(named.from)
-    if (!from) {
-      dispatch({ type: 'busy', busy: null })
-      return { status: 'needStart', to, answer: res }
-    }
-    return routeAsk(from, to, res)
+    const from = named.from ?? knownPlace(res.from)
+    if (to || from) return confirm(from, to, res)
+    dispatch({ type: 'busy', busy: null })
+    return { status: 'failed', message: res.message || UNCLEAR }
   }
 
   return { runAsk, routeAsk }

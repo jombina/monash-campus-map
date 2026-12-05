@@ -65,8 +65,7 @@ export default function App({ mode, onSwitchMode }) {
   const [focusPin, setFocusPin] = useState(null)
   // Steps show only after a route card is picked for the current options.
   const [walkingFor, setWalkingFor] = useState(null)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [pendingAsk, setPendingAsk] = useState(null) // { to, answer } while asking where the user is
+  const [askFill, setAskFill] = useState(null) // { from, to, answer } read from a question
   const [pendingDest, setPendingDest] = useState(null) // destination place while resolving the start
   const [locateBusy, setLocateBusy] = useState(false)
   const walking = walkingFor !== null && walkingFor === trip.options
@@ -258,16 +257,13 @@ export default function App({ mode, onSwitchMode }) {
       return
     }
     setAskPhase(null)
-    if (r.status === 'needStart') {
-      setPendingAsk({ to: r.to, answer: r.answer })
-      trip.openPanel('start')
-    } else if (r.status === 'needPlace') {
-      setSearchQuery(r.text ?? '')
+    if (r.status === 'confirm') {
+      setAskFill({ from: r.from, to: r.to, answer: r.answer })
       trip.openPanel('search')
     } else if (r.status !== 'route') {
       trip.openPanel(null)
     }
-  }, [trip, setAskPhase, setPendingAsk, setSearchQuery, setAskNoticeText])
+  }, [trip, setAskPhase, setAskFill, setAskNoticeText])
 
   const askText = useCallback(
     async (text) => {
@@ -306,16 +302,6 @@ export default function App({ mode, onSwitchMode }) {
       askText(text)
     },
     [askText, setAskNoticeText],
-  )
-
-  const pickStart = useCallback(
-    async (start) => {
-      if (!pendingAsk) return
-      const r = await trip.routeAsk(start, pendingAsk.to, pendingAsk.answer)
-      afterAsk(r)
-      setPendingAsk(null)
-    },
-    [trip, pendingAsk, afterAsk, setPendingAsk],
   )
 
   // ----- upcoming row flow: fly to the room, then route from the user's
@@ -372,8 +358,10 @@ export default function App({ mode, onSwitchMode }) {
 
   // ----- routing helpers -----
   const routeTo = useCallback(async (fromPlace, toPlace) => {
-    await trip.planFromTo(fromPlace, toPlace)
-  }, [trip])
+    if (!askFill) return trip.planFromTo(fromPlace, toPlace)
+    const r = await trip.routeAsk(fromPlace, toPlace, askFill.answer)
+    if (r.status === 'route') setAskFill(null)
+  }, [trip, askFill, setAskFill])
 
   // ----- where am I -----
   const locateMe = useCallback(async () => {
@@ -396,8 +384,8 @@ export default function App({ mode, onSwitchMode }) {
   const weatherSweep = trip.weatherSweep
   const radarOn = radarVisible(trip.weather, walking)
 
-  const startPickerDestination = pendingAsk?.to ?? pendingDest
-  const onPickStart = pendingAsk ? pickStart : pickStartForDest
+  const startPickerDestination = pendingDest
+  const onPickStart = pickStartForDest
 
   // Tapping the map closes whatever panel is open (the event pins stop
   // propagation so they still work). The ask mic stops first so the question
@@ -452,7 +440,7 @@ export default function App({ mode, onSwitchMode }) {
           count={upcoming.length}
           onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           classesOpen={panel === 'upcoming'}
-          onSearch={() => setPanel('search')}
+          onSearch={() => { setAskFill(null); setPanel('search') }}
         />
         {panel !== 'upcoming' && (
           <div data-hud-row className="flex items-start gap-gutter-sm">
@@ -520,7 +508,7 @@ export default function App({ mode, onSwitchMode }) {
           <div className="px-gutter-sm">
             <AnimatePresence mode="wait">
               {panel === 'search' && (
-                <PlacePicker key="search" initialQuery={searchQuery} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setSearchQuery('') }} />
+                <PlacePicker key="search" initialFrom={askFill?.from} initialTo={askFill?.to} places={pickerPlaces} snapPosition={trip.snapPosition} onGo={routeTo} onClose={() => { setPanel(null); setAskFill(null) }} />
               )}
               {panel === 'start' && (
                 <StartPicker key="start" places={pickerPlaces} destination={startPickerDestination} onPick={onPickStart} onClose={() => setPanel(null)} />

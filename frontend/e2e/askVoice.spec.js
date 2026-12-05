@@ -78,7 +78,8 @@ test('Ask by voice: live transcript shows while speaking, sheet height holds, ro
   expect(taller?.height ?? tall.height).toBeLessThanOrEqual(tall.height + 1)
   await shot(page, 'ask-voice-live')
 
-  // Final transcript is sent exactly as spoken; Demo answers with the compare sheet.
+  // The destination is filled in from the words; Find route confirms it.
+  await page.getByRole('button', { name: /Find route/ }).click({ timeout: 30000 })
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
   await shot(page, 'ask-voice-answer')
   expect(errors).toEqual([])
@@ -96,7 +97,12 @@ test('Ask without SpeechRecognition still offers the text box', async ({ page })
 test('Cancel while listening: X stops the mic and no question is sent', async ({ page }) => {
   await installMock(page)
   await openApp(page)
-  const { asks } = captureAsks(page)
+  const asks = []
+  // The heard words name no place, so ILMU supplies both ends.
+  await page.route((u) => new URL(u).pathname === '/ask', (r) => {
+    asks.push(r.request().postData())
+    return r.fulfill({ json: { ...ASK_OK, from: { placeId: '1000776049' }, to: { placeId: '1000774330' } } })
+  })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
 
@@ -118,15 +124,20 @@ test('Mic denied: honest notice, text box offered', async ({ page }) => {
 test('Send while listening: stops the mic and asks what was heard', async ({ page }) => {
   await installMock(page)
   await openApp(page)
-  const { asks } = captureAsks(page)
+  const asks = []
+  // The heard words name no place, so ILMU supplies both ends.
+  await page.route((u) => new URL(u).pathname === '/ask', (r) => {
+    asks.push(r.request().postData())
+    return r.fulfill({ json: { ...ASK_OK, from: { placeId: '1000776049' }, to: { placeId: '1000774330' } } })
+  })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
 
   await page.getByRole('button', { name: 'Send what was heard' }).click()
   // The words heard so far were asked, not dropped: the /ask payload carries
-  // the interim transcript. With no named place the ask ends in the "where
-  // to" search sheet prefilled with the question.
-  await expect(page.getByPlaceholder(/To where/)).toHaveValue(/Hujan/, { timeout: 15000 })
+  // the interim transcript. Both ends are filled in; Find route confirms.
+  await page.getByRole('button', { name: /Find route/ }).click()
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
   expect(asks.length).toBe(1)
   expect(asks[0]).toContain('Hujan')
 })

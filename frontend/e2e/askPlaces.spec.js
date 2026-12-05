@@ -6,7 +6,7 @@ const walk = {
   distanceM: 60, walkMin: 1, openM: 0, coveredM: 60, steps: [],
 }
 
-test('Ask: a rojak sentence goes to Route compare, not an empty picker', async ({ page }) => {
+test('Ask: a rojak sentence fills From and To, then Find route routes', async ({ page }) => {
   await openApp(page, { mode: 'user', ask: ASK_OK })
   const routes = []
   await page.route((u) => new URL(u).pathname === '/route', (r) => {
@@ -17,8 +17,11 @@ test('Ask: a rojak sentence goes to Route compare, not an empty picker', async (
   await page.getByLabel('Ask a question').fill("I'm in 6307 how are Jalan to Audi 2")
   await page.getByRole('button', { name: 'Send question' }).click()
 
+  await expect(page.getByRole('button', { name: 'From: Room 6307' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'To: Auditorium 2' })).toBeVisible()
+  expect(routes).toEqual([])
+  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
-  await expect(page.getByRole('region', { name: 'Search from and to' })).toHaveCount(0)
   expect(routes.join()).toContain('1000776134')
   expect(routes.join()).toContain('1000776049')
 })

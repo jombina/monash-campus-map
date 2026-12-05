@@ -79,9 +79,11 @@ export function parseAskPlaces(text, places) {
   const hits = mentions(text, places)
   const marked = hits.map((h, i) => ({ ...h, role: role(heard.slice(hits[i - 1]?.end ?? 0, h.at).join(' ')) }))
   let from = marked.find((h) => h.role === 'from') ?? null
-  const to = marked.find((h) => h.role === 'to') ?? marked.find((h) => h !== from && h.role !== 'from') ?? null
-  // "6307 to Aud 2": the bare place before the destination is the start.
-  if (!from && to?.role === 'to') from = marked.find((h) => !h.role && h.at < to.at) ?? null
+  let to = marked.find((h) => h.role === 'to') ?? null
+  const bare = marked.filter((h) => !h.role)
+  // Markers win; otherwise the first place named is the start, the second the destination.
+  if (!from && (to ? bare.length : bare.length > 1)) from = bare.shift()
+  to ??= bare.find((h) => h !== from) ?? null
   return { from: from?.place ?? null, to: to?.place ?? null }
 }
 

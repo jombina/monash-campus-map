@@ -18,6 +18,10 @@ const cases = [
   ['from audi 1 to perpustakan', 'Auditorium 1', 'Library'],
   ['im at 6304', 'Room 6304', null],
   ['to 6306', null, null],
+  ['6307 audi 2', 'Room 6307', 'Auditorium 2'],
+  ['library canteen', 'Library', 'Canteen'],
+  ['to library from canteen', 'Canteen', 'Library'],
+  ['6304 ke library', 'Room 6304', 'Library'],
   ['Hujan, from Aud 2 how to go Library tak basah?', 'Auditorium 2', 'Library'],
 ]
 

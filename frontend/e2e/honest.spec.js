@@ -45,7 +45,7 @@ for (const mode of ['demo', 'user']) {
     let calls = 0
     await on(page, '/ask', (r) => { calls += 1; return r.fulfill({ json: { ok: false, message: LONG } }) })
     await clear(page, mode)
-    await typeAsk(page, 'from Aud 1 to Library')
+    await typeAsk(page, 'Any food nearby?')
     const notice = page.getByTestId('ask-notice')
     await expect(notice).toHaveText(LONG)
     await page.waitForTimeout(600)
@@ -53,7 +53,7 @@ for (const mode of ['demo', 'user']) {
     await fitsScreen(page, notice)
     await shot(page, `honest-ask-${mode}`)
     await expect(page.getByRole('region', { name: 'Compare routes' })).toHaveCount(0)
-    await page.getByLabel('Ask a question').fill('from Aud 1 to Library')
+    await page.getByLabel('Ask a question').fill('Any food nearby?')
     await page.getByRole('button', { name: 'Send question' }).click()
     await expect.poll(() => calls).toBe(2)
   })
@@ -71,22 +71,23 @@ for (const mode of ['demo', 'user']) {
   })
 }
 
-test('Demo offline: the prepared question still routes, another does not', async ({ page }) => {
+test('Demo offline: named places still route, another question does not', async ({ page }) => {
   await openApp(page)
   await down(page, '/ask')
   await clear(page, 'demo')
-  await typeAsk(page, 'Fastest way to Aud 2?')
+  await typeAsk(page, 'Any food nearby?')
   await expect(page.getByTestId('ask-notice')).toHaveText(UNREACHABLE)
   await page.getByLabel('Ask a question').fill('Aud 2 to Library?')
   await page.getByRole('button', { name: 'Send question' }).click()
+  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
 })
 
-test('User offline: even the prepared question is not answered', async ({ page }) => {
+test('User offline: a question naming no place is not answered', async ({ page }) => {
   await openApp(page, { mode: 'user' })
   await down(page, '/ask')
   await clear(page, 'user')
-  await typeAsk(page, 'from Aud 2 to Library')
+  await typeAsk(page, 'Any food nearby?')
   await expect(page.getByTestId('ask-notice')).toHaveText(UNREACHABLE)
   await expect(page.getByRole('region', { name: 'Compare routes' })).toHaveCount(0)
 })

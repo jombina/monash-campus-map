@@ -4,11 +4,11 @@ import { matchPlaces } from '../search/parseAskPlaces.js'
 
 // Search sheet: From / To fields and a short list of mapped places only.
 // Manglish/room-code input is accepted; matching is on the place list.
-export default function PlacePicker({ places, snapPosition, initialQuery = '', onGo, onClose }) {
-  const [from, setFrom] = useState(snapPosition ? { name: snapPosition.description ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null)
-  const [to, setTo] = useState(null)
-  const [query, setQuery] = useState(initialQuery)
-  const [picking, setPicking] = useState('to')
+export default function PlacePicker({ places, snapPosition, initialFrom = null, initialTo = null, onGo, onClose }) {
+  const [from, setFrom] = useState(initialFrom ?? (snapPosition ? { name: snapPosition.description ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null))
+  const [to, setTo] = useState(initialTo)
+  const [query, setQuery] = useState('')
+  const [picking, setPicking] = useState(initialTo && !initialFrom ? 'from' : 'to')
 
   const list = useMemo(() => {
     return matchPlaces(places, query)
