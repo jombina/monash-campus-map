@@ -47,7 +47,7 @@ async def event(
     except HTTPException:
         raise
     except Exception as e:
-        # Prepared sample event with fallback: true (logs only) — never a hard 5xx.
+        # Honest failure: HTTP 200, ok=false, no made-up sample event.
         return fb.event_failure(trace, str(e))
 
     # resolve venues -> lat/lng

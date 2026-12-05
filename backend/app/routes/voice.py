@@ -9,6 +9,10 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
+import logging
+
+logger = logging.getLogger("uvicorn.error")
+
 from app.clients import ilmu_asr, ilmu_embed, ilmu_tts
 from app.data import loaders
 from app.fallbacks import voice as fb
@@ -63,7 +67,8 @@ async def asr(audio: UploadFile = File(...)):
         text = ilmu_asr.transcribe(data, filename=filename, content_type=ct or "audio/webm")
     except Exception as e:
         # Honest failure: HTTP 200, ok=false, no made-up transcription.
-        return {"ok": False, "message": f"ILMU transcription is unavailable right now. ({str(e)[:120]})"}
+        logger.warning("asr failed: %s", str(e)[:200])
+        return {"ok": False, "message": "Transcription is unavailable right now."}
     return {"ok": True, "text": text, "source": "ilmu"}
 
 
@@ -75,7 +80,8 @@ def tts(body: TTSBody):
             body.text, voice=body.voice, language=body.language, speed=body.speed)
     except Exception as e:
         # Honest failure: HTTP 200, ok=false, no made-up reply text.
-        return {"ok": False, "message": f"ILMU speech synthesis is unavailable right now. ({str(e)[:120]})"}
+        logger.warning("tts failed: %s", str(e)[:200])
+        return {"ok": False, "message": "Speech synthesis is unavailable right now."}
     return Response(content=audio_bytes, media_type="audio/mpeg")
 
 

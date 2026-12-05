@@ -46,7 +46,7 @@ async def snap(photo: UploadFile = File(...)):
         trace.append({"step": "failed", "reason": "ilmu-unavailable",
                       "detail": str(e)[:200]})
         return {"ok": False, "trace": trace,
-                "message": f"ILMU couldn't identify that photo right now. ({str(e)[:120]})"}
+                "message": "ILMU couldn't identify that photo right now."}
 
     candidates = room_matcher.snap_position(seen)
     if not candidates:

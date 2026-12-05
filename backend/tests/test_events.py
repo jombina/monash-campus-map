@@ -71,7 +71,7 @@ def test_event_requires_input(client, fake_key):
     assert client.post("/event", data={}).status_code == 400
 
 
-def test_event_ilmu_failure_returns_fallback(client, fake_key, monkeypatch, tmp_events):
+def test_event_ilmu_failure_is_honest(client, fake_key, monkeypatch, tmp_events):
     import app.clients.ilmu_chat as ic
     def boom(*a, **k):
         raise RuntimeError("timeout")
@@ -80,8 +80,7 @@ def test_event_ilmu_failure_returns_fallback(client, fake_key, monkeypatch, tmp_
     r = client.post("/event", data={"text": "some poster text"})
     assert r.status_code == 200
     body = r.json()
-    assert body["fallback"] is True
-    assert len(body["items"]) == 1
-    assert body["items"][0]["venue"] == "6307"
-    assert body["items"][0]["date"]
+    assert body["ok"] is False
+    assert body["message"] == "Couldn't read that poster"
+    assert "items" not in body and "fallback" not in body
     assert client.get("/events").json()["events"] == []

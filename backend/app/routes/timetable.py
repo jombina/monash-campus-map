@@ -81,7 +81,7 @@ def _ilmu_failure(trace: list, exc: Exception) -> dict:
     trace.append({"step": "failed", "reason": "ilmu-unavailable",
                   "detail": str(exc)[:200]})
     return {"ok": False, "trace": trace,
-            "message": f"ILMU is unreachable, so I can't read that timetable right now. ({str(exc)[:120]})"}
+            "message": "ILMU is unreachable, so I can't read that timetable right now."}
 
 
 def _validate_inputs(photo, text, draft, followUp):
