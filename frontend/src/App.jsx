@@ -26,6 +26,7 @@ import { locate } from './device/position.js'
 import { APP_NAME } from './config.js'
 import ModeBadge from './ui/ModeBadge.jsx'
 import AnswerLine from './ui/AnswerLine.jsx'
+import WeatherAtmosphere from './ui/WeatherAtmosphere.jsx'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import WeatherLineSlot from './ui/WeatherLineSlot.jsx'
 import { isUserMode } from './state/mode.js'
@@ -85,7 +86,7 @@ export default function App({ mode, onSwitchMode }) {
     },
     [logHelped, trip],
   )
-  const answer = !live && trip.options ? answerLine(trip.weather, trip.options) : null
+  const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options) : null
 
   const upcoming = buildUpcoming(trip.timetable, trip.events)
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
@@ -282,11 +283,13 @@ export default function App({ mode, onSwitchMode }) {
           onEventTap={(ev) => trip.setEventMini(ev)}
           snapPosition={trip.snapPosition}
           radarOn={radarOn}
+          weather={trip.weather}
           onTap={onMapTap}
         />
         <div key={weatherSweep} className={`weather-tint pointer-events-none absolute inset-0 tint-${trip.weather.toLowerCase()}`} />
         {weatherSweep > 0 && <div key={`sweep-${weatherSweep}`} className="weather-sweep pointer-events-none absolute inset-0" />}
         {trip.weather === 'Rain' && <RainOverlay />}
+        <WeatherAtmosphere weather={trip.weather} />
       </div>
 
       {/* top HUD: one glass bar + the Upcoming drop-down under it */}
@@ -301,7 +304,7 @@ export default function App({ mode, onSwitchMode }) {
         />
         {panel !== 'upcoming' && (
           <div className="flex flex-col items-start gap-gutter-xs">
-            {answer && <AnswerLine text={answer} weather={trip.weather} />}
+            {answer && <AnswerLine answer={answer} weather={trip.weather} />}
             {live && <WeatherLineSlot data={liveData} />}
             <ModeBadge mode={mode} onSwitch={onSwitchMode} />
           </div>

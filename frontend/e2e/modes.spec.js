@@ -5,7 +5,7 @@ const ANSWERS = {
   Hot: 'Take the Level 3 bridge, 0 m in the sun',
   Rain: 'Take the Level 3 bridge, 0 m in the rain',
   Haze: 'Take the Level 3 bridge, 0 m in the haze',
-  Clear: /Clear sky, go the fastest way/,
+  Clear: 'Clear sky, fastest way, 45 m outside',
 }
 
 // Counts GPS calls so Demo mode can prove it never asks for the position.
@@ -84,6 +84,13 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   await setWeather(page, 'Rain')
   await routeVia(page, 'Auditorium 2', 'Library')
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
+  // Same weather visuals as Demo mode, driven here by the manual override.
+  for (const w of ['Haze', 'Hot', 'Clear', 'Rain']) {
+    await setWeather(page, w)
+    await expect(page.getByRole('status').filter({ hasText: ANSWERS[w] })).toBeVisible()
+    await page.waitForTimeout(1800)
+    await shot(page, `modes-user-${w.toLowerCase()}`)
+  }
   await page.getByRole('button', { name: /Covered|Fastest/ }).first().click({ force: true })
   const steps = page.getByRole('region', { name: 'Route steps' })
   for (let i = 0; i < 10 && !(await steps.innerText()).includes("You're here"); i++) {

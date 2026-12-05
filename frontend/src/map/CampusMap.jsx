@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import campusBuildings from '../data/campusBuildings.json'
 import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
+import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, routePaint, solidFilter } from './layers.js'
+import { routePalette } from './weatherPalette.js'
+import { applyAtmosphere } from './atmosphere.js'
 import { buildingLabels, routeLines } from './toGeoJson.js'
 import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
@@ -19,7 +21,7 @@ function hideBasemapBuildings(map) {
   }
 }
 
-export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, onTap }) {
+export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, weather = 'Clear', onTap }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const deckRef = useRef(null)
@@ -110,6 +112,15 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (path?.length > 1) deckRef.current?.show(path)
     else deckRef.current?.clear()
   }, [ready, path, altPath])
+
+  // Weather look: route colours by exposure, deck glow, sky and fog.
+  useEffect(() => {
+    if (!ready) return
+    const m = mapRef.current
+    for (const [id, prop, value] of routePaint(routePalette(weather))) m.setPaintProperty(id, prop, value)
+    deckRef.current?.setWeather(weather)
+    applyAtmosphere(m, weather)
+  }, [ready, weather])
 
   // Live rain radar (RainViewer): fades in under the buildings while on.
   useRadarOverlay(map, ready, radarOn)

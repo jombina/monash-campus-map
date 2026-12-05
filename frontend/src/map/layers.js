@@ -115,3 +115,14 @@ export const routeLayers = [
 export const EVENT_COLOR = EVENT
 export const GREY_COLOR = GREY
 export const ROUTE_COLORS = { TARGET, CORAL, GREY }
+
+// Route line colours for a weather palette (see weatherPalette.js):
+// [layerId, paintProperty, value] triples for map.setPaintProperty.
+export const routePaint = (palette) => [
+  ['route-glow', 'line-color', palette.covered.hex],
+  ['route-covered', 'line-color', palette.covered.hex],
+  ['route-open', 'line-color', palette.open.hex],
+  // The other option (usually the exposed one) takes the weather colour too.
+  ['route-alt', 'line-color', palette.open.hex],
+  ['route-alt', 'line-opacity', 0.6],
+]

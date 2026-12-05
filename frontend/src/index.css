@@ -191,3 +191,15 @@ body {
   .pin-bounce-in, .float-badge, .weather-sweep, .rain-fast, .rain-med, .rain-slow,
   .tick-pop, .confetti-dot, .locate-pulse { animation: none !important; }
 }
+
+/* heat shimmer: two soft warm bands drifting up, Hot weather only */
+@keyframes heatShimmer { 0% { background-position: 0 0, 0 0; } 100% { background-position: 0 -240px, 0 -160px; } }
+.heat-shimmer {
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 170, 90, 0) 0 34px, rgba(255, 170, 90, .07) 46px, rgba(255, 170, 90, 0) 60px),
+    repeating-linear-gradient(176deg, rgba(255, 210, 150, 0) 0 22px, rgba(255, 210, 150, .06) 30px, rgba(255, 210, 150, 0) 40px);
+  animation: heatShimmer 3200ms linear infinite;
+  mix-blend-mode: multiply;
+  will-change: background-position;
+}
+@media (prefers-reduced-motion: reduce) { .heat-shimmer { animation: none; } }
