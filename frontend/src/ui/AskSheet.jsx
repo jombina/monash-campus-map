@@ -9,7 +9,7 @@ const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 
 //
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
-export default function AskSheet({ phase, answer, chips, onAskText, onClose }) {
+export default function AskSheet({ phase, heard, answer, chips, onAskText, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const micPhase = phase
@@ -49,7 +49,17 @@ export default function AskSheet({ phase, answer, chips, onAskText, onClose }) {
             <span className="text-label-sm font-semibold text-coral-ink">Listening...</span>
           </div>
           <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
-            <p className="text-sheet-title font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
+            {heard ? (
+              <p
+                data-testid="heard-text"
+                className="heard-text text-sheet-title font-extrabold text-ink"
+              >
+                {heard}
+                <span className="heard-caret" aria-hidden="true" />
+              </p>
+            ) : (
+              <p className="text-sheet-title font-extrabold text-ink">Say it in any rojak — "Hujan, how to go Library tak basah?"</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-gutter-xs">
             {SUGGESTIONS.map((q) => (

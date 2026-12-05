@@ -50,10 +50,11 @@ const NO_EVENTS = []
 // mode: MODES entry (Demo or User); the layout is the same in both, only
 // the badge, the line under the top bar and live data differ.
 export default function App({ mode, onSwitchMode }) {
-  const trip = useTrip()
-  const panel = trip.panel
   const live = isUserMode(mode.id)
+  const trip = useTrip({ live })
+  const panel = trip.panel
   const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
+  const [heard, setHeard] = useState('') // live transcript while listening
   const [clarify, setClarify] = useState(null) // {question, draft, known}
   const [focusPin, setFocusPin] = useState(null)
   // Steps show only after a route card is picked for the current options.
@@ -88,9 +89,10 @@ export default function App({ mode, onSwitchMode }) {
     if (closeForTour) openPanel(null)
   }, [closeForTour, tour.index, openPanel])
   // Hints 3 and 4 also hide the step sheet so the card has room.
-  const showSteps = walking && !closeForTour
+  const [doneFor, setDoneFor] = useState(null) // options whose arrived card was closed
+  const showSteps = walking && !closeForTour && doneFor !== trip.options
   const [helpedFor, setHelpedFor] = useState(null)
-  const askHelped = live && walking && arrived && helpedFor !== trip.options
+  const askHelped = live && walking && arrived && !panel && helpedFor !== trip.options
   const answerHelped = useCallback(
     (a) => {
       logHelped(a)
@@ -115,12 +117,13 @@ export default function App({ mode, onSwitchMode }) {
   const bottomRef = useRef(null)
   const insets = useOverlayInsets([hudRef], [bottomRef])
   const [tourBox, setTourBox] = useState(null)
-  const mapInsets = tour.step ? tourInsets(tour.step.dock, tourBox, insets) : insets
+  const mapInsets = tour.step ? tourInsets(tourBox, insets) : insets
 
   // ----- timetable flow -----
   const runTimetable = useCallback(
     async (payload, draft) => {
       const res = await trip.sendTimetable(payload, draft)
+      if (!res) return // unreadable: the Snap sheet stays open to try again
       if (res.needsClarification) {
         setClarify({
           question: res.clarification?.question ?? 'Some details are missing — what are they?',
@@ -155,15 +158,16 @@ export default function App({ mode, onSwitchMode }) {
   const askTextRef = useRef(null)
   const startAsk = useCallback(async () => {
     trip.openPanel('ask')
+    setHeard('')
     if (!canListen()) {
       setAskPhase('type')
       return
     }
     setAskPhase('listening')
-    const heard = await listenOnce()
+    const heard = await listenOnce(9000, setHeard)
     if (heard) askTextRef.current?.(heard)
     else setAskPhase((p) => (p === 'listening' ? 'type' : p))
-  }, [trip, setAskPhase])
+  }, [trip, setAskPhase, setHeard])
 
   // Ask never picks a route for the user: it ends in RouteCompare, the
   // "where are you" picker, or place search prefilled with their words.
@@ -185,10 +189,11 @@ export default function App({ mode, onSwitchMode }) {
     async (text) => {
       if (!text?.trim()) return
       trip.openPanel('ask')
+      setHeard('')
       setAskPhase('thinking')
       afterAsk(await trip.runAsk({ text }))
     },
-    [trip, afterAsk, setAskPhase],
+    [trip, afterAsk, setAskPhase, setHeard],
   )
   useEffect(() => {
     askTextRef.current = askText
@@ -418,6 +423,7 @@ export default function App({ mode, onSwitchMode }) {
                 <AskSheet
                   key="ask"
                   phase={askPhase}
+                  heard={heard}
                   answer={trip.askAnswer}
                   chips={traceChips(trip.trace)}
                   onAskText={askText}
@@ -425,6 +431,7 @@ export default function App({ mode, onSwitchMode }) {
                     stopListening()
                     setPanel(null)
                     setAskPhase(null)
+                    setHeard('')
                   }}
                 />
               )}
@@ -436,6 +443,7 @@ export default function App({ mode, onSwitchMode }) {
                   onTick={tickStep}
                   onRewind={trip.rewindStep}
                   destination={trip.to}
+                  onDone={() => setDoneFor(trip.options)}
                 />
               ) : (
                 panel === 'route' && trip.options && (
@@ -449,6 +457,7 @@ export default function App({ mode, onSwitchMode }) {
                       tour.signal('routeChosen')
                       trip.chooseRoute(kind)
                       setWalkingFor(trip.options)
+                      setDoneFor(null)
                     }}
                     onClose={() => trip.openPanel(null)}
                     fromAsk={!!trip.askAnswer && trip.askAnswer.options === trip.options}
