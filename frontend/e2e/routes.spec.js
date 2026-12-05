@@ -32,7 +32,7 @@ for (const [from, to, name] of PAIRS) {
     await page.getByRole('button', { name: 'Rewind to last step' }).click({ force: true })
     await expect(steps).toContainText('Step 1 of')
     await page.getByRole('button', { name: /Mark step 1 done/ }).click({ force: true })
-    await page.getByRole('button', { name: 'Undo' }).click({ force: true })
+    await page.getByRole('button', { name: 'Rewind to last step' }).click({ force: true })
     await expect(steps).toContainText('Step 1 of')
     for (let i = 1; i < 8 && !(await steps.innerText()).includes("You're here"); i++) {
       await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })

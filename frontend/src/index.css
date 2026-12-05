@@ -207,3 +207,8 @@ body {
 /* guided tour (Demo mode) */
 .tour-ring { border: 2px solid var(--color-periwinkle-deep); border-radius: var(--radius-card); box-shadow: 0 0 0 4px rgba(108, 140, 255, .18); }
 .tour-next { background: var(--color-ink); color: var(--color-surface); }
+
+/* top layout: count badge on the calendar's corner, next-up card, compact tour card */
+.count-badge-corner { position: absolute; top: -8px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 15px; }
+.next-up { background: rgba(255, 255, 255, .88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.tour-card { background: rgba(255, 255, 255, .94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--color-line); border-radius: var(--radius-card); }

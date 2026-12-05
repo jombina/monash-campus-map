@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { openApp, routeVia, shot } from './helpers.js'
+import { openApp, routeVia, shot, overlaps, pinsInView } from './helpers.js'
+
+const TARGETS = ['[aria-label="Compare routes"]', 'button[aria-label^="Weather:"]', 'header button[aria-expanded]', 'button[aria-label="Ask voice assistant"]']
 
 // Demo mode works with /route unreachable: every bundled pair is answered
 // from the app itself.
@@ -57,7 +59,7 @@ test('Guided tour: four hints once, Skip, reopen from ?', async ({ page }) => {
   const card = page.getByRole('dialog', { name: 'Tip' })
   const texts = [
     'Hot at 2pm. Compare: 46 m in the sun vs 0 m covered.',
-    'Tap the weather. Watch the route change.',
+    'Clear = fastest way. Hot, rain or haze = least exposed way.',
     'Open your classes. Tap one to find the room.',
     'Ask in Manglish, type or speak.',
   ]
@@ -70,6 +72,21 @@ test('Guided tour: four hints once, Skip, reopen from ?', async ({ page }) => {
     if (b) {
       const a = await card.boundingBox()
       expect(a.y + a.height).toBeLessThanOrEqual(b.y)
+    }
+    // ...nor its own target (hint 3 also with the classes list open).
+    const target = page.locator(TARGETS[i]).first()
+    const a = await card.boundingBox()
+    expect(overlaps(a, await target.boundingBox())).toBe(false)
+    await pinsInView(page, card)
+    if (i === 2) {
+      // The classes list is a picker over the map: it may cover the route,
+      // but never the hint card or the locate button.
+      await page.locator(TARGETS[2]).click()
+      const list = page.getByRole('list', { name: 'Upcoming' })
+      await expect(list).toBeVisible()
+      await page.waitForTimeout(700)
+      expect(overlaps(await card.boundingBox(), await list.boundingBox())).toBe(false)
+      await expect(page.getByRole('button', { name: /Where am I/ })).toBeHidden()
     }
     await shot(page, `demo-tour-${i + 1}`)
     await card.getByRole('button', { name: i === texts.length - 1 ? 'Done' : 'Next' }).click()

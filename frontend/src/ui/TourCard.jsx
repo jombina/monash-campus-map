@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { cardPlacement } from '../state/tour.js'
 import { press } from './motion/presets.js'
@@ -28,12 +28,43 @@ function useTargetRect(selector) {
   return rect
 }
 
-// One hint card with Next and Skip, plus a pulsing ring on its target.
-export default function TourCard({ step, index, total, onNext, onSkip }) {
+// Bottom edge of the top bar, where top-docked cards start.
+function useBarBottom(active) {
+  const [bottom, setBottom] = useState(72)
+  useEffect(() => {
+    if (!active) return undefined
+    const measure = () => setBottom(Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 72))
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [active])
+  return bottom
+}
+
+// One small hint card with Next and Skip, docked above the bottom overlays
+// (bottomInset) or under the top bar per step, plus a pulsing ring on its
+// target. Reports its box so the map can keep the route clear of it.
+export default function TourCard({ step, index, total, onNext, onSkip, bottomInset, onHeight }) {
   const rect = useTargetRect(step?.target)
   const reduce = useReducedMotion()
-  const place = cardPlacement(rect, typeof window === 'undefined' ? 844 : window.innerHeight)
+  const barBottom = useBarBottom(!!step)
+  const place = cardPlacement(step?.dock, barBottom, bottomInset)
   const last = index === total - 1
+  const cardRef = useRef(null)
+  useEffect(() => {
+    if (!step) {
+      onHeight?.(null)
+      return undefined
+    }
+    const el = cardRef.current
+    if (!el) return undefined
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect()
+      onHeight?.({ top: r.top, bottom: r.bottom, height: r.height })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [step, onHeight])
 
   return (
     <AnimatePresence>
@@ -49,7 +80,7 @@ export default function TourCard({ step, index, total, onNext, onSkip }) {
               transition={reduce ? { duration: 0.2 } : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
             />
           )}
-          <div className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg" style={place}>
+          <div ref={cardRef} className="absolute inset-x-0 mx-auto w-full max-w-[390px] px-gutter-lg" style={place}>
             <motion.section
               key={step.id}
               role="dialog"
@@ -58,9 +89,9 @@ export default function TourCard({ step, index, total, onNext, onSkip }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12 }}
               transition={cardSpring}
-              className="mode-surface pointer-events-auto px-gutter-lg pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm"
+              className="tour-card pointer-events-auto px-gutter-md pt-gutter-sm pb-gutter-xs flex flex-col gap-gutter-xs"
             >
-              <p className="text-label-lg font-semibold text-ink">{step.text}</p>
+              <p className="text-label-md font-semibold text-ink">{step.text}</p>
               <div className="flex items-center gap-gutter-sm">
                 <span className="text-sheet-secondary text-ink-2 tabular-nums flex-1">{index + 1} / {total}</span>
                 {!last && (
@@ -77,20 +108,5 @@ export default function TourCard({ step, index, total, onNext, onSkip }) {
         </div>
       )}
     </AnimatePresence>
-  )
-}
-
-// Small "?" next to the mode badge that replays the tour.
-export function TourButton({ onClick }) {
-  return (
-    <motion.button
-      {...press}
-      type="button"
-      onClick={onClick}
-      aria-label="Show tips"
-      className="mode-badge shrink-0 w-[var(--spacing-touch)] h-[var(--spacing-touch)] flex items-center justify-center text-ink-2"
-    >
-      <span className="icon text-[20px]" aria-hidden="true">help</span>
-    </motion.button>
   )
 }

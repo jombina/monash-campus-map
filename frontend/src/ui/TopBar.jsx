@@ -1,5 +1,4 @@
 import { motion } from 'motion/react'
-import { UpcomingChip } from './Upcoming.jsx'
 import { press } from './motion/presets.js'
 
 const WEATHER = {
@@ -9,14 +8,13 @@ const WEATHER = {
   Hot: { icon: 'thermostat', label: 'Hot' },
 }
 
-// One glass bar: [weather chip] [Upcoming chip, remaining width] [search
-// icon]. Fixed widths on the ends leave the Upcoming chip the rest, so it
-// truncates the title (never the time). walkMinutes / weatherData feed the
-// chip's leave-by line (leaveBy.js; the fetch lives in state, not here).
-export default function TopBar({ upcoming, weather, onWeather, onUpcoming, upcomingOpen, onSearch, walkMinutes, weatherData }) {
+// One glass bar with three buttons only: weather, classes (count badge on
+// the calendar's corner, opens the Upcoming list), search. The next class
+// and the answer live in the next-up card below, not in the bar.
+export default function TopBar({ weather, onWeather, count, onClasses, classesOpen, onSearch }) {
   const w = WEATHER[weather] ?? WEATHER.Clear
   return (
-    <header className="hud-enter glass-strong rounded-full min-h-[56px] pl-gutter-xs pr-gutter-xs py-gutter-xs flex items-center gap-gutter-xs">
+    <header className="hud-enter glass-strong rounded-full min-h-[56px] px-gutter-xs py-gutter-xs flex items-center gap-gutter-xs">
       <motion.button
         {...press}
         type="button"
@@ -28,14 +26,28 @@ export default function TopBar({ upcoming, weather, onWeather, onUpcoming, upcom
         <span className="text-label-md font-bold">{w.label}</span>
       </motion.button>
 
-      <UpcomingChip items={upcoming} onToggle={onUpcoming} open={upcomingOpen} walkMinutes={walkMinutes} weatherData={weatherData} />
+      <span className="flex-1" />
+
+      <motion.button
+        {...press}
+        type="button"
+        onClick={onClasses}
+        aria-label={count ? `Classes, ${count} items` : 'Add your timetable'}
+        aria-expanded={classesOpen}
+        className="btn-spring shrink-0 w-12 h-12 rounded-full bg-lavender/90 border border-white flex items-center justify-center text-periwinkle-deep"
+      >
+        <span className="relative inline-flex">
+          <span className="icon text-[22px]" aria-hidden="true">{count ? 'event_upcoming' : 'calendar_add_on'}</span>
+          {count > 0 && <span className="count-badge count-badge-corner" aria-hidden="true">{count}</span>}
+        </span>
+      </motion.button>
 
       <motion.button
         {...press}
         type="button"
         onClick={onSearch}
         aria-label="Search campus"
-        className="btn-spring shrink-0 w-11 h-11 rounded-full bg-white/95 border border-white flex items-center justify-center text-periwinkle-deep"
+        className="btn-spring shrink-0 w-12 h-12 rounded-full bg-white/95 border border-white flex items-center justify-center text-periwinkle-deep"
       >
         <span className="icon text-[20px]" aria-hidden="true">search</span>
       </motion.button>

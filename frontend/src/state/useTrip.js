@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useReducer } from 'react'
+import { useCallback, useEffect, useMemo, useState, useReducer } from 'react'
 import { places } from '../data/places.js'
 import { buildSteps } from './routeSteps.js'
 import { initial, reducer, traceChips } from './tripState.js'
@@ -21,7 +21,6 @@ export function useTrip() {
   const [state, dispatch] = useReducer(reducer, initial)
   const [weather, setWeather] = useState('Clear')
   const [weatherSweep, setWeatherSweep] = useState(0)
-  const undoRef = useRef(null)
 
   // Actions are rebuilt when weather or the snapped position changes, so
   // each call resolves with the values from the latest render (no stale
@@ -83,7 +82,6 @@ export function useTrip() {
 
   const tickStep = useCallback(() => {
     if (!stepData || state.stepIndex >= stepData.steps.length - 1) return
-    undoRef.current = { index: state.stepIndex }
     dispatch({ type: 'tick', index: state.stepIndex + 1 })
   }, [stepData, state.stepIndex])
 

@@ -1,5 +1,6 @@
 import { sampleRouteFor } from '../data/sampleRoutes.js'
-import { places } from '../data/places.js'
+import { places, findPlace } from '../data/places.js'
+import { coveredWalkMinutes } from './leaveBy.js'
 
 // The Demo mode landing (pure data): a hot afternoon walk from Auditorium 2
 // to the Library on Level 3, using the bundled MazeMap route, plus a
@@ -55,3 +56,11 @@ export function sampleMoment(now = new Date()) {
 
 // Which option the map draws for a weather: covered unless the sky is clear.
 export const previewFor = (weather) => (weather === 'Clear' ? 'fastest' : 'covered')
+
+// Covered walk minutes from Aud 2 to a class, from the bundled routes (Demo
+// mode's stand-in for the live leave-by route call).
+export function sampleWalkMinutes(item) {
+  const to = findPlace(item?.raw?.room ?? item?.raw?.venue ?? '')
+  const r = to ? sampleRouteFor(AUD2, to.id) : null
+  return r ? coveredWalkMinutes(r.covered ?? r.fastest) : null
+}

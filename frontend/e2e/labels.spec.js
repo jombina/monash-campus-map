@@ -8,7 +8,7 @@ async function placedLabels(page) {
     const f = (await map.getSource('route-labels').getData()).features
     const lng = f.reduce((s, x) => s + x.geometry.coordinates[0], 0) / f.length
     const lat = f.reduce((s, x) => s + x.geometry.coordinates[1], 0) / f.length
-    map.jumpTo({ center: [lng, lat], zoom: 18.6 })
+    map.jumpTo({ center: [lng, lat], zoom: 18.6, padding: { top: 0, bottom: 0, left: 0, right: 0 } })
     await new Promise((r) => map.once('idle', r))
   })
   await page.waitForTimeout(800)
@@ -34,6 +34,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 
 async function checkRoute(page, name) {
   await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
+  await page.waitForTimeout(2500) // the camera re-fits to the freed space first
   const { ends, rooms } = await placedLabels(page)
   await shot(page, `labels-${name}`)
   expect(ends.map((e) => e.kind).sort()).toEqual(['end', 'start'])

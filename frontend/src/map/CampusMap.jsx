@@ -15,7 +15,9 @@ import { useRadarOverlay } from './useRadarOverlay.js'
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
 const SIDE_ON_BEARING = -115
 const EMPTY = { type: 'FeatureCollection', features: [] }
-const PADDING = { top: 200, bottom: 390, left: 50, right: 50 }
+// Default overlay insets until the app measures them (insets prop).
+const DEFAULT_INSETS = { top: 200, bottom: 390 }
+const SIDE_PAD = 40
 
 function hideBasemapBuildings(map) {
   for (const layer of map.getStyle().layers) {
@@ -23,7 +25,7 @@ function hideBasemapBuildings(map) {
   }
 }
 
-export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, weather = 'Clear', onTap }) {
+export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, weather = 'Clear', insets = DEFAULT_INSETS, onTap }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const deckRef = useRef(null)
@@ -99,20 +101,23 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (target) markers.push(...createDestinationPin(map, target, { pulse: true, label: path?.length > 1 && target === to ? null : pinLabel(target) }))
     if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev)))
 
+    // Fit inside the area the overlays leave open (top HUD, bottom sheets).
+    const padding = { top: insets.top, bottom: insets.bottom, left: SIDE_PAD, right: SIDE_PAD }
     if (path?.length > 1) {
       const bounds = path.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
       // A route that changes floor is viewed side-on so its height reads as 3D.
       const bearing = path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
-      const camera = map.cameraForBounds(bounds, { padding: PADDING, maxZoom: 18.2, bearing })
-      map.flyTo({ ...camera, pitch: 60, bearing, duration: 1600 })
+      const camera = map.cameraForBounds(bounds, { padding, maxZoom: 18.2, bearing, pitch: 60 })
+      // No fit when the overlays leave too little room: keep the camera.
+      if (camera) map.flyTo({ ...camera, pitch: 60, bearing, duration: 1600 })
     } else if (target) {
-      map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding: { top: 120, bottom: 160 } })
+      map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding })
     }
 
     return () => {
       markers.forEach((m) => m?.remove())
     }
-  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition])
+  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition, insets.top, insets.bottom])
 
   // Static route line (MapLibre) under the deck.gl walking trail; both clear with the route.
   useEffect(() => {

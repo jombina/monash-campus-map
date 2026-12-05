@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
 
 const CHIP_BG = {
@@ -8,26 +7,11 @@ const CHIP_BG = {
 }
 
 // Step route sheet: ONE instruction at a time ("Step N of M"), tick to
-// advance, "Rewind to last step" (disabled on step 1), Undo toast 3s,
-// confetti on arrival.
-export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onUndo }) {
-  const [undo, setUndo] = useState(false)
-  const timerRef = useRef(null)
+// advance, "Rewind to last step" (disabled on step 1), confetti on arrival.
+export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination }) {
   const last = steps.length - 1
   const arrived = stepIndex >= last
   const step = steps[Math.min(stepIndex, last)]
-  const prevIndex = useRef(stepIndex)
-
-  // The toast shows for 3s after a tick (forward move), not on rewind.
-  useEffect(() => {
-    if (stepIndex > prevIndex.current) {
-      setUndo(true)
-      clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => setUndo(false), 3000)
-    }
-    prevIndex.current = stepIndex
-    return () => clearTimeout(timerRef.current)
-  }, [stepIndex])
 
   return (
     <Sheet label="Route steps">
@@ -98,16 +82,6 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
         </div>
       )}
 
-      {undo && stepIndex > 0 && !arrived && (
-        <div className="flex justify-center">
-          <div className="glass-strong rounded-full px-gutter-md py-gutter-xs flex items-center gap-gutter-sm">
-            <span className="text-label-sm font-semibold text-ink">Step {stepIndex} done</span>
-            <button type="button" onClick={() => { setUndo(false); onUndo() }} className="text-label-sm font-semibold text-periwinkle-deep underline">
-              Undo
-            </button>
-          </div>
-        </div>
-      )}
     </Sheet>
   )
 }

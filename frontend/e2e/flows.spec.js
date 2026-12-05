@@ -39,9 +39,9 @@ test('Snap paste -> classes in Upcoming -> tap row routes', async ({ page }) => 
   await shot(page, 'upcoming-after-paste')
   await expect(page.getByRole('list', { name: 'Upcoming' })).toContainText('FIT')
   await page.waitForTimeout(2000) // list auto-collapses
-  await expect(page.getByRole('button', { name: /Next: .*[Ll]eave/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Next up: .*Leave/ })).toBeVisible()
   await shot(page, 'topbar-next-class')
-  await page.getByRole('button', { name: /^Next:/ }).click()
+  await page.getByRole('button', { name: /^Classes/ }).click()
   const list = page.getByRole('list', { name: 'Upcoming' })
   await expect(list).toBeVisible()
   await list.getByRole('listitem').filter({ hasText: 'FIT' }).first().click({ force: true })
@@ -64,7 +64,7 @@ test('Upcoming closes by chip, swipe and map tap', async ({ page }) => {
   await openApp(page)
   await pasteTimetable(page)
   await page.waitForTimeout(2600)
-  const chip = page.getByRole('button', { name: /^Next:/ })
+  const chip = page.getByRole('button', { name: /^Classes/ })
   const list = page.getByRole('list', { name: 'Upcoming' })
   await chip.click(); await expect(list).toBeVisible()
   await chip.click(); await expect(list).toBeHidden()
@@ -79,6 +79,8 @@ test('Upcoming closes by chip, swipe and map tap', async ({ page }) => {
 
 test('Where am I: GPS on campus -> dot + toast', async ({ page }) => {
   await openApp(page)
+  // The locate button hides while a sheet is open (Demo mode lands on Route compare).
+  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   await page.getByRole('button', { name: /Where am I/ }).click()
   await expect(page.getByText(/You're near/)).toBeVisible()
   await shot(page, 'locate-gps')
@@ -90,6 +92,7 @@ test.describe('GPS denied', () => {
   test('Where am I: denied -> picker with photo option', async ({ page }) => {
     await openApp(page, { mode: 'user' })
     await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
+    await page.getByRole('button', { name: 'Close' }).first().click()
     await page.getByRole('button', { name: /Where am I/ }).click()
     await expect(page.getByText(/Where are you/)).toBeVisible({ timeout: 15000 })
     await page.waitForTimeout(600)
@@ -154,7 +157,7 @@ test('Events: pin -> card -> Route', async ({ page }) => {
   await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   const pin = page.locator('.maplibregl-marker').filter({ has: page.locator('text=star') }).first()
   await expect(pin).toBeVisible()
-  await pin.click({ force: true })
+  await pin.dispatchEvent('click') // the pin may sit under the locate button
   await page.waitForTimeout(600)
   await shot(page, 'event-card')
   await page.getByRole('button', { name: /Route/ }).first().click({ force: true })
@@ -181,7 +184,7 @@ test('Upcoming with events only offers Add your timetable', async ({ page }) => 
   // User mode starts with no timetable (Demo mode has the sample week).
   await openApp(page, { mode: 'user' })
   await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
-  await page.getByRole('button', { name: /^Next:|Add your timetable/ }).click()
+  await page.getByRole('button', { name: /^Classes|Add your timetable/ }).click()
   await page.getByRole('button', { name: 'Add your timetable' }).click({ force: true })
   await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
 })
@@ -191,7 +194,7 @@ test('Event poster from Upcoming -> pin -> Route compare', async ({ page }) => {
   // The real /event saves to the backend's store; keep test runs from adding events.
   await page.route((u) => new URL(u).pathname === '/event', (r) => r.fulfill({ json: POSTER_EVENT }))
   await setWeather(page, 'Rain')
-  await page.getByRole('button', { name: /^Next:|Add your timetable/ }).click()
+  await page.getByRole('button', { name: /^Classes|Add your timetable/ }).click()
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Add event poster' }).click({ force: true })
   await (await chooser).setFiles('e2e/fixtures/timetable.png')

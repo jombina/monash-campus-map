@@ -57,3 +57,31 @@ export async function routeVia(page, fromQ, toQ) {
 
 export const shot = (page, name) => page.screenshot({ path: `e2e/screenshots/${test_project(page)}-${name}.png` })
 const test_project = (page) => `${page.viewportSize().width}`
+
+export const overlaps = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+// Start and end pins sit in the map area the overlays leave open: below the
+// top HUD and above the bottom sheets/dock (and above `extra`, e.g. a tour card).
+export async function pinsInView(page, extra) {
+  await page.waitForTimeout(2200) // camera fly
+  const hud = await page.locator('header').locator('xpath=..').boundingBox()
+  const bottom = await page.getByRole('button', { name: 'Ask voice assistant' }).locator('xpath=ancestor::div[contains(@class,"z-20")][1]').boundingBox()
+  let floor = bottom.y
+  let ceiling = hud.y + hud.height
+  if (extra) {
+    const e = await extra.boundingBox().catch(() => null)
+    const mid = page.viewportSize().height / 2
+    if (e && e.y + e.height / 2 < mid) ceiling = Math.max(ceiling, e.y + e.height)
+    else if (e) floor = Math.min(floor, e.y)
+  }
+  const pins = page.locator('.maplibregl-marker').filter({ has: page.locator('text=place') }).or(page.locator('.maplibregl-marker').filter({ has: page.locator('div[style*="FF8A7A"]') }))
+  const n = await pins.count()
+  expect(n).toBeGreaterThanOrEqual(1)
+  for (let i = 0; i < n; i++) {
+    const b = await pins.nth(i).boundingBox()
+    if (!b) continue
+    const cy = b.y + b.height / 2
+    expect(cy).toBeGreaterThan(ceiling)
+    expect(cy).toBeLessThan(floor)
+  }
+}

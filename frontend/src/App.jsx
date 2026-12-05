@@ -24,13 +24,16 @@ import { itemToPlace } from './search/itemToPlace.js'
 import { metresFromCampus, ON_CAMPUS_M } from './data/campusView.js'
 import { locate } from './device/position.js'
 import { APP_NAME } from './config.js'
-import ModeBadge from './ui/ModeBadge.jsx'
-import AnswerLine from './ui/AnswerLine.jsx'
+import ModePill from './ui/ModePill.jsx'
+import NextUpCard from './ui/NextUpCard.jsx'
+import { useOverlayInsets } from './ui/useOverlayInsets.js'
+import { nextUpLines } from './state/nextUp.js'
+import { sampleWalkMinutes } from './state/sampleMoment.js'
+import { tourInsets } from './state/tour.js'
 import WeatherAtmosphere from './ui/WeatherAtmosphere.jsx'
-import TourCard, { TourButton } from './ui/TourCard.jsx'
+import TourCard from './ui/TourCard.jsx'
 import { useTour } from './state/useTour.js'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
-import WeatherLineSlot from './ui/WeatherLineSlot.jsx'
 import { isUserMode } from './state/mode.js'
 import { answerLine } from './state/answerLine.js'
 import { useModeSetup } from './state/useModeSetup.js'
@@ -52,7 +55,6 @@ export default function App({ mode, onSwitchMode }) {
   const live = isUserMode(mode.id)
   const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
   const [clarify, setClarify] = useState(null) // {question, draft, known}
-  const undoRef = useRef(0)
   const [focusPin, setFocusPin] = useState(null)
   // Steps show only after a route card is picked for the current options.
   const [walkingFor, setWalkingFor] = useState(null)
@@ -101,6 +103,17 @@ export default function App({ mode, onSwitchMode }) {
   // Covered walk minutes for the next class (live mode, one route call).
   const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming, snapPosition: trip.snapPosition })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
+  // Next-up card: Demo mode times the walk from the bundled routes.
+  const nextItem = upcoming[0] ?? null
+  const walkMinutes = live ? leaveWalkMinutes : sampleWalkMinutes(nextItem)
+  const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null)
+
+  // Overlay heights pad the map camera so the route stays in the open area.
+  const hudRef = useRef(null)
+  const bottomRef = useRef(null)
+  const insets = useOverlayInsets([hudRef], [bottomRef])
+  const [tourBox, setTourBox] = useState(null)
+  const mapInsets = tour.step ? tourInsets(tour.step.dock, tourBox, insets) : insets
 
   // ----- timetable flow -----
   const runTimetable = useCallback(
@@ -123,7 +136,7 @@ export default function App({ mode, onSwitchMode }) {
         trip.openPanel(null)
       }, 2000)
     },
-    [trip],
+    [trip, setClarify],
   )
 
   const answerClarify = useCallback(
@@ -148,7 +161,7 @@ export default function App({ mode, onSwitchMode }) {
     const heard = await listenOnce()
     if (heard) askTextRef.current?.(heard)
     else setAskPhase((p) => (p === 'listening' ? 'type' : p))
-  }, [trip])
+  }, [trip, setAskPhase])
 
   // Ask never picks a route for the user: it ends in RouteCompare, the
   // "where are you" picker, or place search prefilled with their words.
@@ -164,7 +177,7 @@ export default function App({ mode, onSwitchMode }) {
     } else if (r.status !== 'route') {
       trip.openPanel(null)
     }
-  }, [trip])
+  }, [trip, setAskPhase, setPendingAsk, setSearchQuery])
 
   const askText = useCallback(
     async (text) => {
@@ -173,7 +186,7 @@ export default function App({ mode, onSwitchMode }) {
       setAskPhase('thinking')
       afterAsk(await trip.runAsk({ text }))
     },
-    [trip, afterAsk],
+    [trip, afterAsk, setAskPhase],
   )
   useEffect(() => {
     askTextRef.current = askText
@@ -186,7 +199,7 @@ export default function App({ mode, onSwitchMode }) {
       afterAsk(r)
       setPendingAsk(null)
     },
-    [trip, pendingAsk, afterAsk],
+    [trip, pendingAsk, afterAsk, setPendingAsk],
   )
 
   // ----- upcoming row flow: fly to the room, then route from the user's
@@ -216,7 +229,7 @@ export default function App({ mode, onSwitchMode }) {
       }
       trip.openPanel('start')
     },
-    [trip],
+    [trip, setFocusPin, setLocateBusy, setPendingDest],
   )
 
   // Event poster: placed on the map, then routed like any Upcoming row.
@@ -235,7 +248,7 @@ export default function App({ mode, onSwitchMode }) {
       await trip.planFromTo(start, pendingDest)
       setPendingDest(null)
     },
-    [trip, pendingDest],
+    [trip, pendingDest, setPendingDest],
   )
 
   // ----- routing helpers -----
@@ -249,7 +262,7 @@ export default function App({ mode, onSwitchMode }) {
     const r = await trip.locateMe()
     setLocateBusy(false)
     return r
-  }, [trip])
+  }, [trip, setLocateBusy])
 
   const locatePhoto = useCallback(
     async (photo) => {
@@ -259,10 +272,7 @@ export default function App({ mode, onSwitchMode }) {
     [trip],
   )
 
-  const tickStep = useCallback(() => {
-    undoRef.current = trip.stepIndex
-    trip.tickStep()
-  }, [trip])
+  const tickStep = trip.tickStep
 
   const weatherSweep = trip.weatherSweep
   const radarOn = radarVisible(trip.weather, walking)
@@ -295,6 +305,7 @@ export default function App({ mode, onSwitchMode }) {
           snapPosition={trip.snapPosition}
           radarOn={radarOn}
           weather={trip.weather}
+          insets={mapInsets}
           onTap={onMapTap}
         />
         <div key={weatherSweep} className={`weather-tint pointer-events-none absolute inset-0 tint-${trip.weather.toLowerCase()}`} />
@@ -303,26 +314,27 @@ export default function App({ mode, onSwitchMode }) {
         <WeatherAtmosphere weather={trip.weather} />
       </div>
 
-      {/* top HUD: one glass bar + the Upcoming drop-down under it */}
-      <div className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
+      {/* top HUD: three-button bar, next-up card + mode pill, Upcoming list */}
+      <div ref={hudRef} className="relative z-20 px-gutter-lg pt-gutter-md flex flex-col gap-gutter-sm">
         <TopBar
-          upcoming={upcoming}
           weather={trip.weather}
           onWeather={onWeatherTap}
-          onUpcoming={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
-          upcomingOpen={panel === 'upcoming'}
+          count={upcoming.length}
+          onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
+          classesOpen={panel === 'upcoming'}
           onSearch={() => setPanel('search')}
-          walkMinutes={leaveWalkMinutes}
-          weatherData={live ? liveData : null}
         />
         {panel !== 'upcoming' && (
-          <div className="flex flex-col items-start gap-gutter-xs">
-            {answer && <AnswerLine answer={answer} weather={trip.weather} />}
-            {live && <WeatherLineSlot data={liveData} />}
-            <div className="flex items-center gap-gutter-xs">
-              <ModeBadge mode={mode} onSwitch={onSwitchMode} />
-              {!live && <TourButton onClick={tour.reopen} />}
-            </div>
+          <div className="flex items-start gap-gutter-sm">
+            <NextUpCard
+              lines={nextLines}
+              answer={answer}
+              weather={trip.weather}
+              liveLine={live ? liveData?.line ?? null : null}
+              onOpen={() => nextItem && routeFromUpcoming(nextItem)}
+            />
+            <span className="ml-auto" />
+            <ModePill mode={mode} onSwitch={onSwitchMode} onTour={live ? null : tour.reopen} />
           </div>
         )}
         <AnimatePresence>
@@ -346,7 +358,7 @@ export default function App({ mode, onSwitchMode }) {
       </div>
 
       {/* where am I: round button on the map's right edge */}
-      <LocateButton onClick={locateMe} busy={locateBusy || trip.busy === 'locate'} />
+      {!panel && !walking && <LocateButton onClick={locateMe} busy={locateBusy || trip.busy === 'locate'} />}
 
       {/* toast */}
       <div className="relative z-20 mt-auto pb-gutter-sm">
@@ -363,7 +375,7 @@ export default function App({ mode, onSwitchMode }) {
       </div>
 
       {/* bottom: active sheet + dock */}
-      <div className="relative z-20 flex flex-col gap-gutter-sm">
+      <div ref={bottomRef} className="relative z-20 flex flex-col gap-gutter-sm">
         {(panel || trip.options) && (
           <div className="px-gutter-sm">
             <AnimatePresence mode="wait">
@@ -412,7 +424,6 @@ export default function App({ mode, onSwitchMode }) {
                   stepIndex={trip.stepIndex}
                   onTick={tickStep}
                   onRewind={trip.rewindStep}
-                  onUndo={() => trip.setStep(undoRef.current)}
                   destination={trip.to}
                 />
               ) : (
@@ -437,7 +448,7 @@ export default function App({ mode, onSwitchMode }) {
           </div>
         )}
 
-        <TourCard step={tour.step} index={tour.index} total={tour.total} onNext={tour.next} onSkip={tour.skip} />
+        <TourCard step={tour.step} index={tour.index} total={tour.total} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
 
         <ActionPill onSnap={() => setPanel('snap')} onAsk={startAsk} busy={trip.busy} listening={askPhase === 'listening'} />
       </div>

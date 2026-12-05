@@ -3,11 +3,11 @@ import { motion } from 'motion/react'
 import { toastMotion } from './motion/presets.js'
 
 // One-line toast that slides in and out (parent wraps it in AnimatePresence).
-// Plain status lines auto-dismiss after 2 s; toasts with an action stay.
+// Plain status lines auto-dismiss after 3 s; toasts with an action stay.
 export default function Toast({ children, actionLabel, onAction, onAutoDismiss }) {
   useEffect(() => {
     if (actionLabel || !onAutoDismiss) return undefined
-    const t = setTimeout(() => onAutoDismiss(), 2000)
+    const t = setTimeout(() => onAutoDismiss(), 3000)
     return () => clearTimeout(t)
   }, [actionLabel, onAutoDismiss])
 

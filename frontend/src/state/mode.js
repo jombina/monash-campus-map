@@ -1,8 +1,8 @@
 // App modes (pure). Demo mode is simulated and never calls live services;
 // User mode is for campus testing with live weather, GPS and usage logging.
 export const MODES = {
-  demo: { id: 'demo', title: 'Demo mode', subtitle: 'For judges', badge: 'Demo · For judges', icon: 'play_circle' },
-  user: { id: 'user', title: 'User mode', subtitle: 'Real campus testing', badge: 'User · Live', icon: 'my_location' },
+  demo: { id: 'demo', title: 'Demo mode', short: 'Demo', subtitle: 'For judges', badge: 'Demo · For judges', icon: 'play_circle' },
+  user: { id: 'user', title: 'User mode', short: 'User', subtitle: 'Real campus testing', badge: 'User · Live', icon: 'my_location' },
 }
 
 export function parseMode(value) {
