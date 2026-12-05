@@ -8,6 +8,7 @@ services:
   - type: web
     name: monash-campus-map
     runtime: static
+    plan: free
     branch: campus-frontend
     rootDir: frontend
     buildCommand: npm ci && npm run build
@@ -27,6 +28,7 @@ services:
   - type: web
     name: naung-api
     runtime: python
+    plan: free
     branch: campus-backend
     rootDir: backend
     buildCommand: pip install -r requirements.txt
