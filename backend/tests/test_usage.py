@@ -98,6 +98,28 @@ def test_garbage_and_oversized_body_still_204(client, no_supabase):
     assert not no_supabase.exists()
 
 
+def test_tour_events_are_accepted(client, no_supabase):
+    r = client.post("/usage", json=_event(event="tour_step", props={"step": 2}))
+    assert r.status_code == 204
+    row = json.loads(no_supabase.read_text(encoding="utf-8").strip())
+    assert row["event"] == "tour_step"
+    assert row["props"] == {"step": 2}
+
+
+def test_tour_skipped_event_is_accepted(client, no_supabase):
+    r = client.post("/usage", json=_event(event="tour_skipped", props={"step": 0}))
+    assert r.status_code == 204
+    row = json.loads(no_supabase.read_text(encoding="utf-8").strip())
+    assert row["event"] == "tour_skipped"
+    assert row["props"] == {"step": 0}
+
+
+def test_tour_step_with_bad_props_rejected(client, no_supabase):
+    r = client.post("/usage", json=_event(event="tour_step", props={"step": {"n": 1}}))
+    assert r.status_code == 204
+    assert not no_supabase.exists()
+
+
 def test_summary_from_file(client, no_supabase):
     for ev, props, sid in [("session_start", {}, "aaaaaaaa-1"), ("route_viewed", {"fastestOpenM": 46}, "aaaaaaaa-1"),
                            ("session_start", {}, "bbbbbbbb-2"), ("helped", {"answer": "yes"}, "bbbbbbbb-2"),

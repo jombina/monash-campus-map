@@ -10,7 +10,7 @@ def with_key(fake_key):
     yield
 
 
-WAV_BYTES = b"RIFF0000WAVEfmt "  # tiny non-valid header; client is stubbed
+WAV_BYTES = b"RIFF0000WAVEfmt " + b"\x00" * 2048  # >1 KB; client is stubbed
 
 
 def test_asr_success(client, with_key, monkeypatch):
@@ -18,7 +18,92 @@ def test_asr_success(client, with_key, monkeypatch):
     monkeypatch.setattr(ia, "transcribe", lambda *a, **k: "where is the library")
     r = client.post("/api/asr", files={"audio": ("clip.webm", WAV_BYTES, "audio/webm")})
     assert r.status_code == 200
-    assert r.json()["text"] == "where is the library"
+    body = r.json()
+    assert body["ok"] is True
+    assert body["text"] == "where is the library"
+    assert body["source"] == "ilmu"
+
+
+def test_asr_chrome_webm_passes_metadata(client, with_key, monkeypatch):
+    """Chrome recording: filename + content type forwarded to ILMU, no language."""
+    import app.clients.ilmu_asr as ia
+    calls = {}
+
+    def fake_transcribe(data, filename="audio.webm", content_type="audio/webm"):
+        calls.update(filename=filename, content_type=content_type)
+        return "how do I get to the library lah"
+
+    monkeypatch.setattr(ia, "transcribe", fake_transcribe)
+    r = client.post("/api/asr", files={"audio": ("clip.webm", WAV_BYTES, "audio/webm")})
+    assert r.status_code == 200
+    assert calls == {"filename": "clip.webm", "content_type": "audio/webm"}
+    assert r.json()["text"] == "how do I get to the library lah"
+
+
+def test_asr_iphone_m4a_passes_metadata(client, with_key, monkeypatch):
+    """iPhone Safari recording (audio/mp4 .m4a): accepted, metadata forwarded."""
+    import app.clients.ilmu_asr as ia
+    calls = {}
+
+    def fake_transcribe(data, filename="audio.webm", content_type="audio/webm"):
+        calls.update(filename=filename, content_type=content_type)
+        return "图书馆在哪里"
+
+    monkeypatch.setattr(ia, "transcribe", fake_transcribe)
+    r = client.post("/api/asr", files={"audio": ("recording.m4a", WAV_BYTES, "audio/mp4")})
+    assert r.status_code == 200
+    assert calls == {"filename": "recording.m4a", "content_type": "audio/mp4"}
+    assert r.json()["text"] == "图书馆在哪里"
+
+
+def test_asr_no_language_param_sent(client, with_key, monkeypatch):
+    """English/Malay/Mandarin mixing: ILMU gets only the file, no language field."""
+    import requests
+
+    import app.clients.ilmu_asr as ia
+    calls = {}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"text": "mixed langs ok"}
+
+    def fake_post(url, headers=None, files=None, data=None, timeout=None):
+        calls.update(url=url, files=files, data=data)
+        return Resp()
+
+    monkeypatch.setattr(ia.requests, "post", fake_post)
+    monkeypatch.setenv("ILMU_API_KEY", "k")
+    ia.transcribe(WAV_BYTES, filename="clip.webm", content_type="audio/webm")
+    assert calls["files"]["file"][0] == "clip.webm"
+    assert "language" not in (calls["data"] or {})
+
+
+def test_asr_rejects_file_over_5mb(client, with_key):
+    big = b"\x00" * (5 * 1024 * 1024 + 1)
+    r = client.post("/api/asr", files={"audio": ("big.webm", big, "audio/webm")})
+    assert r.status_code == 413
+    body = r.json()
+    assert body["ok"] is False
+    assert body["message"]
+
+
+def test_asr_rejects_file_under_1kb(client, with_key):
+    r = client.post("/api/asr", files={"audio": ("tiny.webm", b"\x00" * 999, "audio/webm")})
+    assert r.status_code == 400
+    body = r.json()
+    assert body["ok"] is False
+    assert body["message"]
+
+
+def test_asr_accepts_1kb_boundary(client, with_key, monkeypatch):
+    import app.clients.ilmu_asr as ia
+    monkeypatch.setattr(ia, "transcribe", lambda *a, **k: "exactly one kb")
+    r = client.post("/api/asr", files={"audio": ("clip.webm", b"\x00" * 1024, "audio/webm")})
+    assert r.status_code == 200
+    assert r.json()["text"] == "exactly one kb"
 
 
 def test_asr_rejects_non_audio(client, with_key):

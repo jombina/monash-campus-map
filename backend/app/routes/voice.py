@@ -15,7 +15,17 @@ from app.fallbacks import voice as fb
 
 router = APIRouter(prefix="/api", tags=["voice"])
 
-MAX_AUDIO_BYTES = 15 * 1024 * 1024
+MAX_AUDIO_BYTES = 5 * 1024 * 1024
+MIN_AUDIO_BYTES = 1024
+
+# Chrome/Android send webm (sometimes tagged video/webm); iPhone Safari
+# records mp4 audio (.m4a). English, Malay and Mandarin may be mixed, so no
+# language parameter is sent to ILMU.
+_ALLOWED_AUDIO_TYPES = ("audio/webm", "video/webm", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/aac", "audio/mpeg", "audio/wav")
+
+
+def _audio_error(status: int, message: str) -> JSONResponse:
+    return JSONResponse({"ok": False, "message": message}, status_code=status)
 
 
 class TTSBody(BaseModel):
@@ -37,23 +47,24 @@ class RerankBody(BaseModel):
 
 @router.post("/asr")
 async def asr(audio: UploadFile = File(...)):
-    """Transcribe an audio clip -> {text}."""
-    if audio.content_type and not (audio.content_type.startswith("audio/")
-                                   or audio.content_type == "video/webm"):
-        raise HTTPException(415, "audio file required")
+    """Transcribe a phone audio clip -> {ok, text, source} or {ok: false}."""
+    ct = (audio.content_type or "").split(";")[0].strip().lower()
+    if ct and ct not in _ALLOWED_AUDIO_TYPES:
+        return _audio_error(415, "audio file required (webm or mp4/m4a)")
     data = await audio.read()
-    if not data:
-        raise HTTPException(400, "audio file is empty")
+    if len(data) < MIN_AUDIO_BYTES:
+        return _audio_error(400, "audio clip is too short to transcribe")
     if len(data) > MAX_AUDIO_BYTES:
-        raise HTTPException(413, "audio too large (max 15 MB)")
+        return _audio_error(413, "audio clip too large (max 5 MB)")
+    filename = audio.filename or ("recording.m4a" if ct in ("audio/mp4", "audio/m4a", "audio/x-m4a") else "audio.webm")
+    if not filename.lower().endswith((".webm", ".m4a", ".mp4", ".mp3", ".wav")):
+        filename += ".webm" if "webm" in ct or not ct else ".m4a"
     try:
-        text = ilmu_asr.transcribe(
-            data, filename=audio.filename or "audio.webm",
-            content_type=audio.content_type or "audio/webm")
+        text = ilmu_asr.transcribe(data, filename=filename, content_type=ct or "audio/webm")
     except Exception as e:
         # Honest failure: HTTP 200, ok=false, no made-up transcription.
         return {"ok": False, "message": f"ILMU transcription is unavailable right now. ({str(e)[:120]})"}
-    return {"text": text}
+    return {"ok": True, "text": text, "source": "ilmu"}
 
 
 @router.post("/tts")

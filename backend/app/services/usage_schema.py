@@ -4,7 +4,8 @@ import json
 
 from pydantic import BaseModel, Field, field_validator
 
-EVENTS = ("session_start", "timetable_added", "route_viewed", "route_started", "arrived", "helped")
+EVENTS = ("session_start", "timetable_added", "route_viewed", "route_started", "arrived", "helped",
+          "tour_step", "tour_skipped")
 MAX_PROPS_KEYS = 12
 MAX_PROPS_BYTES = 1024
 MAX_BODY_BYTES = 4096
