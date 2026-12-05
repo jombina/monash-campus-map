@@ -88,7 +88,7 @@ export default function TourCard({ step, index, total, done, onNext, onSkip, bot
               transition={cardSpring}
               className="tour-card flex-1 pointer-events-auto px-gutter-md pt-gutter-sm pb-gutter-xs flex flex-col justify-between gap-gutter-xs"
             >
-              <p className="text-label-md font-semibold text-ink">{step.text}</p>
+              <p className="text-label-md font-semibold text-ink">{index + 1}. {step.text}</p>
               <div className="flex items-center gap-gutter-sm">
                 <span className="flex-1 flex items-center gap-[6px]" aria-label={`Tip ${index + 1} of ${total}`}>
                   {Array.from({ length: total }, (_, i) => (
