@@ -1,83 +1,925 @@
 {
-  "meta": {
-    "note": "Hand-authored waypoint graph for demo: Building 6A levels 1-3 + library entrances. Coordinates from floors.geojson (MazeMap). Nodes are corridor positions; edges carry walk minutes.",
-    "walkSpeedMPerMin": 80
+ "meta": {
+  "note": "v2: corridor centerline along the room-row gap; ALC/open-span polys treated as corridor space; door stubs <=12m; edges validated vs enclosed rooms only",
+  "walkSpeedMPerMin": 80
+ },
+ "nodes": {
+  "L1w": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.59984194929777,
+   "desc": "L1 corridor"
   },
-  "nodes": {
-    "L1": {
-      "type": "corridor",
-      "building": "6A", "level": 1,
-      "lat": 3.063761, "lng": 101.600249,
-      "desc": "L1 corridor outside 6101"
-    },
-    "6101": {"type": "room", "building": "6A", "level": 1, "roomId": "6A-1-6101", "lat": 3.063761, "lng": 101.600249, "desc": "Room 6101"},
-    "6102": {"type": "room", "building": "6A", "level": 1, "roomId": "6A-1-6102", "lat": 3.063824, "lng": 101.600207, "desc": "Room 6102"},
-    "6103": {"type": "room", "building": "6A", "level": 1, "roomId": "6A-1-6103", "lat": 3.063937, "lng": 101.600109, "desc": "ALC 6103; lift lobby beside it"},
-    "liftL1": {"type": "lift", "building": "6A", "level": 1, "lat": 3.06396, "lng": 101.60008, "desc": "Lift beside 6103"},
-    "6106": {"type": "room", "building": "6A", "level": 1, "roomId": "6A-1-6106", "lat": 3.063607, "lng": 101.600348, "desc": "Room 6106"},
-    "canteen": {"type": "landmark", "building": "6A", "level": 1, "lat": 3.06355, "lng": 101.60032, "desc": "Canteen (stalls, Poke Bowl, Subway nearby)"},
-    "liftCafL1": {"type": "lift", "building": "6A", "level": 1, "lat": 3.06362, "lng": 101.60023, "desc": "Lift beside cafeteria"},
-    "maybank": {"type": "landmark", "building": "6A", "level": 1, "lat": 3.0633, "lng": 101.60042, "desc": "Maybank + kkmart"},
-    "6117": {"type": "room", "building": "6A", "level": 1, "roomId": "6A-1-6117A", "lat": 3.064241, "lng": 101.600021, "desc": "Auditorium 2 (6117A/B)"},
-    "toiletL1": {"type": "landmark", "building": "6A", "level": 1, "lat": 3.06406, "lng": 101.60017, "desc": "Toilets + water dispenser L1"},
-    "libEntranceL1": {"type": "landmark", "building": "7", "level": 1, "lat": 3.06420083, "lng": 101.60058482, "desc": "Library Learning & Commons entrance, level 1"},
-
-    "L2": {
-      "type": "corridor",
-      "building": "6A", "level": 2,
-      "lat": 3.063824, "lng": 101.600207,
-      "desc": "L2 corridor outside 6202"
-    },
-    "6206": {"type": "room", "building": "6A", "level": 2, "roomId": "6A-2-6206", "lat": 3.063316, "lng": 101.600335, "desc": "Room 6206"},
-    "6207": {"type": "room", "building": "6A", "level": 2, "roomId": "6A-2-6207", "lat": 3.063681, "lng": 101.600242, "desc": "Room 6207; lift beside it"},
-    "liftL2": {"type": "lift", "building": "6A", "level": 2, "lat": 3.06396, "lng": 101.60008, "desc": "Lift (same shaft as liftL1)"},
-    "6210": {"type": "room", "building": "6A", "level": 2, "roomId": "6A-2-6210", "lat": 3.064043, "lng": 101.600165, "desc": "Room 6210"},
-    "6211": {"type": "room", "building": "6A", "level": 2, "roomId": "6A-2-6211", "lat": 3.064036, "lng": 101.600156, "desc": "Room 6211"},
-    "6212": {"type": "room", "building": "6A", "level": 2, "roomId": "6A-2-6212", "lat": 3.06405, "lng": 101.600021, "desc": "Room 6212"},
-    "eiHub": {"type": "landmark", "building": "6A", "level": 2, "lat": 3.064059, "lng": 101.600188, "desc": "Monash EI Hub; lift beside it"},
-    "liftEiL2": {"type": "lift", "building": "6A", "level": 2, "lat": 3.064062, "lng": 101.600013, "desc": "Lift beside EI Hub"},
-    "toiletL2": {"type": "landmark", "building": "6A", "level": 2, "lat": 3.06406, "lng": 101.60017, "desc": "Toilets + water dispenser L2"},
-    "libEntranceL2": {"type": "landmark", "building": "7", "level": 2, "lat": 3.0642596, "lng": 101.60052318, "desc": "Library Learning & Commons entrance, level 2"},
-
-    "L3": {
-      "type": "corridor",
-      "building": "6A", "level": 3,
-      "lat": 3.063774, "lng": 101.600249,
-      "desc": "L3 corridor outside 6304"
-    },
-    "6302": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6302", "lat": 3.063568, "lng": 101.600266, "desc": "ALC 6302"},
-    "6303": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6303", "lat": 3.063681, "lng": 101.600242, "desc": "ALC 6303; lift in front"},
-    "6304": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6304", "lat": 3.063774, "lng": 101.600249, "desc": "Room 6304"},
-    "6305": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6305", "lat": 3.063789, "lng": 101.600294, "desc": "Room 6305"},
-    "6306": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6306", "lat": 3.063796, "lng": 101.600309, "desc": "Room 6306"},
-    "6307": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6307", "lat": 3.063801, "lng": 101.600332, "desc": "Room 6307; lift in front"},
-    "6308": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6308", "lat": 3.064101, "lng": 101.600034, "desc": "Room 6308"},
-    "6309": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6309", "lat": 3.064053, "lng": 101.600178, "desc": "Room 6309"},
-    "6310": {"type": "room", "building": "6A", "level": 3, "roomId": "6A-3-6310", "lat": 3.064043, "lng": 101.600165, "desc": "Room 6310"},
-    "owl": {"type": "landmark", "building": "6A", "level": 3, "lat": 3.064227, "lng": 101.599894, "desc": "O.W.L (study area)"},
-    "liftL3": {"type": "lift", "building": "6A", "level": 3, "lat": 3.06396, "lng": 101.60008, "desc": "Lift in front 6303 (same shaft as liftL1)"},
-    "liftEiL3": {"type": "lift", "building": "6A", "level": 3, "lat": 3.064062, "lng": 101.600013, "desc": "Lift in front 6307 (same shaft as liftEiL2)"},
-    "prayerRoom": {"type": "landmark", "building": "6A", "level": 3, "lat": 3.064207, "lng": 101.600008, "desc": "Prayer room"},
-    "toiletL3": {"type": "landmark", "building": "6A", "level": 3, "lat": 3.06406, "lng": 101.60017, "desc": "Toilets + water dispenser L3"},
-    "libEntranceL3": {"type": "landmark", "building": "7", "level": 3, "lat": 3.06415758, "lng": 101.60035572, "desc": "Library Learning & Commons entrance, level 3 (glass doors)"}
+  "L1c0": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.599997,
+   "desc": "L1 corridor"
   },
-  "edges": [
-    ["L1", "6101", 0.3], ["6101", "6102", 0.4], ["6102", "6103", 0.7], ["6103", "liftL1", 0.2],
-    ["L1", "6106", 0.6], ["6106", "canteen", 0.5], ["canteen", "liftCafL1", 0.3],
-    ["canteen", "maybank", 1.0], ["6102", "6117", 1.8], ["6117", "toiletL1", 0.7], ["toiletL1", "6117", 0.7],
-    ["6103", "toiletL1", 1.2], ["libEntranceL1", "6117", 1.5], ["libEntranceL1", "toiletL1", 1.3],
-
-    ["L2", "6206", 1.6], ["L2", "6207", 0.5], ["6207", "liftL2", 1.0],
-    ["6207", "6210", 1.0], ["6210", "6211", 0.2], ["6210", "6212", 0.5], ["6212", "liftEiL2", 0.5],
-    ["eiHub", "6210", 0.3], ["6212", "toiletL2", 0.4], ["libEntranceL2", "6210", 1.4],
-
-    ["L3", "6303", 0.3], ["6303", "6302", 0.5], ["6303", "6304", 0.2], ["6304", "6305", 0.3],
-    ["6305", "6306", 0.3], ["6306", "6307", 0.3], ["6307", "liftEiL3", 0.8], ["6307", "6308", 0.8],
-    ["6308", "6309", 0.4], ["6309", "6310", 0.2], ["6310", "owl", 0.8], ["6310", "prayerRoom", 0.9],
-    ["6304", "liftL3", 0.9], ["6305", "toiletL3", 0.9],
-    ["libEntranceL3", "6308", 0.7], ["libEntranceL3", "6307", 0.9],
-
-    ["liftL1", "liftL2", 1], ["liftL2", "liftL3", 1],
-    ["liftCafL1", "liftEiL2", 1], ["liftEiL2", "liftEiL3", 1]
+  "L1c1": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.600022,
+   "desc": "L1 corridor"
+  },
+  "L1c2": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.600157,
+   "desc": "L1 corridor"
+  },
+  "L1c3": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.600167,
+   "desc": "L1 corridor"
+  },
+  "L1c4": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.60018,
+   "desc": "L1 corridor"
+  },
+  "L1c5": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.600196,
+   "desc": "L1 corridor"
+  },
+  "L1e": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.60046603335154,
+   "desc": "L1 corridor"
+  },
+  "L1-M6106": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.064073893669911,
+   "lng": 101.59999688179157,
+   "desc": "Door M6106 (L1)"
+  },
+  "L1-M6104": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.0640610920608498,
+   "lng": 101.60002207704177,
+   "desc": "Door M6104 (L1)"
+  },
+  "L1-6102": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063823958198933,
+   "lng": 101.6001955482971,
+   "desc": "Door 6102 (L1)"
+  },
+  "L1-M6110": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.064035706403222,
+   "lng": 101.600157157425,
+   "desc": "Door M6110 (L1)"
+  },
+  "L1-M6109": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.0640430990690364,
+   "lng": 101.60016723508525,
+   "desc": "Door M6109 (L1)"
+  },
+  "L1-M6108": {
+   "type": "room",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.064053127684315,
+   "lng": 101.60017987265705,
+   "desc": "Door M6108 (L1)"
+  },
+  "L2w": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.59984104016317,
+   "desc": "L2 corridor"
+  },
+  "L2c0": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600091,
+   "desc": "L2 corridor"
+  },
+  "L2c1": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600145,
+   "desc": "L2 corridor"
+  },
+  "L2c2": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600163,
+   "desc": "L2 corridor"
+  },
+  "L2c3": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600186,
+   "desc": "L2 corridor"
+  },
+  "L2c4": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600213,
+   "desc": "L2 corridor"
+  },
+  "L2c5": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600223,
+   "desc": "L2 corridor"
+  },
+  "L2c6": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600228,
+   "desc": "L2 corridor"
+  },
+  "L2c7": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600266,
+   "desc": "L2 corridor"
+  },
+  "L2c8": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600278,
+   "desc": "L2 corridor"
+  },
+  "L2c9": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600295,
+   "desc": "L2 corridor"
+  },
+  "L2c10": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600314,
+   "desc": "L2 corridor"
+  },
+  "L2c11": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600332,
+   "desc": "L2 corridor"
+  },
+  "L2e": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.60041825393985,
+   "desc": "L2 corridor"
+  },
+  "L2-6207": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06399323245713,
+   "lng": 101.60009102077031,
+   "desc": "Door 6207 (L2)"
+  },
+  "L2-6206": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0639137307620152,
+   "lng": 101.60014532435895,
+   "desc": "Door 6206 (L2)"
+  },
+  "L2-6203C": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.063849152779007,
+   "lng": 101.60016283862387,
+   "desc": "Door 6203C (L2)"
+  },
+  "L2-6203B": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0638033304066155,
+   "lng": 101.60018597705019,
+   "desc": "Door 6203B (L2)"
+  },
+  "L2-6203": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.063848000674248,
+   "lng": 101.60022785634769,
+   "desc": "Door 6203 (L2)"
+  },
+  "L2-M6206": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0637698634519697,
+   "lng": 101.60021327626708,
+   "desc": "Door M6206 (L2)"
+  },
+  "L2-M6204": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0637432897543744,
+   "lng": 101.60022289878307,
+   "desc": "Door M6204 (L2)"
+  },
+  "L2-6202": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0637147213203444,
+   "lng": 101.60026624871364,
+   "desc": "Door 6202 (L2)"
+  },
+  "L2-6203A": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0638193559679583,
+   "lng": 101.60027824693766,
+   "desc": "Door 6203A (L2)"
+  },
+  "L2-M6207": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0637872868754803,
+   "lng": 101.60029524866,
+   "desc": "Door M6207 (L2)"
+  },
+  "L2-M6208": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.0637942353455867,
+   "lng": 101.60031428941626,
+   "desc": "Door M6208 (L2)"
+  },
+  "L2-M6209": {
+   "type": "room",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.063801155594802,
+   "lng": 101.60033237167195,
+   "desc": "Door M6209 (L2)"
+  },
+  "L3w": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.59984077664168,
+   "desc": "L3 corridor"
+  },
+  "L3c0": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.60018,
+   "desc": "L3 corridor"
+  },
+  "L3c1": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600213,
+   "desc": "L3 corridor"
+  },
+  "L3c2": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600222,
+   "desc": "L3 corridor"
+  },
+  "L3c3": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600251,
+   "desc": "L3 corridor"
+  },
+  "L3c4": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600256,
+   "desc": "L3 corridor"
+  },
+  "L3c5": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600295,
+   "desc": "L3 corridor"
+  },
+  "L3c6": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600314,
+   "desc": "L3 corridor"
+  },
+  "L3c7": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600332,
+   "desc": "L3 corridor"
+  },
+  "L3e": {
+   "type": "corridor",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.60041777916453,
+   "desc": "L3 corridor"
+  },
+  "L3-6317": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.06374242665502,
+   "lng": 101.60018042023461,
+   "desc": "Door 6317 (L3)"
+  },
+  "L3-M6304": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0637683027925147,
+   "lng": 101.60021310148127,
+   "desc": "Door M6304 (L3)"
+  },
+  "L3-M6302": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063736514492854,
+   "lng": 101.60022213846582,
+   "desc": "Door M6302 (L3)"
+  },
+  "L3-6304": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0637740169857297,
+   "lng": 101.6002508166215,
+   "desc": "Door 6304 (L3)"
+  },
+  "L3-M6303": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0637599710058674,
+   "lng": 101.60025567085577,
+   "desc": "Door M6303 (L3)"
+  },
+  "L3-M6305": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0637889508020075,
+   "lng": 101.60029482353532,
+   "desc": "Door M6305 (L3)"
+  },
+  "L3-M6306": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0637955775851835,
+   "lng": 101.60031385691045,
+   "desc": "Door M6306 (L3)"
+  },
+  "L3-M6307": {
+   "type": "room",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.0638008049285883,
+   "lng": 101.60033193136854,
+   "desc": "Door M6307 (L3)"
+  },
+  "liftAL1": {
+   "type": "lift",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.60008,
+   "desc": "Lift A lobby L1"
+  },
+  "liftBL1": {
+   "type": "lift",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.063931,
+   "lng": 101.600013,
+   "desc": "Lift B lobby L1"
+  },
+  "liftAL2": {
+   "type": "lift",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.60008,
+   "desc": "Lift A lobby L2"
+  },
+  "liftBL2": {
+   "type": "lift",
+   "building": "6A",
+   "level": 2,
+   "lat": 3.06385,
+   "lng": 101.600013,
+   "desc": "Lift B lobby L2"
+  },
+  "liftAL3": {
+   "type": "lift",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.60008,
+   "desc": "Lift A lobby L3"
+  },
+  "liftBL3": {
+   "type": "lift",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.063866,
+   "lng": 101.600013,
+   "desc": "Lift B lobby L3"
+  },
+  "libEntranceL1": {
+   "type": "landmark",
+   "building": "7",
+   "level": 1,
+   "lat": 3.06420083,
+   "lng": 101.60058482,
+   "desc": "Library entrance L1"
+  },
+  "libEntranceL2": {
+   "type": "landmark",
+   "building": "7",
+   "level": 2,
+   "lat": 3.0642596,
+   "lng": 101.60052318,
+   "desc": "Library entrance L2"
+  },
+  "libEntranceL3": {
+   "type": "landmark",
+   "building": "7",
+   "level": 3,
+   "lat": 3.06415758,
+   "lng": 101.60035572,
+   "desc": "Library entrance L3"
+  },
+  "canteen": {
+   "type": "landmark",
+   "building": "6A",
+   "level": 1,
+   "lat": 3.06355,
+   "lng": 101.60032,
+   "desc": "Canteen L1"
+  },
+  "owl": {
+   "type": "landmark",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.064227,
+   "lng": 101.599894,
+   "desc": "O.W.L study area L3"
+  },
+  "prayerRoom": {
+   "type": "landmark",
+   "building": "6A",
+   "level": 3,
+   "lat": 3.064207,
+   "lng": 101.600008,
+   "desc": "Prayer room L3"
+  }
+ },
+ "edges": [
+  [
+   "L1w",
+   "L1c0",
+   0.2
+  ],
+  [
+   "L1c0",
+   "L1c1",
+   0.1
+  ],
+  [
+   "L1c1",
+   "L1c2",
+   0.2
+  ],
+  [
+   "L1c2",
+   "L1c3",
+   0.1
+  ],
+  [
+   "L1c3",
+   "L1c4",
+   0.1
+  ],
+  [
+   "L1c4",
+   "L1c5",
+   0.1
+  ],
+  [
+   "L1c5",
+   "L1e",
+   0.4
+  ],
+  [
+   "L1c0",
+   "L1-M6106",
+   0.1
+  ],
+  [
+   "L1c1",
+   "L1-M6104",
+   0.1
+  ],
+  [
+   "L1c5",
+   "L1-6102",
+   0.1
+  ],
+  [
+   "L1c2",
+   "L1-M6110",
+   0.1
+  ],
+  [
+   "L1c3",
+   "L1-M6109",
+   0.1
+  ],
+  [
+   "L1c4",
+   "L1-M6108",
+   0.1
+  ],
+  [
+   "L2w",
+   "L2c0",
+   0.3
+  ],
+  [
+   "L2c0",
+   "L2c1",
+   0.1
+  ],
+  [
+   "L2c1",
+   "L2c2",
+   0.1
+  ],
+  [
+   "L2c2",
+   "L2c3",
+   0.1
+  ],
+  [
+   "L2c3",
+   "L2c4",
+   0.1
+  ],
+  [
+   "L2c4",
+   "L2c5",
+   0.1
+  ],
+  [
+   "L2c5",
+   "L2c6",
+   0.1
+  ],
+  [
+   "L2c6",
+   "L2c7",
+   0.1
+  ],
+  [
+   "L2c7",
+   "L2c8",
+   0.1
+  ],
+  [
+   "L2c8",
+   "L2c9",
+   0.1
+  ],
+  [
+   "L2c9",
+   "L2c10",
+   0.1
+  ],
+  [
+   "L2c10",
+   "L2c11",
+   0.1
+  ],
+  [
+   "L2c11",
+   "L2e",
+   0.1
+  ],
+  [
+   "L2c0",
+   "L2-6207",
+   0.1
+  ],
+  [
+   "L2c1",
+   "L2-6206",
+   0.1
+  ],
+  [
+   "L2c2",
+   "L2-6203C",
+   0.1
+  ],
+  [
+   "L2c3",
+   "L2-6203B",
+   0.1
+  ],
+  [
+   "L2c6",
+   "L2-6203",
+   0.1
+  ],
+  [
+   "L2c4",
+   "L2-M6206",
+   0.1
+  ],
+  [
+   "L2c5",
+   "L2-M6204",
+   0.1
+  ],
+  [
+   "L2c7",
+   "L2-6202",
+   0.1
+  ],
+  [
+   "L2c8",
+   "L2-6203A",
+   0.1
+  ],
+  [
+   "L2c9",
+   "L2-M6207",
+   0.1
+  ],
+  [
+   "L2c10",
+   "L2-M6208",
+   0.1
+  ],
+  [
+   "L2c11",
+   "L2-M6209",
+   0.1
+  ],
+  [
+   "L3w",
+   "L3c0",
+   0.5
+  ],
+  [
+   "L3c0",
+   "L3c1",
+   0.1
+  ],
+  [
+   "L3c1",
+   "L3c2",
+   0.1
+  ],
+  [
+   "L3c2",
+   "L3c3",
+   0.1
+  ],
+  [
+   "L3c3",
+   "L3c4",
+   0.1
+  ],
+  [
+   "L3c4",
+   "L3c5",
+   0.1
+  ],
+  [
+   "L3c5",
+   "L3c6",
+   0.1
+  ],
+  [
+   "L3c6",
+   "L3c7",
+   0.1
+  ],
+  [
+   "L3c7",
+   "L3e",
+   0.1
+  ],
+  [
+   "L3c0",
+   "L3-6317",
+   0.1
+  ],
+  [
+   "L3c1",
+   "L3-M6304",
+   0.1
+  ],
+  [
+   "L3c2",
+   "L3-M6302",
+   0.1
+  ],
+  [
+   "L3c3",
+   "L3-6304",
+   0.1
+  ],
+  [
+   "L3c4",
+   "L3-M6303",
+   0.1
+  ],
+  [
+   "L3c5",
+   "L3-M6305",
+   0.1
+  ],
+  [
+   "L3c6",
+   "L3-M6306",
+   0.1
+  ],
+  [
+   "L3c7",
+   "L3-M6307",
+   0.1
+  ],
+  [
+   "L1c1",
+   "liftAL1",
+   0.3
+  ],
+  [
+   "L1c1",
+   "liftBL1",
+   0.3
+  ],
+  [
+   "L2c0",
+   "liftAL2",
+   0.3
+  ],
+  [
+   "L2c0",
+   "liftBL2",
+   0.3
+  ],
+  [
+   "L3c0",
+   "liftAL3",
+   0.3
+  ],
+  [
+   "L3c0",
+   "liftBL3",
+   0.3
+  ],
+  [
+   "liftAL1",
+   "liftAL2",
+   1
+  ],
+  [
+   "liftAL2",
+   "liftAL3",
+   1
+  ],
+  [
+   "liftBL1",
+   "liftBL2",
+   1
+  ],
+  [
+   "liftBL2",
+   "liftBL3",
+   1
+  ],
+  [
+   "libEntranceL1",
+   "L1e",
+   0.4
+  ],
+  [
+   "libEntranceL2",
+   "L2e",
+   0.6
+  ],
+  [
+   "libEntranceL3",
+   "L3e",
+   0.4
+  ],
+  [
+   "canteen",
+   "L1w",
+   0.9
+  ],
+  [
+   "owl",
+   "L3w",
+   0.5
+  ],
+  [
+   "prayerRoom",
+   "L3w",
+   0.5
   ]
+ ]
 }

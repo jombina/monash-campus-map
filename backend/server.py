@@ -674,6 +674,22 @@ def _graph_adj():
         adj[b].append((a, float(mins)))
     return adj
 
+def _walk_instruction(a, b, pa, pb):
+    """Human instruction for a walk edge between corridor nodes/door stubs."""
+    def door_id(nid):
+        m = re.match(r"^L(\d)-(.+)$", nid)
+        return m.group(2) if m else None
+    da, db = door_id(a), door_id(b)
+    if da and not db:
+        return f"Pass door {da} and continue along the corridor"
+    if db and not da:
+        return f"Walk along the corridor to door {db}"
+    if da and db:
+        return f"Walk past door {da} to door {db}"
+    if pa.get('level') != pb.get('level'):
+        return f"Move from Level {pa.get('level')} to Level {pb.get('level')}"
+    return f"Walk along the Level {pa.get('level')} corridor"
+
 def graph_route(src: str, dst: str):
     """Dijkstra over the waypoint graph. Returns (segments, totalMinutes) or None."""
     if src not in WP_NODES or dst not in WP_NODES:
@@ -722,9 +738,9 @@ def graph_route(src: str, dst: str):
             direction = "up" if (pb.get("level") or 0) > (pa.get("level") or 0) else "down"
             inst = f"Take the stairs {direction} to Level {pb.get('level')}"
         elif t == "lift":
-            inst = f"Take the lift to Level {pb.get('level')}"
+            inst = f"Take the lift from Level {pa.get('level')} to Level {pb.get('level')}"
         else:
-            inst = f"Walk from {pa.get('desc', a)} to {pb.get('desc', b)}"
+            inst = _walk_instruction(a, b, pa, pb)
         segments.append({"id": f"s{seg_id}", "instruction": inst, "type": t,
                          "from": node_info(a), "to": node_info(b), "minutes": round(mins, 1)})
         seg_id += 1
@@ -743,8 +759,44 @@ def graph_route(src: str, dst: str):
     for i, s in enumerate(merged, 1):
         s["id"] = f"s{i}"
 
-    return {"segments": merged,
-            "totalMinutes": round(sum(s["minutes"] for s in merged), 1),
+    # coalesce: consecutive walk segments between plain corridor nodes collapse
+    # into one "walk along corridor" step ending at the nearest door/landmark
+    final = []
+    i = 0
+    def is_plain(nid):
+        p = WP_NODES[nid]
+        return p["type"] == "corridor" and not re.match(r"^L\d-[A-Za-z]?\d{4}", nid)
+    while i < len(merged):
+        s = merged[i]
+        if (s["type"] == "walk" and i + 1 < len(merged)
+                and merged[i + 1]["type"] == "walk"
+                and is_plain(s["from"]["id"]) and is_plain(s["to"]["id"])):
+            # extend until reaching a door node or a non-walk segment
+            j = i
+            while (j + 1 < len(merged) and merged[j + 1]["type"] == "walk"
+                   and is_plain(merged[j]["from"]["id"]) and is_plain(merged[j]["to"]["id"])):
+                j += 1
+            grp = merged[i:j + 1]
+            last = grp[-1]
+            nxt = merged[j + 1] if j + 1 < len(merged) else None
+            door = nxt["to"] if nxt else last["to"]
+            mins = round(sum(x["minutes"] for x in grp), 1)
+            lvl = s["from"]["level"]
+            m = re.match(r"^L\d-([A-Za-z]?\d{4})", door["id"])
+            target = f"door {m.group(1)}" if m else f"the {door.get('desc', door['id']).lower()}"
+            final.append({"id": "", "type": "walk",
+                          "instruction": f"Walk along the Level {lvl} corridor towards {target}",
+                          "from": s["from"], "to": last["to"], "minutes": mins,
+                          "via": [x["to"]["id"] for x in grp]})
+            i = j + 1
+        else:
+            final.append(s)
+            i += 1
+    for k, s in enumerate(final, 1):
+        s["id"] = f"s{k}"
+
+    return {"segments": final,
+            "totalMinutes": round(sum(s["minutes"] for s in final), 1),
             "nodes": [node_info(n) for n in path]}
 
 SNAP_PROMPT = """This photo was taken inside or around Monash University Malaysia Building 6A
