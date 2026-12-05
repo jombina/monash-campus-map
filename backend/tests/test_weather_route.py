@@ -46,7 +46,7 @@ def test_openmeteo_rain_from_slot(client, fresh_cache, monkeypatch):
         weather_route.openmeteo, "weather_now",
         lambda: _om_snapshot(slots=[
             {"minute": 0, "precipitationMm": 0.0, "probabilityPct": 5},
-            {"minute": 15, "precipitationMm": 0.2, "probabilityPct": 70},
+            {"minute": 15, "precipitationMm": 0.6, "probabilityPct": 70},
         ]))
     body = client.get("/weather/now").json()
     assert body["mode"] == "Rain"
