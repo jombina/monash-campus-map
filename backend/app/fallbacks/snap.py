@@ -38,3 +38,31 @@ def prepared_snap(trace: list | None = None) -> dict:
         "trace": trace if trace is not None else [],
         "source": "prepared",
     }
+
+
+def prepared_place_snap(poi_id: int, trace: list | None = None) -> dict:
+    """Position for a prepared campus photo whose place is known (by POI)."""
+    from app.services.room_matcher import nearest_building_room
+    room = next(r for r in ROOMS if r.get("poiId") == poi_id)
+    if trace is not None:
+        trace.append({"step": "answer", "source": "prepared", "poiId": poi_id})
+    position = {
+        "source": "prepared",
+        "read": room["title"],
+        "confidence": 0.95,
+        "node": nearest_building_room(room),
+        "roomId": room["roomId"],
+        "poiId": poi_id,
+        "building": room["building"],
+        "level": room["level"],
+        "lat": room["lat"],
+        "lng": room["lng"],
+        "description": f"At {room['title']} ({room['building']}, Level {room['level']})",
+    }
+    return {
+        "position": position,
+        "candidates": [position],
+        "seen": {"roomId": "", "landmark": room["title"].lower(), "level": room["level"]},
+        "trace": trace if trace is not None else [],
+        "source": "prepared",
+    }

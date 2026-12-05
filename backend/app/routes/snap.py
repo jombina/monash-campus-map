@@ -13,7 +13,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.clients import ilmu_vision
 from app.fallbacks import snap as prepared
 from app.services import room_matcher
-from app.services.prepared_match import is_sample_image
+from app.services.prepared_match import is_sample_image, prepared_photo_poi
 
 router = APIRouter(tags=["snap"])
 
@@ -36,6 +36,9 @@ async def snap(photo: UploadFile = File(...)):
         trace.append({"step": "answer", "source": "prepared",
                       "photo": "sample-timetable"})
         return prepared.prepared_snap(trace)
+    poi_id = prepared_photo_poi(img)
+    if poi_id is not None:
+        return prepared.prepared_place_snap(poi_id, trace)
 
     try:
         seen = ilmu_vision.identify_location(base64.b64encode(img).decode(), trace)

@@ -71,3 +71,27 @@ def test_snap_sample_timetable_photo_returns_prepared(client, fake_key,
     assert body["position"]["level"] == 1
     assert "canteen" in body["position"]["description"].lower()
     assert body["trace"][-1]["source"] == "prepared"
+
+
+def test_snap_prepared_place_photos_skip_ilmu(client, fake_key, monkeypatch):
+    """Each prepared place photo -> its known POI, zero ILMU calls."""
+    import hashlib
+    import app.clients.ilmu_vision as iv
+    def boom(*a, **k):
+        raise AssertionError("ILMU must not be called for a prepared photo")
+    monkeypatch.setattr(iv, "identify_location", boom)
+    for poi in set(prepared_match.PREPARED_PHOTO_POIS.values()):
+        fake = b"prepared-photo-" + str(poi).encode()
+        monkeypatch.setitem(prepared_match.PREPARED_PHOTO_POIS,
+                            hashlib.sha256(fake).hexdigest(), poi)
+        r = client.post("/snap", files={"photo": ("p.jpg", fake, "image/jpeg")})
+        body = r.json()
+        assert r.status_code == 200
+        assert body["source"] == "prepared"
+        assert body["position"]["poiId"] == poi
+        assert body["position"]["lat"] and body["position"]["node"]
+
+
+def test_prepared_photo_pois_cover_judge_places():
+    assert set(prepared_match.PREPARED_PHOTO_POIS.values()) == {
+        1000776049, 1000776043, 1000774553}

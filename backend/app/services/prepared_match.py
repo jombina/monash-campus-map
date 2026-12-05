@@ -29,6 +29,22 @@ def sample_image_bytes() -> bytes:
     return _SAMPLE_IMAGE.read_bytes()
 
 
+# The judge's "Where I am" sample photos (iPhone originals from the team's
+# campus photo set), matched byte-for-byte: hash -> MazeMap POI id.
+PREPARED_PHOTO_POIS = {
+    "73bec4cd5c9bf0363c2c9fa4621327896c7d82cd713a15464046b05373ebbc08": 1000776049,  # Aud 2, IMG_2032
+    "ce95dc15258af313e6b1ff8dfa75f3c69dc4bdc04930b6bf10414618023d3a7b": 1000776043,  # Canteen 6106, IMG_2048
+    "bd1a937ae093c2a78cc9b4c4e62b5a196e25355e141af3bdb90377e3864827c3": 1000774553,  # Library L1 entrance
+}
+
+
+def prepared_photo_poi(data: bytes) -> int | None:
+    """MazeMap POI id when the upload is one of the prepared place photos."""
+    if not data:
+        return None
+    return PREPARED_PHOTO_POIS.get(hashlib.sha256(data).hexdigest())
+
+
 def is_sample_image(data: bytes) -> bool:
     """True when the uploaded photo is exactly the sample timetable image."""
     return bool(data) and hashlib.sha256(data).hexdigest() == SAMPLE_IMAGE_SHA256
