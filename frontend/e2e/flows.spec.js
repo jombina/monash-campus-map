@@ -29,7 +29,7 @@ test('Snap Timetable step has Photo / Upload / Paste', async ({ page }) => {
   const sheet = page.getByRole('region', { name: 'Add your timetable' })
   await expect(sheet).toBeVisible()
   for (const b of ['Photo', 'Upload', 'Paste']) await expect(sheet.getByRole('button', { name: b })).toBeVisible()
-  await expect(sheet.getByRole('button')).toHaveCount(5) // + back, close
+  await expect(sheet.getByRole('button')).toHaveCount(6) // + sample, back, close
   await page.waitForTimeout(600)
   await shot(page, 'snap-sheet')
 })
@@ -84,8 +84,6 @@ test('Upcoming closes by chip, swipe and map tap', async ({ page }) => {
 
 test('Where am I: GPS on campus -> dot + toast', async ({ page }) => {
   await openApp(page)
-  // The locate button hides while a sheet is open (Demo mode lands on Route compare).
-  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   await page.getByRole('button', { name: /Where am I/ }).click()
   await expect(page.getByText(/You're near/)).toBeVisible()
   await shot(page, 'locate-gps')
@@ -160,8 +158,6 @@ test('Weather: Clear / Rain / Haze change the recommendation; radar only in rain
 
 test('Events: pin -> card -> Route', async ({ page }) => {
   await openApp(page)
-  // Demo mode lands on Route compare; event pins show once it is closed.
-  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   const pin = page.locator('.maplibregl-marker').filter({ has: page.locator('text=star') }).first()
   await expect(pin).toBeVisible()
   await pin.dispatchEvent('click') // the pin may sit under the locate button

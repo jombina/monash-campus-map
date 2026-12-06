@@ -36,7 +36,7 @@ async function useSample(page, option) {
   await inView(page, thumb)
   await thumb.click()
   const use = page.getByRole('button', { name: 'Use this photo' })
-  await expect(page.locator('img[alt^="Sample"]').last()).toBeVisible()
+  await expect(page.locator('img[src^="/samples/"]').last()).toBeVisible()
   await inView(page, use)
   return use
 }
@@ -81,6 +81,12 @@ test('Judge mode: every sample and Ask answer instantly, offline', async ({ page
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible()
   await expect(compare).not.toContainText('6304')
+  const label = page.getByTestId('event-label').filter({ hasText: 'ALC 6103' })
+  await expect(label).toContainText('9 Oct · 10:30-14:30 · ALC 6103')
+  await expect(label).toContainText('NVIDIA Workshop')
+  await expect(label).toContainText('Past')
+  await inView(page, label)
+  await expect(page.getByTestId('event-label').filter({ hasText: '8 Oct · 12:00-16:00 · Auditorium 2' })).toHaveCount(1)
   await page.waitForTimeout(1500) // the metres count up
   await shot('4-poster-route')
   await compare.getByRole('button', { name: /Covered/ }).click()

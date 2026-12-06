@@ -46,6 +46,8 @@ test('Demo mode: hot moment, bridge route, each weather re-routes with its own a
   await countGps(page)
   const usage = []
   const errors = await openApp(page, { usage })
+  // Judge mode lands on a clean map; the hot moment is the Aud 2 -> Library walk.
+  await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible()
   await expect(page.getByRole('button', { name: /^Weather: Hot/ })).toBeVisible()

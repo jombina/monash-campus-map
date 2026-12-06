@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { openApp, shot } from './helpers.js'
 
 // A failed call says so; only the prepared inputs answer offline, in Demo mode.
-const SAMPLE = 'e2e/fixtures/timetable.png'
+const SAMPLE = 'public/samples/timetable.png'
 const UNREACHABLE = "Couldn't reach the server, try again"
 // The longest shape the backend sends: a sentence plus 120 characters of detail.
 const LONG = `ILMU is unreachable, so I can't answer that right now. (${'HTTPSConnectionPool_'.repeat(6)})`
@@ -11,9 +11,10 @@ const OTHER = { name: 'other.png', mimeType: 'image/png', buffer: Buffer.from('n
 const on = (page, path, handler) => page.route((u) => new URL(u).pathname === path, handler)
 const down = (page, path) => on(page, path, (r) => r.abort())
 
-// Demo mode lands on Route compare, User mode on the Snap sheet.
-const clear = (page, mode) =>
-  page.getByRole('button', { name: mode === 'demo' ? 'Close route options' : 'Close' }).first().click({ force: true })
+// Judge (demo) mode lands on a clean map, User mode on the Snap sheet.
+const clear = async (page, mode) => {
+  if (mode !== 'demo') await page.getByRole('button', { name: 'Close' }).first().click({ force: true })
+}
 
 async function typeAsk(page, text) {
   await page.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition })
@@ -92,14 +93,14 @@ test('User offline: a question naming no place is not answered', async ({ page }
   await expect(page.getByRole('region', { name: 'Compare routes' })).toHaveCount(0)
 })
 
-test('Demo offline: the sample screenshot adds its two classes', async ({ page }) => {
+test('Demo offline: the sample screenshot adds its five classes', async ({ page }) => {
   await openApp(page)
   await down(page, '/timetable')
   await clear(page, 'demo')
   await upload(page, SAMPLE)
   const list = page.getByRole('list', { name: 'Upcoming' })
   await expect(list).toContainText('FIT1045')
-  await expect(list).toContainText('FIT1050')
+  for (const unit of ['FIT1047', 'FIT1050', 'MAT1830']) await expect(list).toContainText(unit)
 })
 
 for (const [mode, file] of [['demo', OTHER], ['user', SAMPLE]]) {
