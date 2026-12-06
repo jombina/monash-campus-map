@@ -5,8 +5,10 @@ const ANSWERS = {
   Hot: 'Take the Level 3 bridge, 0 m in the sun',
   Rain: 'Take the Level 3 bridge, 0 m in the rain',
   Haze: 'Take the Level 3 bridge, 0 m in the haze',
-  Clear: 'Clear sky, fastest way, 67 m outside',
 }
+
+// Clear re-routes to the Level 1 entrance: the answer describes that walk.
+const CLEAR_ANSWER = 'Clear sky, fastest way, 67 m outside'
 
 // Counts GPS calls so Demo mode can prove it never asks for the position.
 const countGps = (page) =>
@@ -57,7 +59,8 @@ test('Demo mode: hot moment, bridge route, each weather re-routes with its own a
   await shot(page, 'modes-demo-hot')
   for (const w of ['Clear', 'Rain', 'Haze', 'Hot']) {
     await setWeather(page, w)
-    await expect(page.getByRole('status').filter({ hasText: ANSWERS[w] })).toBeVisible()
+    const answer = w === 'Clear' ? CLEAR_ANSWER : ANSWERS[w]
+    await expect(page.getByRole('status').filter({ hasText: answer })).toBeVisible()
     const recommended = w === 'Clear' ? /Fastest/ : /Covered/
     await expect(page.getByRole('button', { name: recommended })).toContainText('Recommended')
     await page.waitForTimeout(1800)
@@ -89,13 +92,14 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   // Same weather visuals as Demo mode, driven here by the manual override.
   for (const w of ['Haze', 'Hot', 'Clear', 'Rain']) {
     await setWeather(page, w)
-    await expect(page.getByRole('status').filter({ hasText: ANSWERS[w] })).toBeVisible()
+    const answer = w === 'Clear' ? CLEAR_ANSWER : ANSWERS[w]
+    await expect(page.getByRole('status').filter({ hasText: answer })).toBeVisible()
     await page.waitForTimeout(1800)
     await shot(page, `modes-user-${w.toLowerCase()}`)
   }
   await page.getByRole('button', { name: /Covered|Fastest/ }).first().click({ force: true })
   const steps = page.getByRole('region', { name: 'Route steps' })
-  for (let i = 0; i < 10 && !(await steps.innerText()).includes("You're here"); i++) {
+  for (let i = 0; i < 24 && !(await steps.innerText()).includes("You're here"); i++) {
     await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
     await page.waitForTimeout(250)
   }

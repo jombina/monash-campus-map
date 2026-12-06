@@ -1,6 +1,7 @@
 // Route geometry builders. The whole route is always drawn: covered/indoor
-// segments as periwinkle, open segments as coral; done steps are greyed out
-// by the layer filters, so every point carries its covered flag.
+// segments as periwinkle, open segments as coral. While a walk is on, each
+// point carries the walk state of its step (done greyed, current glowing)
+// via stepLines(); without steps, routeLines() draws the plain route.
 
 export function routeLines(points, progress = 1) {
   const coords = points.map((p) => [p.lng, p.lat])
@@ -14,7 +15,7 @@ export function routeLines(points, progress = 1) {
     if (run.length > 1) {
       features.push({
         type: 'Feature',
-        properties: { covered: runCovered ? 1 : 0 },
+        properties: { covered: runCovered ? 1 : 0, state: null },
         geometry: { type: 'LineString', coordinates: run },
       })
     }
@@ -34,6 +35,23 @@ export function routeLines(points, progress = 1) {
     run.push(c)
   }
   flush()
+  return { type: 'FeatureCollection', features }
+}
+
+// Route lines by walking state: each step's own geometry becomes one
+// feature (covered/indoor vs open, plus "done"/"current"/"next") so the
+// static layers can grey out the done legs and the layer filters keep
+// working. Steps without geometry (lift, arrival) contribute nothing.
+export function stepLines(steps) {
+  const features = []
+  for (const s of steps ?? []) {
+    if (!s.points || s.points.length < 2) continue
+    features.push({
+      type: 'Feature',
+      properties: { covered: s.covered ? 1 : 0, state: s.state ?? null },
+      geometry: { type: 'LineString', coordinates: s.points.map((p) => [p.lng, p.lat]) },
+    })
+  }
   return { type: 'FeatureCollection', features }
 }
 

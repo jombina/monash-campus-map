@@ -103,11 +103,15 @@ export const altRouteLayer = {
 }
 
 // Route: covered (periwinkle, glowing) vs open (dashed coral). The whole
-// route is always drawn.
+// route is always drawn. While a walk is on, each feature carries its step's
+// `state` (done/current/next): the done legs grey out and the current leg
+// glows on top (route-current and route-done sit above the plain lines).
 export const routeLayers = [
   { id: 'route-glow', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 16, 'line-blur': 9, 'line-opacity': 0.45 } },
   { id: 'route-covered', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': '#5575EB', 'line-width': 5.5 } },
   { id: 'route-open', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 0], layout: { ...lineLayout }, paint: { 'line-color': CORAL, 'line-width': 3.5, 'line-dasharray': [2.2, 2.2], 'line-opacity': 0.88 } },
+  { id: 'route-done', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'done'], layout: lineLayout, paint: { 'line-color': GREY, 'line-width': 4.5, 'line-opacity': 0.55 } },
+  { id: 'route-current', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'current'], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 7, 'line-blur': 2, 'line-opacity': 0.95 } },
 ]
 
 // Step dots: rendered as DOM markers (numbered circles) in markers.js;

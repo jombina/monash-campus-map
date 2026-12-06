@@ -11,7 +11,9 @@ export const initial = {
   from: null,
   to: null,
   options: null, // { fastest, covered }
+  asked: null, // { from, to } as requested, before the weather picks an entrance
   chosen: null, // 'fastest' | 'covered'
+  walking: false, // a card was tapped; 'preview' alone never starts a walk
   routeSource: null,
   stepIndex: 0,
   // snap
@@ -43,13 +45,15 @@ export function reducer(state, action) {
       return { ...state, busy: action.busy, notice: null }
     case 'choose':
       // Steps replace the compare panel once the user picks a card.
-      return { ...state, chosen: action.chosen, stepIndex: 0, panel: null, runId: state.runId + 1 }
+      return { ...state, chosen: action.chosen, walking: true, stepIndex: 0, panel: null, runId: state.runId + 1 }
     case 'route': {
       const s = { ...state,
         busy: null,
         from: action.from,
         to: action.to,
         options: action.options,
+        asked: action.asked ?? null,
+        walking: false,
         chosen: action.chosen,
         routeSource: action.source,
         stepIndex: 0,

@@ -112,8 +112,15 @@ export function addRouteLabelLayers(map) {
 }
 
 // Show the route's labels; with no route the map's own room codes return.
+// While a route shows, the building labels back off (they sit over the route
+// line and its dots), and come back once the route clears.
 export function setRouteLabels(map, labels) {
   map.getSource(SOURCE)?.setData(labels ?? EMPTY)
   const active = labels?.features?.length > 0
   if (map.getLayer('rooms-label')) map.setLayoutProperty('rooms-label', 'visibility', active ? 'none' : 'visible')
+  if (map.getLayer('campus-labels')) {
+    map.setLayoutProperty('campus-labels', 'text-size', ['interpolate', ['linear'], ['zoom'], 15.5, active ? 8 : 11, 18, active ? 10 : 15])
+    map.setLayoutProperty('campus-labels', 'text-allow-overlap', !active)
+    map.setLayoutProperty('campus-labels', 'text-ignore-placement', !active)
+  }
 }

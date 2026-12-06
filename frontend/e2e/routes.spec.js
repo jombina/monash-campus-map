@@ -34,7 +34,7 @@ for (const [from, to, name, mode] of PAIRS) {
     await page.getByRole('button', { name: /Mark step 1 done/ }).click({ force: true })
     await page.getByRole('button', { name: 'Rewind to last step' }).click({ force: true })
     await expect(steps).toContainText('Step 1 of')
-    for (let i = 1; i < 8 && !(await steps.innerText()).includes("You're here"); i++) {
+    for (let i = 1; i < 40 && !(await steps.innerText()).includes("You're here"); i++) {
       await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
       await page.waitForTimeout(300)
     }
@@ -54,11 +54,11 @@ test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest ~46 m', asyn
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
   await expect(page.getByRole('button', { name: /Fastest/ })).toContainText(/4\d m open/)
   await page.getByRole('button', { name: /Covered/ }).click({ force: true })
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     if ((await page.getByRole('region', { name: 'Route steps' }).innerText()).includes('Level 3 bridge')) break
     await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
   }
-  await expect(page.getByRole('region', { name: 'Route steps' })).toContainText('Take the Level 3 bridge')
+  await expect(page.getByRole('region', { name: 'Route steps' })).toContainText('Cross the Level 3 bridge')
   await page.waitForTimeout(1500)
   await shot(page, 'bridge-step')
 })

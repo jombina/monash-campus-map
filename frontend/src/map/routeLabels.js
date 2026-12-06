@@ -3,6 +3,8 @@
 // start and end. Output is a GeoJSON FeatureCollection of points with a
 // `rank` (lower places first): end 0, start 1, rooms 2, shops 3.
 
+import { placeName, placeSub } from '../ui/format/placeName.js'
+
 export const RADIUS_M = 20
 export const MAX_LABELS = 12
 
@@ -52,9 +54,13 @@ export function distToSegmentM(p, a, b) {
 }
 
 // A class destination is named after its unit; its sub already reads
-// "B7 · L3 · Library", which is the place to show.
-const pinText = (p) =>
-  /^[^·]+ · L\d+ · .+$/.test(p.sub ?? '') ? p.sub : [p.building, p.level != null ? `L${p.level}` : null, p.name].filter(Boolean).join(' · ')
+// "B7 · L3 · Library", which is the place to show. Unit-coded venue names
+// ("MA_Tutorial_6423") are cleaned by the shared formatter.
+const pinText = (p) => {
+  const sub = placeSub(p.sub)
+  if (/^[^·]+ · L\d+ · .+$/.test(sub ?? '')) return sub
+  return [p.building, p.level != null ? `L${p.level}` : null, placeName(p.name) ?? p.name].filter(Boolean).join(' · ')
+}
 
 const point = (coords, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: coords } })
 

@@ -3,6 +3,7 @@ import Sheet, { Pill } from './Sheet.jsx'
 import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
+import { placeName } from './format/placeName.js'
 
 const HEADLINE = {
   Clear: 'Two ways to go',
@@ -25,7 +26,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
       <div className="flex items-start justify-between gap-gutter-sm">
         <div className="min-w-0 flex flex-col gap-gutter-xs">
           <span className="text-sheet-title font-extrabold text-ink">{headline}</span>
-          {destination && <Pill icon="location_on" className="self-start max-w-full">{destination.name}</Pill>}
+          {destination && <Pill icon="location_on" className="self-start max-w-full">{placeName(destination.name) ?? destination.name}</Pill>}
         </div>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 -mr-gutter-xs rounded-full flex items-center justify-center text-ink-2 shrink-0" aria-label="Close route options">
           <span className="icon text-[20px]" aria-hidden="true">close</span>

@@ -366,10 +366,7 @@ export default function App({ mode, onSwitchMode }) {
       setFocusPin(null)
       const dest = itemToPlace(item)
       if (!dest) return
-      // The pin matches the route's real endpoint: the Library's entrance
-      // for the current weather, every other place itself.
-      const pinAt = withLibraryEntrance(dest, trip.weather)
-      setFocusPin(pinAt) // CampusMap flies + drops the pin
+      setFocusPin(dest) // CampusMap flies + drops the pin
       setPendingDest(dest)
       // Start resolution in Ask order: snapped position, then GPS, then ask.
       if (trip.snapPosition) {
@@ -485,12 +482,15 @@ export default function App({ mode, onSwitchMode }) {
           from={trip.from}
           to={trip.to}
           runId={trip.runId}
-          focusPin={focusPin ?? (panel === null ? trip.focusPin : null)}
+          // The pin follows the route's endpoint when the weather moves the
+          // Library entrance.
+          focusPin={withLibraryEntrance(focusPin, trip.weather) ?? (panel === null ? trip.focusPin : null)}
           events={panel === null || panel === 'route' ? trip.events : NO_EVENTS}
           onEventTap={(ev) => trip.setEventMini(ev)}
           snapPosition={trip.snapPosition}
           radarOn={radarOn}
           weather={trip.weather}
+          walking={walking}
           insets={mapInsets}
           onTap={onMapTap}
         />

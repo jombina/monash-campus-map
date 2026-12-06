@@ -120,6 +120,7 @@ export function useTrip({ live = false } = {}) {
     rewindStep,
     setStep,
     chooseRoute,
+    replanRoute: planRoute,
     places,
     ensureEvents,
     runSnap,

@@ -7,11 +7,12 @@ import { routePalette } from './weatherPalette.js'
 import { applyAtmosphere } from './atmosphere.js'
 import { addRouteLabelLayers, setRouteLabels } from './routeLabelLayer.js'
 import { routeLabels } from './routeLabels.js'
-import { buildingLabels, routeLines } from './toGeoJson.js'
+import { buildingLabels, routeLines, stepLines } from './toGeoJson.js'
 import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
 import { eventLabel } from '../state/eventLabel.js'
 import { useRadarOverlay } from './useRadarOverlay.js'
+import { placeName, placeSub } from '../ui/format/placeName.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
 const SIDE_ON_BEARING = -115
@@ -26,7 +27,7 @@ function hideBasemapBuildings(map) {
   }
 }
 
-export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, weather = 'Clear', insets = DEFAULT_INSETS, onTap }) {
+export default function CampusMap({ path, altPath, steps, stepIndex, arrived, from, to, runId, focusPin, events, onEventTap, snapPosition, radarOn, weather = 'Clear', insets = DEFAULT_INSETS, onTap, walking = false }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const deckRef = useRef(null)
@@ -103,14 +104,30 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev), (ev) => eventLabel(ev)))
 
     // Fit inside the area the overlays leave open (top HUD, bottom sheets).
+    // While the walk is on, the camera follows the CURRENT leg (plus the next
+    // one's start) instead of the whole route; the full route is fitted when
+    // the route opens, the weather moves it, or no step is being walked.
     const padding = { top: insets.top, bottom: insets.bottom, left: SIDE_PAD, right: SIDE_PAD }
-    if (path?.length > 1) {
-      const bounds = path.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
-      // A route that changes floor is viewed side-on so its height reads as 3D.
-      const bearing = path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
+    const fitBounds = (points, bearing, duration) => {
+      const bounds = points.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
       const camera = map.cameraForBounds(bounds, { padding, maxZoom: 18.2, bearing, pitch: 60 })
       // No fit when the overlays leave too little room: keep the camera.
-      if (camera) map.flyTo({ ...camera, pitch: 60, bearing, duration: 1600 })
+      if (!camera) return
+      const safe = Number.isFinite(camera.center?.lat) && Number.isFinite(camera.center?.lng) && Number.isFinite(camera.zoom)
+      if (!safe) {
+        // A sheet taller than the map leaves no visible area: fixed padding
+        // and zoom so the camera never receives NaN values.
+        map.flyTo({ center: [bounds.getCenter().lng, bounds.getCenter().lat], zoom: 16.4, pitch: 60, bearing, duration, padding: { top: SIDE_PAD, bottom: SIDE_PAD, left: SIDE_PAD, right: SIDE_PAD } })
+        return
+      }
+      map.flyTo({ ...camera, pitch: 60, bearing, duration })
+    }
+    if (path?.length > 1) {
+      // A route that changes floor is viewed side-on so its height reads as 3D.
+      const bearing = path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
+      const leg = walking ? currentLegPoints(steps, stepIndex, arrived) : null
+      if (leg?.length > 1) fitBounds(leg, bearing, 1200)
+      else fitBounds(path, bearing, 1600)
     } else if (target) {
       map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding })
     }
@@ -118,16 +135,20 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     return () => {
       markers.forEach((m) => m?.remove())
     }
-  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition, insets.top, insets.bottom])
+  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition, insets.top, insets.bottom, walking])
 
-  // Static route line (MapLibre) under the deck.gl walking trail; both clear with the route.
+  // Static route line (MapLibre) under the deck.gl walking trail; both clear
+  // with the route. While the walk is on, each step's own geometry becomes
+  // one feature with its state, so done legs grey out and the current leg glows.
   useEffect(() => {
     if (!ready) return
-    mapRef.current.getSource('route').setData(routeLines(path ?? []))
+    const state = (i) => (arrived ? 'done' : i < stepIndex ? 'done' : i === stepIndex ? 'current' : null)
+    const own = walking && steps?.length ? stepLines(steps.map((s, i) => ({ ...s, state: state(i) }))) : null
+    mapRef.current.getSource('route').setData(own?.features?.length ? own : routeLines(path ?? []))
     mapRef.current.getSource('route-alt').setData(routeLines(altPath ?? []))
     if (path?.length > 1) deckRef.current?.show(path)
     else deckRef.current?.clear()
-  }, [ready, path, altPath])
+  }, [ready, path, altPath, steps, stepIndex, arrived, walking])
 
   // Labels along the route: start, end and nearby rooms on the route's floor.
   useEffect(() => {
@@ -152,6 +173,23 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
 
 function pinLabel(target) {
   if (!target) return null
-  if (target.sub) return `${target.name} · ${target.sub}`
-  return target.name
+  const name = placeName(target.name) ?? target.name
+  const sub = placeSub(target.sub)
+  if (sub) return `${name} · ${sub}`
+  return name
+}
+
+// The points the camera fits while a step is being walked: the current
+// step's own geometry plus the next step's start, so the turn ahead stays
+// in view. Steps without geometry (lift) fall back to the current dot.
+function currentLegPoints(steps, stepIndex, arrived) {
+  if (arrived || !steps?.length) return null
+  const i = Math.min(stepIndex, steps.length - 1)
+  const cur = steps[i]
+  const next = steps[i + 1]
+  const own = cur?.points?.length > 1 ? cur.points : cur?.point ? [cur.point] : []
+  if (!own.length) return null
+  if (next?.point) return [...own, next.point]
+  if (next?.points?.length) return [...own, ...next.points.slice(0, 2)]
+  return own
 }

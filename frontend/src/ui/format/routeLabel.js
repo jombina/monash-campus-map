@@ -1,3 +1,5 @@
+import { placeName } from './placeName.js'
+
 export const roundMetres = (m) => Math.max(0, Math.round(m ?? 0))
 
 export const wholeMinutes = (min) => Math.max(1, Math.round(min ?? 0))
@@ -15,7 +17,7 @@ export function routeSummary(options, { to, weather = 'Clear' } = {}) {
   const { covered, fastest } = options ?? {}
   if (!fastest) return ''
   const where = EXPOSURE[weather] ?? EXPOSURE.Clear
-  const place = to?.name ? ` to ${to.name}` : ''
+  const place = to?.name ? ` to ${placeName(to.name) ?? to.name}` : ''
   if (covered && roundMetres(covered.openMetres) < roundMetres(fastest.openMetres)) {
     const extra = wholeMinutes(covered.minutes) - wholeMinutes(fastest.minutes)
     const cost = extra > 0 ? `+${extra} min, ` : ''

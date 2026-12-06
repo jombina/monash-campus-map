@@ -10,7 +10,7 @@ import { routableOrigin } from '../routableOrigin.js'
 export function makeRouteActions(dispatch, weather, snapPosition) {
   // A walk to the Library uses the Level 1 entrance when Clear (shortest
   // way) and Level 3 via the bridge in the covered weathers.
-  const planRoute = async (fromPlace, toPlace) => {
+  const planRoute = async (fromPlace, toPlace, { panel = 'route' } = {}) => {
     const from = withLibraryEntrance(fromPlace, weather)
     const to = withLibraryEntrance(toPlace, weather)
     if (!from || !to) return null
@@ -46,7 +46,8 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       chosen: null,
       source,
       trace: [],
-      panel: 'route',
+      panel,
+      asked: { from: fromPlace, to: toPlace },
     })
     return options
   }

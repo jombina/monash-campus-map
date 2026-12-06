@@ -21,22 +21,13 @@ export const hereDot = () =>
 
 // Numbered step dot: done = grey, current = deep periwinkle + glow,
 // upcoming = white with periwinkle ring, final = mint/success when arrived.
+// Each step's dot sits at the leg start it owns (step.point); steps with no
+// geometry (lift, arrival) borrow the nearest point on the path.
 export function createStepMarkers(map, steps, path, currentStep, arrived) {
   if (!steps?.length || !path?.length) return []
-  const total = path.length - 1
   const markers = []
   steps.map((s, i) => {
-    const idx =
-      s.point != null
-        ? nearest(path, s.point)
-        : s.fraction != null
-          ? Math.round(s.fraction * total)
-          : i === 0
-            ? 0
-            : i === steps.length - 1
-              ? total
-              : Math.round((i / (steps.length - 1)) * total)
-    const p = path[Math.min(total, Math.max(0, idx))]
+    const p = s.point?.lat != null ? s.point : path[stepIndexOn(path, s, i, steps.length)]
     const state = arrived ? 'done' : i < currentStep ? 'done' : i === currentStep ? 'current' : 'next'
     const dot =
       state === 'current'
@@ -46,9 +37,9 @@ export function createStepMarkers(map, steps, path, currentStep, arrived) {
           : '<div style="width:22px;height:22px;border-radius:9999px;background:#fff;border:2px solid #6C8CFF;display:grid;place-items:center;color:#111827;font:800 10px Inter,sans-serif">' + (i + 1) + '</div>'
     const marker = new maplibregl.Marker({ element: anchored(el('step-dot pin-bounce-in', dot)) }).setLngLat([p.lng, p.lat]).addTo(map)
     markers.push(marker)
-    // bridge points carry a floor label
-    if (s.point && s.chip) {
-      const badge = el('float-badge glass-strong', '<span style="width:8px;height:8px;border-radius:9999px;background:#6C8CFF"></span><span>' + s.chip + '</span>')
+    // Lift steps carry their level as a floating badge.
+    if (s.icon === 'elevator') {
+      const badge = el('float-badge glass-strong', '<span style="width:8px;height:8px;border-radius:9999px;background:#6C8CFF"></span><span>' + (s.chip ?? '') + '</span>')
       Object.assign(badge.style, {
         display: 'flex',
         alignItems: 'center',
@@ -68,6 +59,13 @@ export function createStepMarkers(map, steps, path, currentStep, arrived) {
     return marker
   })
   return markers
+}
+
+// Where on the flat path a step's dot sits when the step has no own point.
+function stepIndexOn(path, step, i, count) {
+  if (i === 0) return 0
+  if (i === count - 1) return path.length - 1
+  return Math.min(path.length - 1, Math.max(0, Math.round((i / (count - 1)) * (path.length - 1))))
 }
 
 // Destination pin: glows and pulses when triggered (map flies there).
@@ -158,17 +156,4 @@ function eventLabelMarker(map, e, { title, detail, past }) {
     head.append(chip)
   }
   return new maplibregl.Marker({ element: box, anchor: 'bottom', offset: [0, -24] }).setLngLat([e.lng, e.lat]).addTo(map)
-}
-
-function nearest(path, point) {
-  let best = 0
-  let bestD = Infinity
-  for (let i = 0; i < path.length; i++) {
-    const d = (path[i].lat - point.lat) ** 2 + (path[i].lng - point.lng) ** 2
-    if (d < bestD) {
-      bestD = d
-      best = i
-    }
-  }
-  return best
 }

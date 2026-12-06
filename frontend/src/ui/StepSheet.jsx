@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
+import { placeName, placeSub } from './format/placeName.js'
 
 const CHIP_BG = {
   mint: 'bg-mint',
@@ -50,7 +51,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
                     {i + 1}.
                   </span>
                   <span className={`icon text-[18px] shrink-0 ${state === 'current' ? 'text-periwinkle-deep' : 'text-ink-2'}`} aria-hidden="true">{s.icon}</span>
-                  <p className="min-w-0 flex-1 text-sheet-body font-semibold text-ink line-clamp-2">{s.title}</p>
+                  <p className="step-title min-w-0 flex-1 text-sheet-body font-semibold text-ink leading-snug">{s.title}</p>
                   {s.chip && (
                     <span className={`shrink-0 px-gutter-sm py-gutter-xs rounded-full ${CHIP_BG[s.chipBg] ?? 'bg-mint'} text-label-sm font-semibold text-ink`}>
                       {s.chip}
@@ -89,7 +90,7 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
             </span>
             <div>
               <p className="text-sheet-title font-extrabold text-ink">You're here!</p>
-              <p className="text-label-md font-semibold text-ink-2">{destination?.name ?? 'Destination'}{destination?.sub ? ` · ${destination.sub}` : ''}</p>
+              <p className="text-label-md font-semibold text-ink-2">{placeName(destination?.name) ?? 'Destination'}{destination?.sub ? ` · ${placeSub(destination.sub)}` : ''}</p>
             </div>
           </div>
           <button type="button" onClick={onDone} className="btn-spring shrink-0 min-w-[var(--spacing-touch)] min-h-[var(--spacing-touch)] px-gutter-lg rounded-full bg-periwinkle-deep text-white text-label-md font-semibold">

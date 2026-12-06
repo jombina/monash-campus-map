@@ -24,6 +24,12 @@ export function reentrance(place, weather) {
   return next.id === place.id ? null : next
 }
 
+// True when the drawn route no longer ends where this weather would send the
+// places the user asked for.
+export function staleEntrance(asked, drawn, weather) {
+  return ['from', 'to'].some((end) => withLibraryEntrance(asked[end], weather)?.id !== drawn[end]?.id)
+}
+
 // A room/venue string from the next-up card becomes its display name, with
 // the Library labelled by the entrance the weather routes to.
 export function nextUpPlace(room, weather) {

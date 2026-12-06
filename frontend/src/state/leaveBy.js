@@ -17,9 +17,12 @@ export function isLeaveDue(classStart, now = new Date()) {
   return start.toDateString() === now.toDateString() && start - now <= LEAVE_WINDOW_MS
 }
 
-// Covered-option walk minutes: distance / 1.2 m/s, rounded up, at least 1.
+// Covered-option walk minutes: the route's own figure, so the next-up card
+// agrees with Route compare; else distance / 1.2 m/s, rounded up, at least 1.
 // No usable distance -> null, so the fallback estimate applies instead.
 export function coveredWalkMinutes(covered) {
+  const own = Number(covered?.minutes)
+  if (own > 0) return Math.max(MIN_WALK_MIN, Math.round(own))
   const metres = Number(covered?.totalMetres)
   if (!Number.isFinite(metres) || metres <= 0) return null
   return Math.max(MIN_WALK_MIN, Math.ceil(metres / WALK_M_PER_S / 60))
