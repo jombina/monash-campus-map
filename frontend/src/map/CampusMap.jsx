@@ -1,82 +1,57 @@
-import { useEffect, useRef, useState } from 'react'
-import * as maplibregl from 'maplibre-gl'
-import campusBuildings from '../data/campusBuildings.json'
-import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, solidFilter } from './layers.js'
-import { routeLines } from './toGeoJson.js'
-import { createLevelBadge, createStopMarkers } from './markers.js'
+import { useEffect, useRef } from 'react'
 
-const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
-const EMPTY = { type: 'FeatureCollection', features: [] }
-const DRAW_MS = 1400
-const PADDING = { top: 210, bottom: 300, left: 50, right: 50 }
-
-function hideBasemapBuildings(map) {
-  for (const layer of map.getStyle().layers) {
-    if (layer['source-layer'] === 'building') map.setLayoutProperty(layer.id, 'visibility', 'none')
-  }
-}
+// The full-featured campus map (3D buildings, floor plans, indoor routing,
+// zoom-gated room labels) lives in campus-map.html, served from /campus-map.html.
+// The iframe exposes a tiny postMessage API (see the "Host bridge" block at
+// the bottom of that file): focusStop, navigate, home.
+const MAP_URL = '/campus-map.html'
 
 export default function CampusMap({ stops, routes, focusStop, runId }) {
-  const containerRef = useRef(null)
-  const mapRef = useRef(null)
-  const [ready, setReady] = useState(false)
+  const frameRef = useRef(null)
+  const readyRef = useRef(false)
 
   useEffect(() => {
-    const map = new maplibregl.Map({ container: containerRef.current, style: BASEMAP_STYLE, ...HOME, attributionControl: { compact: true } })
-    mapRef.current = map
-    map.on('load', () => {
-      hideBasemapBuildings(map)
-      map.addSource('campus', { type: 'geojson', data: campusBuildings })
-      map.addSource('rooms', { type: 'geojson', data: EMPTY })
-      map.addSource('route', { type: 'geojson', data: routeLines([]) })
-      roomLayers.forEach((l) => map.addLayer(l))
-      buildingLayers.forEach((l) => map.addLayer(l))
-      map.addLayer(ghostLayer)
-      routeLayers.forEach((l) => map.addLayer(l))
-      setReady(true)
-      import('../data/campusRooms.json').then((m) => map.getSource('rooms')?.setData(m.default))
-    })
-    return () => map.remove()
+    const onMessage = (ev) => {
+      if (ev.source !== frameRef.current?.contentWindow) return
+      if (ev.data?.type === 'campus-map-ready') readyRef.current = true
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
   }, [])
 
+  const post = (msg) => {
+    frameRef.current?.contentWindow?.postMessage(msg, '*')
+  }
+
   useEffect(() => {
-    const map = mapRef.current
-    if (!ready) return
-    const target = focusStop?.building ?? null
-    map.setFilter('campus-glow', glowFilter(target))
-    map.setFilter('campus-3d', solidFilter(target))
-    map.setFilter('campus-target', ghostFilter(target))
-    const onFloor = floorFilter(target, focusStop?.level)
-    for (const id of ['rooms-fill', 'rooms-line', 'rooms-label']) map.setFilter(id, onFloor)
-    map.setPaintProperty('rooms-fill', 'fill-color', roomColor(focusStop?.name))
+    // runId increments on every new trip — reset to the campus overview first
+    if (!readyRef.current) return
+    post({ type: 'home' })
+    const t = setTimeout(() => {
+      if (focusStop) {
+        post({ type: 'focusStop', lng: focusStop.lng, lat: focusStop.lat, level: focusStop.level, name: focusStop.name })
+      } else if (stops.length > 1) {
+        const first = stops[0]
+        const last = stops[stops.length - 1]
+        post({ type: 'focusStop', lng: last.lng, lat: last.lat, level: last.level })
+        post({ type: 'focusStop', lng: first.lng, lat: first.lat, level: first.level })
+      }
+      if (routes.length > 1 && stops.length >= 2) {
+        const from = stops.find((s) => s.id === routes[0].from) ?? stops[0]
+        const to = stops.find((s) => s.id === routes[0].to) ?? stops[stops.length - 1]
+        post({ type: 'navigate', fromName: from.name, toName: to.name })
+      }
+    }, 350)
+    return () => clearTimeout(t)
+  }, [runId, stops, routes, focusStop])
 
-    const markers = createStopMarkers(map, stops, focusStop?.id)
-    if (focusStop) markers.push(createLevelBadge(map, focusStop))
-
-    if (routes.length > 1) {
-      const bounds = stops.reduce((b, s) => b.extend([s.lng, s.lat]), new maplibregl.LngLatBounds())
-      const camera = map.cameraForBounds(bounds, { padding: PADDING, maxZoom: 18.2 })
-      map.flyTo({ ...camera, pitch: 60, bearing: -30, duration: 1600 })
-    } else if (focusStop) {
-      map.flyTo({ center: [focusStop.lng, focusStop.lat], zoom: 19, pitch: 45, bearing: -20, duration: 1600, padding: { top: 120, bottom: 160 } })
-    }
-
-    const source = map.getSource('route')
-    const start = performance.now()
-    let frame
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / DRAW_MS)
-      source.setData(routeLines(routes, t))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-
-    return () => {
-      cancelAnimationFrame(frame)
-      markers.forEach((m) => m.remove())
-    }
-  }, [ready, runId, stops, routes, focusStop])
-
-  return <div ref={containerRef} className="h-full w-full" />
+  return (
+    <iframe
+      ref={frameRef}
+      src={MAP_URL}
+      title="Monash Malaysia campus map"
+      className="h-full w-full border-0"
+      allow="fullscreen"
+    />
+  )
 }
