@@ -106,7 +106,6 @@ test('Judge mode: every sample and Ask answer instantly, offline', async ({ page
   await inView(page, prompt)
   await shot('6-ask-prompts')
   await prompt.click()
-  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(compare).toBeVisible()
   await expect(compare).toContainText('6307')
   await expect(compare).toContainText('0 m')
@@ -116,7 +115,6 @@ test('Judge mode: every sample and Ask answer instantly, offline', async ({ page
   // 6. The pitch video's other walk: Library, 46 m in the sun vs 0 m covered.
   await page.getByRole('button', { name: 'Ask voice assistant' }).click()
   await page.getByRole('button', { name: 'Hujan, how to go Library tak basah?' }).click()
-  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(compare.getByRole('button', { name: /Fastest/ })).toContainText('46 m open')
   await expect(compare.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
   await page.waitForTimeout(1500) // the metres count up
