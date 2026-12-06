@@ -80,6 +80,23 @@ export async function addSampleWeek(page) {
   await expect(page.getByRole('list', { name: 'Upcoming' })).toBeHidden({ timeout: 5000 })
 }
 
+// One class at the Library an hour from now, so the next-up card is a
+// Library leave-by card. Same day, inside the leave window.
+export async function addLibraryClass(page) {
+  const at = new Date(Date.now() + 60 * 60 * 1000)
+  const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const day = at.toLocaleDateString('en-US', { weekday: 'long' })
+  const item = { unitCode: 'FIT2004', day, startTime: hhmm(at), endTime: hhmm(new Date(at.getTime() + 60 * 60 * 1000)), room: 'Library', building: 'B7', level: 3, lat: 3.064174, lng: 101.600347, resolved: true }
+  await page.route((u) => new URL(u).pathname === '/timetable', (r) => r.fulfill({ json: { items: [item], trace: [], needsClarification: false } }))
+  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: 'Paste' }).click()
+  await page.getByLabel('Timetable text').fill('FIT2004 Library')
+  await page.getByRole('button', { name: 'Read timetable' }).click()
+  await expect(page.getByRole('button', { name: /^Classes, \d+ items/ })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Upcoming' })).toBeHidden({ timeout: 5000 })
+}
+
 // First visit: the "?" is highlighted with a bubble. Tap through it to the
 // card and close that, so the app is as it was.
 export async function dismissTips(page) {

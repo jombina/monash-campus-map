@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, setWeather, routeVia, shot } from './helpers.js'
+import { openApp, setWeather, routeVia, shot, addLibraryClass } from './helpers.js'
 
 // Turn-by-turn routes across the whole Demo matrix: every ordered pair of
 // the seven offline places, in Hot and Clear, both phone sizes (the
@@ -55,6 +55,7 @@ for (const [from, to] of pairs) {
 // the next-up card's answer must match the new route.
 test('weather change with the route sheet open recomputes the route', async ({ page }) => {
   const errors = await openApp(page)
+  await addLibraryClass(page)
   // Clear: the next-class card routes to the Library Level 1 entrance.
   await setWeather(page, 'Clear')
   await page.getByRole('button', { name: /^Next up:/ }).click()

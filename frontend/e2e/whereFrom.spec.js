@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, setWeather, routeVia, shot } from './helpers.js'
+import { openApp, setWeather, routeVia, shot, addLibraryClass } from './helpers.js'
 import { sampleRouteFor } from '../src/data/sampleRoutes.js'
 
 // Journeys from where the user really is: "Your location" (A05), a weather
@@ -61,6 +61,7 @@ test('A06: Clear -> Rain on an open Library trip re-routes to Level 3, 0 m open'
 test('A07 + A01: Where I am at Auditorium 2 says so, reopens Route compare and the card matches it', async ({ page }) => {
   await page.route((u) => new URL(u).pathname === '/route', (r) => r.abort())
   await openApp(page)
+  await addLibraryClass(page)
   await setWeather(page, 'Rain')
   await wherePhoto(page, 'aud2_IMG_2032.jpg', AUD2_SNAP)
   await expect(page.getByText('Outside Auditorium 2')).toBeVisible()
