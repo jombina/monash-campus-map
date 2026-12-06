@@ -5,6 +5,8 @@ inputs whose answer is already prepared:
 
 - /snap and /timetable photo: byte-for-byte the bundled sample timetable
   screenshot (backend/app/fallbacks/sample_timetable.png).
+- /event photo: byte-for-byte the bundled sample poster
+  (backend/app/fallbacks/sample_poster.png).
 - /ask and /api/asr (after transcription): a question about getting to
   the Library from Auditorium 2 in the rain ("Hujan, from Aud 2 how to
   go Library tak basah?").
@@ -35,6 +37,10 @@ PREPARED_PHOTO_POIS = {
     "73bec4cd5c9bf0363c2c9fa4621327896c7d82cd713a15464046b05373ebbc08": 1000776049,  # Aud 2, IMG_2032
     "ce95dc15258af313e6b1ff8dfa75f3c69dc4bdc04930b6bf10414618023d3a7b": 1000776043,  # Canteen 6106, IMG_2048
     "bd1a937ae093c2a78cc9b4c4e62b5a196e25355e141af3bdb90377e3864827c3": 1000774553,  # Library L1 entrance
+    # Aud 2 door display, IMG_2036: the original and the 1280 px copy the
+    # web app offers as its "Where I am" sample.
+    "2680578cf92a0104d23cd9c6c2c54f27d1aca8b5df0fe13fb8aa30e993ac3845": 1000776049,
+    "4afb4c27a4d1a3c86ce1a4f9ab04d0c3247f902b72a8ae37d51102f948258843": 1000776049,
 }
 
 
@@ -43,6 +49,20 @@ def prepared_photo_poi(data: bytes) -> int | None:
     if not data:
         return None
     return PREPARED_PHOTO_POIS.get(hashlib.sha256(data).hexdigest())
+
+
+_SAMPLE_POSTER = _SAMPLE_IMAGE.parent / "sample_poster.png"
+SAMPLE_POSTER_SHA256 = hashlib.sha256(_SAMPLE_POSTER.read_bytes()).hexdigest()
+
+
+def sample_poster_bytes() -> bytes:
+    """The bundled sample event poster (NVIDIA workshop)."""
+    return _SAMPLE_POSTER.read_bytes()
+
+
+def is_sample_poster(data: bytes) -> bool:
+    """True when the uploaded poster is exactly the sample event poster."""
+    return bool(data) and hashlib.sha256(data).hexdigest() == SAMPLE_POSTER_SHA256
 
 
 def is_sample_image(data: bytes) -> bool:

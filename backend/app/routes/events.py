@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from app.data import loaders
 from app.fallbacks import events as fb
 from app.services import event_reader
+from app.services.prepared_match import is_sample_poster
 
 router = APIRouter(tags=["events"])
 
@@ -38,6 +39,8 @@ async def event(
             img = await photo.read()
             if len(img) > MAX_IMAGE_BYTES:
                 raise HTTPException(413, "photo too large (max 8 MB)")
+            if is_sample_poster(img):
+                return _prepared_poster(trace)
             items = event_reader.extract_from_image(
                 __import__("base64").b64encode(img).decode(), trace)
         elif text:
@@ -85,6 +88,15 @@ def delete_events(eventName: str = "", date: str = "", roomId: str = ""):
     before = loaders.load_events()
     saved = event_reader.delete_matching(eventName=eventName, date=date, roomId=roomId)
     return {"deleted": len(before) - saved, "saved": saved}
+
+
+def _prepared_poster(trace: list) -> dict:
+    """Sample poster: placed without ILMU and not saved to the shared store,
+    so every visitor trying the sample doesn't add rows for everyone."""
+    items = fb.prepared_poster(trace)
+    unresolved = event_reader.resolve_venues(items, trace)
+    return {"items": items, "unresolved": unresolved, "trace": trace,
+            "saved": len(loaders.load_events()), "source": "prepared"}
 
 
 def _normalize(it: dict) -> dict:

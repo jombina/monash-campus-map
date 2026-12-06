@@ -1,40 +1,49 @@
-"""Prepared /timetable answers for the demo cases.
+"""Prepared /timetable answer for the sample timetable screenshot
+(backend/app/fallbacks/sample_timetable.png, an Excel sheet of five
+classes). Rooms are pinned to their MazeMap POIs, because the fuzzy room
+matcher reads "6307" as 6308 and cannot place "Library L3".
 
-The demo posts one of two inputs whose answer is already known:
-- the bundled sample timetable screenshot
-  (backend/app/fallbacks/sample_timetable.png) — same classes as the
-  matching pasted text below;
-- the pasted text the frontend demo uses:
-  "FIT1045 Lecture Monday 11:00-13:00 6307\nFIT1050 Tutorial Tuesday 14:00-16:00 6304".
-
-Returned with "source": "prepared". Never used on ILMU failure — a failed
+Returned with "source": "prepared". Never used on ILMU failure: a failed
 call is reported honestly as {"ok": false, ...} by the route.
 """
 
+from app.data.loaders import ROOMS
 from app.services import timetable_reader
 
+# (unit, class, day, start, end, room as printed, MazeMap POI)
 SAMPLE_WEEK = [
-    {"unitCode": "FIT1045", "unitName": "Lecture",
-     "room": "6307", "day": "Monday", "startTime": "11:00", "endTime": "13:00",
-     "type": "Lecture"},
-    {"unitCode": "FIT1050", "unitName": "Tutorial",
-     "room": "6304", "day": "Tuesday", "startTime": "14:00", "endTime": "16:00",
-     "type": "Tutorial"},
+    ("FIT1045", "Lecture", "Monday", "14:00", "16:00", "Auditorium 2", 1000776049),
+    ("FIT1045", "Study slot", "Monday", "16:00", "18:00", "Library L3", 1000774330),
+    ("FIT1047", "Tutorial", "Tuesday", "08:00", "10:00", "6307", 1000776134),
+    ("FIT1050", "Applied", "Wednesday", "10:00", "12:00", "6304", 1000776137),
+    ("MAT1830", "Lecture", "Thursday", "13:00", "15:00", "4108", 1000773265),
 ]
 
 
+def _placed(unit, kind, day, start, end, room, poi_id) -> dict:
+    r = next(x for x in ROOMS if x.get("poiId") == poi_id)
+    return {
+        "unitCode": unit, "unitName": kind, "type": kind, "day": day,
+        "startTime": start, "endTime": end, "room": room,
+        "roomId": r["roomId"], "placeId": str(poi_id), "building": r["building"],
+        "level": r["level"], "lat": r["lat"], "lng": r["lng"],
+        "resolved": True, "needsPlace": False, "matchQuality": "exact",
+    }
+
+
 def prepared_timetable(trace: list | None = None) -> dict:
-    """The sample timetable image's two classes, resolved to rooms."""
-    if trace is not None:
-        trace.append({"step": "answer", "source": "prepared"})
+    """The sample timetable image's five classes, placed on campus."""
+    if trace is None:
+        trace = []
+    trace.append({"step": "answer", "source": "prepared"})
     items, next_class, unresolved = timetable_reader.enrich(
-        [dict(it) for it in SAMPLE_WEEK], trace)
+        [_placed(*row) for row in SAMPLE_WEEK], trace, resolve=False)
     return {
         "items": items,
         "nextClass": next_class,
         "unresolved": unresolved,
         "unread": [],
-        "trace": trace if trace is not None else [],
+        "trace": trace,
         "needsClarification": False,
         "clarification": None,
         "source": "prepared",

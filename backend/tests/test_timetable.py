@@ -113,9 +113,15 @@ def test_timetable_sample_photo_returns_prepared(client, fake_key,
     assert r.status_code == 200
     body = r.json()
     assert body["source"] == "prepared"
-    assert [(i["unitCode"], i["room"]) for i in body["items"]] == \
-        [("FIT1045", "6307"), ("FIT1050", "6304")]
-    assert all(i.get("roomId") for i in body["items"])
+    assert [(i["unitCode"], i["type"], i["day"], i["startTime"], i["roomId"])
+            for i in body["items"]] == [
+        ("FIT1045", "Lecture", "Monday", "14:00", "6A-1-Auditorium 2"),
+        ("FIT1045", "Study slot", "Monday", "16:00", "7-3-Library Learning & Commons"),
+        ("FIT1047", "Tutorial", "Tuesday", "08:00", "6A-3-M6307"),
+        ("FIT1050", "Applied", "Wednesday", "10:00", "6A-3-6304"),
+        ("MAT1830", "Lecture", "Thursday", "13:00", "4-1-4108"),
+    ]
+    assert body["unresolved"] == [] and body["nextClass"]
     assert body["needsClarification"] is False
     # enrich appends findRoom steps after the prepared marker
     assert any(t.get("source") == "prepared" for t in body["trace"])

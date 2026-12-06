@@ -84,3 +84,23 @@ def test_event_ilmu_failure_is_honest(client, fake_key, monkeypatch, tmp_events)
     assert body["message"] == "Couldn't read that poster"
     assert "items" not in body and "fallback" not in body
     assert client.get("/events").json()["events"] == []
+
+
+def test_sample_poster_is_prepared_and_not_saved(client, fake_key, monkeypatch, tmp_events):
+    """The sample NVIDIA poster: two sessions, ALC 6103 placed at 6103 (not
+    6304), no ILMU call, nothing written to the shared store."""
+    import app.clients.ilmu_chat as ic
+    from app.services import prepared_match
+
+    def boom(*a, **k):  # pragma: no cover - must never be called
+        raise AssertionError("ILMU must not be called for the sample poster")
+    monkeypatch.setattr(ic, "chat", boom, raising=False)
+    monkeypatch.setattr(ic, "chat_vision", boom, raising=False)
+    r = client.post("/event", files={"photo": ("poster.png", prepared_match.sample_poster_bytes(), "image/png")})
+    body = r.json()
+    assert body["source"] == "prepared"
+    assert [(e["venue"], e["date"], e["time"], e["roomId"]) for e in body["items"]] == [
+        ("Auditorium 2", "2026-10-08", "12:00", "6A-1-Auditorium 2"),
+        ("ALC 6103", "2026-10-09", "10:30", "6A-1-6103"),
+    ]
+    assert not tmp_events.exists()

@@ -173,16 +173,31 @@ def clarification_question(missing_by_item: list) -> str | None:
     return f"I'm missing the {fields} for one class{known}. Could you tell me?"
 
 
-def enrich(items: list, trace: list):
+def _set_start(it: dict, now: dt.datetime) -> None:
+    """Next occurrence of the class's day + start time (None if unreadable)."""
+    try:
+        idx = next(i for i, d in enumerate(DAY_NAMES) if d.startswith(it["day"][:3]))
+        h, mi = map(int, it["startTime"].split(":"))
+        it["_start"] = now.replace(hour=h, minute=mi, second=0, microsecond=0) \
+            + dt.timedelta(days=(idx - now.weekday()) % 7)
+    except Exception:
+        it["_start"] = None
+
+
+def enrich(items: list, trace: list, resolve: bool = True):
     """Resolve rooms, compute nextClass + leaveBy. Mutates items in place.
 
     Returns (items, next_class, unresolved). Uses room_matcher + route helpers.
+    resolve=False keeps rooms the caller already placed (prepared answers).
     """
     from app.services import room_matcher
 
     now = dt.datetime.now()
     unresolved = []
     for it in items:
+        if not resolve:
+            _set_start(it, now)
+            continue
         room, score, quality, alts = room_matcher.find_room(it.get("room", ""))
         it["resolved"] = room is not None
         it["needsPlace"] = room is None
@@ -207,14 +222,7 @@ def enrich(items: list, trace: list):
             trace.append({"step": "findRoom", "tool": "findRoom",
                           "args": {"code": it["room"]},
                           "result": {"unresolved": True, "alternatives": alts}})
-        # parse day+time -> datetime
-        try:
-            idx = next(i for i, d in enumerate(DAY_NAMES) if d.startswith(it["day"][:3]))
-            h, mi = map(int, it["startTime"].split(":"))
-            it["_start"] = now.replace(hour=h, minute=mi, second=0, microsecond=0) \
-                + dt.timedelta(days=(idx - now.weekday()) % 7)
-        except Exception:
-            it["_start"] = None
+        _set_start(it, now)
 
     upcoming = sorted([i for i in items if i["_start"] and i["_start"] >= now],
                       key=lambda i: i["_start"])
