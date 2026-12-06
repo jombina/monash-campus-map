@@ -15,6 +15,15 @@ export function withLibraryEntrance(place, weather) {
   return place
 }
 
+// Pure: the place a walk should end at (or start from) once the weather has
+// changed. Only the Library swaps; null when nothing needs to change.
+export function reentrance(place, weather) {
+  if (!place || place.fixedEntrance) return null
+  if (place.id !== LIBRARY_L1.id && place.id !== LIBRARY_L3.id) return null
+  const next = libraryEntrance(weather)
+  return next.id === place.id ? null : next
+}
+
 // A room/venue string from the next-up card becomes its display name, with
 // the Library labelled by the entrance the weather routes to.
 export function nextUpPlace(room, weather) {

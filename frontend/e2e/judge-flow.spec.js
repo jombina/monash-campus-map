@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { openApp } from './helpers.js'
+import { openApp, dismissTips } from './helpers.js'
 
 // The full Demo mode flow a judge sees, done by actions only, saved as
 // numbered screenshots plus a video in e2e/screenshots/judge-flow/.
@@ -16,6 +16,7 @@ test('Judge flow: land, tour by doing, walk to arrival', async ({ page }, info) 
 
   await page.route((u) => new URL(u).pathname === '/route', (r) => r.abort())
   await openApp(page, { tour: true })
+  await dismissTips(page)
   await page.waitForTimeout(300)
   await snap('land-hot')
   const card = page.getByRole('dialog', { name: 'Tip' })

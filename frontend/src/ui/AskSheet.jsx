@@ -57,7 +57,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
               {notice}
             </p>
           )}
-          <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
+          <div data-guide="ask-input" className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
             {heard ? (
               <p
                 data-testid="heard-text"
@@ -143,7 +143,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
 function AskTextBox({ draft, setDraft, onSubmit, suggestions, onAskText }) {
   return (
     <>
-      <div className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
+      <div data-guide="ask-input" className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
         <p className="text-sheet-title font-extrabold text-ink">Type it in any rojak — "Hujan, how to go Library tak basah?"</p>
         <div className="mt-gutter-sm flex items-center gap-gutter-xs">
           <input

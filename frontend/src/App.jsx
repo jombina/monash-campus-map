@@ -39,6 +39,9 @@ import TourCard from './ui/TourCard.jsx'
 import TipsCard from './ui/TipsCard.jsx'
 import { useTips } from './state/useTips.js'
 import { useTour } from './state/useTour.js'
+import { useGuide } from './state/useGuide.js'
+import GuideCard from './ui/GuideCard.jsx'
+import HelpHint from './ui/HelpHint.jsx'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import { isUserMode } from './state/mode.js'
 import { DEMO_PLACES } from './data/places.js'
@@ -82,7 +85,7 @@ export default function App({ mode, onSwitchMode }) {
   const arrived = trip.steps?.length > 0 && trip.stepIndex >= trip.steps.length - 1
 
   useModeSetup(mode.id, trip)
-  const { liveData, onWeatherTap } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather })
+  const { liveData, onWeatherTap, goLive, canGoLive } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather })
   const { logHelped, logTourStep, logTourSkip } = useUsageLog({
     enabled: live,
     timetable: trip.timetable,
@@ -106,18 +109,20 @@ export default function App({ mode, onSwitchMode }) {
     if (trip.timetable?.length) signalTour('timetableAdded')
   }, [trip.timetable, signalTour])
   const tips = useTips({ panel, hasRoute: !!trip.options, openPanel: trip.openPanel })
-  // Replaying first clears the sheets the tour would wait behind.
-  const replayTour = () => {
-    if (live) {
-      trip.openPanel(null)
-      setDoneFor(trip.options)
-    } else {
-      tips.close()
-    }
-    tour.reopen()
-  }
-  // The tour card waits while the tips card is open.
-  const tourStep = panel === 'tips' ? null : tour.step
+  // A guide replaces the tour for good: close it so it does not return after.
+  const closeTour = tour.close
+  const guideApi = useRef({})
+  const guide = useGuide({
+    screens: {
+      closeAll: () => trip.openPanel(null),
+      openSnap: tips.openSnap,
+      openAsk: () => guideApi.current.startAsk?.(),
+    },
+    acts: { weather: () => guideApi.current.tapWeather?.() },
+    onStart: closeTour,
+  })
+  // The tour card waits while the tips card or a guide is on screen.
+  const tourStep = panel === 'tips' || guide.active ? null : tour.step
   const closeForTour = tour.step?.closePanels
   const { openPanel } = trip
   useEffect(() => {
@@ -328,6 +333,13 @@ export default function App({ mode, onSwitchMode }) {
     onWeatherTap()
     tour.signal('weatherChanged')
   }
+  useEffect(() => {
+    guideApi.current = { startAsk, tapWeather }
+  })
+  const startGuide = (id) => {
+    tips.close()
+    guide.start(id)
+  }
   const tapAsk = () => {
     tour.signal('askOpened')
     startAsk()
@@ -463,6 +475,8 @@ export default function App({ mode, onSwitchMode }) {
         <TopBar
           weather={trip.weather}
           onWeather={tapWeather}
+          onLive={canGoLive ? goLive : null}
+          liveOn={live && !!liveData}
           count={upcoming.length}
           onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           classesOpen={panel === 'upcoming'}
@@ -576,16 +590,7 @@ export default function App({ mode, onSwitchMode }) {
                 <TipsCard
                   key="tips"
                   busy={trip.busy}
-                  handlers={{
-                    snap: tips.openSnap,
-                    ask: tapAsk,
-                    weather: () => {
-                      tips.close()
-                      tapWeather()
-                    },
-                  }}
-                  onLocatePhoto={locatePhoto}
-                  onReplay={replayTour}
+                  handlers={{ guide: startGuide }}
                   onClose={tips.close}
                 />
               )}
@@ -639,6 +644,8 @@ export default function App({ mode, onSwitchMode }) {
           </div>
         )}
 
+        {tips.hint && panel !== 'tips' && <HelpHint onOpen={toggleTips} onDismiss={tips.dismissHint} />}
+        <GuideCard step={guide.step} index={guide.index} total={guide.total} weather={trip.weather} onNext={guide.next} onSkip={guide.skip} />
         <TourCard step={tourStep} index={tour.index} total={tour.total} done={tour.done} onNext={tour.next} onSkip={tour.skip} bottomInset={insets.bottom} onHeight={setTourBox} />
 
         <ActionPill onSnap={() => setPanel('snap')} onAsk={tapAsk} busy={trip.busy} listening={askPhase === 'listening'} />

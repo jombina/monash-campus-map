@@ -11,7 +11,7 @@ const WEATHER = {
 // One glass bar with three buttons only: weather, classes (count badge on
 // the calendar's corner, opens the Upcoming list), search. The next class
 // and the answer live in the next-up card below, not in the bar.
-export default function TopBar({ weather, onWeather, count, onClasses, classesOpen, onSearch }) {
+export default function TopBar({ weather, onWeather, onLive, liveOn, count, onClasses, classesOpen, onSearch }) {
   const w = WEATHER[weather] ?? WEATHER.Clear
   return (
     <header className="hud-enter glass-strong rounded-full min-h-[56px] px-gutter-xs py-gutter-xs flex items-center gap-gutter-xs">
@@ -23,8 +23,22 @@ export default function TopBar({ weather, onWeather, count, onClasses, classesOp
         className="btn-spring shrink-0 inline-flex items-center gap-gutter-icon min-h-[48px] px-gutter-md rounded-full bg-lavender/90 border border-white text-ink"
       >
         <span className="icon text-[20px] text-periwinkle-deep" aria-hidden="true">{w.icon}</span>
-        <span className="text-label-md font-bold">{w.label}</span>
+        {liveOn && <span className="w-2 h-2 shrink-0 rounded-full bg-success" aria-hidden="true" />}
+        <span className="text-label-md font-bold">{liveOn ? `Live · ${w.label}` : w.label}</span>
       </motion.button>
+
+      {onLive && (
+        <motion.button
+          {...press}
+          type="button"
+          onClick={onLive}
+          aria-label="Back to live weather"
+          className="btn-spring shrink-0 inline-flex items-center gap-gutter-icon min-h-[48px] px-gutter-sm rounded-full bg-white/95 border border-white text-periwinkle-deep"
+        >
+          <span className="icon text-[18px]" aria-hidden="true">sensors</span>
+          <span className="text-label-sm font-bold">Back to live</span>
+        </motion.button>
+      )}
 
       <span className="flex-1" />
 

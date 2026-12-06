@@ -21,14 +21,17 @@ const TIMETABLE = {
 // A real answer naming no places: the route comes from the words asked.
 export const ASK_OK = { source: 'ilmu', trace: [] }
 
-export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], tour = false } = {}) {
-  // The guided tour shows once per device; most tests start past it.
-  if (!tour) {
-    await page.addInitScript(() => {
+// `tour` starts as a first-time visitor (help card and tour both unseen);
+// `firstVisit` keeps only the help card unseen.
+export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], tour = false, firstVisit = false } = {}) {
+  // The guided tour and the help card show once per device; most tests start past them.
+  await page.addInitScript(({ tourSeen, tipsSeen }) => {
+    if (tourSeen) {
       localStorage.setItem('naung.tourSeen', '1')
       localStorage.setItem('naung.userTourSeen', '1')
-    })
-  }
+    }
+    if (tipsSeen) localStorage.setItem('naung.tipsSeen', '1')
+  }, { tourSeen: !tour, tipsSeen: !tour && !firstVisit })
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -52,6 +55,18 @@ export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], t
   await expect(page.getByRole('button', { name: /Search campus/ })).toBeVisible()
   await page.waitForTimeout(2500)
   return errors
+}
+
+// First visit: the "?" is highlighted with a bubble. Tap through it to the
+// card and close that, so the app is as it was.
+export async function dismissTips(page) {
+  const bubble = page.getByText('Need help getting started? Jom see tips!')
+  await expect(bubble).toBeVisible()
+  await bubble.click()
+  const card = page.getByRole('region', { name: 'What you can do' })
+  await expect(card).toBeVisible()
+  await card.getByRole('button', { name: 'Close' }).click()
+  await expect(card).toBeHidden()
 }
 
 export async function setWeather(page, label) {

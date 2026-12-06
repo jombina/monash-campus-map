@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, overlaps, pinsInView, shot } from './helpers.js'
+import { openApp, dismissTips, overlaps, pinsInView, shot } from './helpers.js'
 import ROUTE from '../src/data/sampleRoute.json' with { type: 'json' }
 
 const OWN = {
@@ -55,6 +55,9 @@ test('User mode: three hints appear, stay clear and are logged', async ({ page }
   await page.route((u) => new URL(u).pathname === '/route', (r) => r.fulfill({ json: ROUTE }))
   await mockTimetable(page, OWN)
   const errors = await openApp(page, { mode: 'user', usage, tour: true })
+  await dismissTips(page)
+  // Closing the help card also closed the Snap sheet an empty timetable opened.
+  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
   const tip = page.getByRole('dialog', { name: 'Tip' })
   const nextUp = page.locator('.next-up')
   const clearOfNextUp = async () => {
@@ -79,14 +82,8 @@ test('User mode: three hints appear, stay clear and are logged', async ({ page }
   await shot(page, 'user-tour-3')
   await expect.poll(tourEvents).toEqual([['tour_step', 1], ['tour_step', 2], ['tour_step', 3]])
 
-  // "?" then Replay starts from the first hint; Skip logs the step and it stays closed.
-  await page.getByRole('button', { name: 'Show tips' }).click()
-  await page.getByRole('button', { name: 'Replay the tour' }).click()
-  await expect(tip).toContainText('Add your timetable')
-  await clearOfNextUp()
-  await tip.getByRole('button', { name: 'Skip' }).click()
+  await tip.getByRole('button', { name: 'Done' }).click()
   await expect(tip).toBeHidden()
-  await expect.poll(() => tourEvents().at(-1)).toEqual(['tour_skipped', 1])
   await page.reload()
   await page.waitForTimeout(3000)
   await expect(tip).toBeHidden()

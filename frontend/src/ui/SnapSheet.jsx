@@ -54,16 +54,16 @@ export default function SnapSheet({ initialStep = 'choose', busy, onTimetablePho
 
       {step === 'choose' && (
         <div className="grid grid-cols-3 gap-gutter-sm">
-          <Tile icon="calendar_month" label="Timetable" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => setStep('timetable')} />
-          <Tile icon="add_photo_alternate" label="Event poster" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => setStep('event')} />
-          <Tile icon="my_location" label="Where I am" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => setStep('locate')} />
+          <Tile icon="calendar_month" data-guide="snap-timetable" label="Timetable" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => setStep('timetable')} />
+          <Tile icon="add_photo_alternate" data-guide="snap-event" label="Event poster" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => setStep('event')} />
+          <Tile icon="my_location" data-guide="snap-locate" label="Where I am" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => setStep('locate')} />
         </div>
       )}
 
       {step === 'locate' && <p className="text-label-sm text-ink-2 px-gutter-sm">Show a room sign or a landmark</p>}
 
       {step !== 'choose' && (
-        <div className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div data-guide="snap-source" className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <Tile icon="photo_camera" label="Photo" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => photoRef.current?.click()} />
           <Tile icon="image" label="Upload" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => uploadRef.current?.click()} />
           {step === 'timetable' && (

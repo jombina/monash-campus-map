@@ -1,10 +1,33 @@
 import { test, expect } from '@playwright/test'
-import { openApp, shot } from './helpers.js'
+import { openApp, dismissTips, shot, overlaps } from './helpers.js'
 
 const card = (page) => page.getByRole('region', { name: 'What you can do' })
 const help = (page) => page.getByRole('button', { name: 'Show tips' })
 const row = (page, name) => card(page).getByRole('button', { name: new RegExp(`^${name}`) })
+const coach = (page) => page.getByRole('dialog', { name: 'Guide step' })
 const ROWS = ['Snap your timetable', 'Snap where you are', 'Snap an event poster', 'Ask in rojak', 'Change the weather']
+const snapBtn = (page) => page.getByRole('button', { name: 'Snap timetable or location' })
+const tile = (page, name) => page.getByRole('button', { name, exact: true })
+
+// The spotlight sits on the real control and the coach card clears it and stays on screen.
+async function checkStep(page, number, text, control) {
+  await expect(coach(page)).toContainText(`${number}.`)
+  await expect(coach(page)).toContainText(text)
+  await page.waitForTimeout(700)
+  const box = await coach(page).boundingBox()
+  const { width, height } = page.viewportSize()
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(width)
+  expect(box.y + box.height).toBeLessThanOrEqual(height)
+  const target = await control.boundingBox()
+  expect(overlaps(box, target)).toBe(false)
+  const spot = await page.locator('.guide-spot').boundingBox()
+  expect(spot.x).toBeLessThanOrEqual(target.x)
+  expect(spot.y).toBeLessThanOrEqual(target.y)
+  expect(spot.x + spot.width).toBeGreaterThanOrEqual(target.x + target.width)
+  expect(spot.y + spot.height).toBeGreaterThanOrEqual(target.y + target.height)
+}
 
 for (const mode of ['demo', 'user']) {
   test(`? lists what the app does (${mode})`, async ({ page }) => {
@@ -20,48 +43,116 @@ for (const mode of ['demo', 'user']) {
 
     await row(page, 'Ask in rojak').click()
     await expect(card(page)).toBeHidden()
-    await expect(page.getByRole('region', { name: /ask/i })).toBeVisible()
+    await expect(coach(page)).toContainText('1.')
     expect(errors).toEqual([])
+  })
+
+  test(`first visit highlights the ? once, never opens the card itself (${mode})`, async ({ page }) => {
+    await openApp(page, { mode, firstVisit: true })
+    const bubble = page.getByText('Need help getting started? Jom see tips!')
+    await expect(bubble).toBeVisible()
+    await expect(card(page)).toBeHidden()
+    await page.waitForTimeout(500)
+    const box = await bubble.boundingBox()
+    const { width, height } = page.viewportSize()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+    expect(box.y + box.height).toBeLessThanOrEqual(height)
+    expect(overlaps(box, await help(page).boundingBox())).toBe(false)
+    await shot(page, `help-hint-${mode}`)
+    await help(page).click()
+    await expect(card(page)).toBeVisible()
+    await expect(bubble).toBeHidden()
+    await card(page).getByRole('button', { name: 'Close' }).click()
+    await page.reload()
+    await page.waitForTimeout(3000)
+    await expect(bubble).toBeHidden()
+    await help(page).click()
+    await expect(card(page)).toBeVisible()
+  })
+
+  test(`tapping elsewhere ends the highlight (${mode})`, async ({ page }) => {
+    await openApp(page, { mode, firstVisit: true })
+    const bubble = page.getByText('Need help getting started? Jom see tips!')
+    await expect(bubble).toBeVisible()
+    await page.getByRole('button', { name: /Search campus/ }).click()
+    await expect(bubble).toBeHidden()
   })
 }
 
-test('snap rows open their step, other openers start at the chooser', async ({ page }) => {
+test('timetable guide: Snap, Timetable, Photo / Upload, each numbered', async ({ page }) => {
   await openApp(page)
   await help(page).click()
   await row(page, 'Snap your timetable').click()
-  await expect(page.getByRole('region', { name: 'Add your timetable' })).toBeVisible()
-  await help(page).click()
-  await row(page, 'Snap an event poster').click()
-  await expect(page.getByRole('region', { name: 'Add event poster' })).toBeVisible()
-  await help(page).click()
-  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
-  await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
+  await expect(card(page)).toBeHidden()
+  await checkStep(page, 1, 'Snap', snapBtn(page))
+  await shot(page, 'guide-timetable-1')
+  await snapBtn(page).click()
+  await checkStep(page, 2, 'Timetable', tile(page, 'Timetable'))
+  await shot(page, 'guide-timetable-2')
+  await tile(page, 'Timetable').click()
+  await checkStep(page, 3, 'Photo', page.locator('[data-guide="snap-source"]'))
+  await shot(page, 'guide-timetable-3')
+  await expect(coach(page).getByRole('button', { name: 'Done' })).toBeVisible()
+  await coach(page).getByRole('button', { name: 'Done' }).click()
+  await expect(coach(page)).toBeHidden()
 })
 
-test('where you are opens the photo step, weather changes once, ? closes the card', async ({ page }) => {
+test('where you are and poster guides: Next walks the same three numbered steps', async ({ page }) => {
+  await openApp(page)
+  for (const [rowName, option, region] of [['Snap where you are', 'Where I am', 'Where I am'], ['Snap an event poster', 'Event poster', 'Add event poster']]) {
+    await help(page).click()
+    await row(page, rowName).click()
+    await checkStep(page, 1, 'Snap', snapBtn(page))
+    await coach(page).getByRole('button', { name: 'Next' }).click()
+    await checkStep(page, 2, option, tile(page, option))
+    await coach(page).getByRole('button', { name: 'Next' }).click()
+    await checkStep(page, 3, 'Photo', page.locator('[data-guide="snap-source"]'))
+    await expect(page.getByRole('region', { name: region })).toBeVisible()
+    await shot(page, `guide-${option.replace(/\s/g, '-').toLowerCase()}-3`)
+    await coach(page).getByRole('button', { name: 'Done' }).click()
+    await expect(coach(page)).toBeHidden()
+    await page.getByRole('button', { name: 'Close' }).first().click()
+  }
+})
+
+test('ask guide: Ask button, then the mic or type box', async ({ page }) => {
+  await openApp(page)
+  await help(page).click()
+  await row(page, 'Ask in rojak').click()
+  await checkStep(page, 1, 'Ask', page.getByRole('button', { name: 'Ask voice assistant' }))
+  await shot(page, 'guide-ask-1')
+  await page.getByRole('button', { name: 'Ask voice assistant' }).click()
+  await checkStep(page, 2, 'type it in', page.locator('[data-guide="ask-input"]'))
+  await shot(page, 'guide-ask-2')
+  await coach(page).getByRole('button', { name: 'Done' }).click()
+  await expect(coach(page)).toBeHidden()
+})
+
+test('weather guide: tap the chip, then see the map, route and next class change', async ({ page }) => {
   await openApp(page)
   const weather = page.getByRole('button', { name: /^Weather:/ })
   const before = await weather.getAttribute('aria-label')
   await help(page).click()
-  await row(page, 'Snap where you are').click()
-  await expect(card(page)).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Photo' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Upload' })).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).first().click()
-  await help(page).click()
   await row(page, 'Change the weather').click()
   await expect(card(page)).toBeHidden()
+  await checkStep(page, 1, 'weather chip', weather)
+  await shot(page, 'guide-weather-1')
+  await weather.click()
   await expect(weather).not.toHaveAttribute('aria-label', before)
+  await expect(coach(page)).toContainText('2.')
+  await expect(coach(page)).toContainText('changed at once')
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
+  await shot(page, 'guide-weather-2')
+  await coach(page).getByRole('button', { name: 'Done' }).click()
+  await expect(coach(page)).toBeHidden()
+})
+
+test('? closes the card again', async ({ page }) => {
+  await openApp(page)
   await help(page).click()
   await expect(card(page)).toBeVisible()
   await help(page).click()
   await expect(card(page)).toBeHidden()
-})
-
-test('Replay the tour starts the tour', async ({ page }) => {
-  await openApp(page)
-  await help(page).click()
-  await card(page).getByRole('button', { name: 'Replay the tour' }).click()
-  await expect(card(page)).toBeHidden()
-  await expect(page.getByRole('dialog', { name: 'Tip' })).toBeVisible()
 })

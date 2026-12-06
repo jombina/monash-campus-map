@@ -1,32 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { cardBottom } from '../state/tour.js'
 import { press } from './motion/presets.js'
+import { useTargetRect } from './useTargetRect.js'
 
 const RING_PAD = 6
-const MEASURE_MS = 250
 const cardSpring = { type: 'spring', duration: 0.4, bounce: 0.25 }
-
-// Rect of the tour target, re-measured while the step is open (sheets and
-// the map move under it).
-function useTargetRect(selector) {
-  const [rect, setRect] = useState(null)
-  useEffect(() => {
-    if (!selector) return undefined
-    const measure = () => {
-      const r = document.querySelector(selector)?.getBoundingClientRect()
-      setRect(r && r.width ? { top: r.top, left: r.left, width: r.width, height: r.height, bottom: r.bottom } : null)
-    }
-    measure()
-    const t = setInterval(measure, MEASURE_MS)
-    window.addEventListener('resize', measure)
-    return () => {
-      clearInterval(t)
-      window.removeEventListener('resize', measure)
-    }
-  }, [selector])
-  return rect
-}
 
 // One small hint card with Next and Skip, docked above the bottom overlays
 // (bottomInset), plus a pulsing ring on its target. Reports its box so the map can keep the route clear of it.

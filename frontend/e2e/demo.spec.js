@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, routeVia, shot, overlaps, pinsInView, setWeather } from './helpers.js'
+import { openApp, dismissTips, routeVia, shot, overlaps, pinsInView, setWeather } from './helpers.js'
 
 const TARGETS = ['[aria-label="Compare routes"]', 'button[aria-label^="Weather:"]', 'header button[aria-expanded]', 'button[aria-label="Ask voice assistant"]']
 
@@ -106,6 +106,7 @@ test('Sample week: three classes, each opens its route offline', async ({ page }
 test('Guided tour: each hint moves on when the judge does its action', async ({ page }) => {
   await blockRoute(page)
   await openApp(page, { tour: true })
+  await dismissTips(page)
   const card = page.getByRole('dialog', { name: 'Tip' })
   const texts = [
     'Hot at 2pm. Compare: 46 m in the sun vs 0 m covered.',
@@ -147,10 +148,5 @@ test('Guided tour: each hint moves on when the judge does its action', async ({ 
   await expect(card).toBeHidden({ timeout: 6000 })
   await page.reload()
   await page.waitForTimeout(2500)
-  await expect(card).toBeHidden()
-  await page.getByRole('button', { name: 'Show tips' }).click()
-  await page.getByRole('button', { name: 'Replay the tour' }).click()
-  await expect(card).toContainText(texts[0])
-  await card.getByRole('button', { name: 'Skip' }).click()
   await expect(card).toBeHidden()
 })

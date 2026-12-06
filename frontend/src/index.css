@@ -250,3 +250,8 @@ body {
 .tour-tick { margin: -10px -10px 0 0; width: 22px; height: 22px; border-radius: 9999px; background: var(--color-success); color: var(--color-surface); font-size: 16px; display: grid; place-items: center; }
 .tour-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--color-line); }
 .tour-dot-on { width: 18px; background: var(--color-ink); }
+
+.guide-spot { border-radius: var(--radius-card); box-shadow: 0 0 0 2px var(--color-periwinkle-deep), 0 0 0 100vmax rgba(17, 24, 39, .55); }
+.hint-pulse { animation: hint-pulse 1.6s ease-in-out infinite; }
+@keyframes hint-pulse { 50% { box-shadow: 0 0 0 6px rgba(108, 140, 255, .45), 0 0 0 100vmax rgba(17, 24, 39, .55); } }
+@media (prefers-reduced-motion: reduce) { .hint-pulse { animation: none; } }

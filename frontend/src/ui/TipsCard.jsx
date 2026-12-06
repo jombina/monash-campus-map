@@ -1,15 +1,11 @@
-import { useRef } from 'react'
 import Sheet from './Sheet.jsx'
 import { TIPS, runTip } from '../state/tips.js'
 
 const ROW = 'btn-spring min-h-[48px] shrink-0 rounded-md bg-white/80 px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm text-left disabled:opacity-50'
 
-// "What you can do": every row does the thing. The camera input lives here
-// because a file picker only opens from the tap itself.
-export default function TipsCard({ busy, handlers, onLocatePhoto, onReplay, onClose }) {
-  const cameraRef = useRef(null)
-  const all = { ...handlers, locatePhoto: () => cameraRef.current?.click() }
-
+// "What you can do": every row starts a numbered walkthrough that
+// spotlights the real controls.
+export default function TipsCard({ busy, handlers, onClose }) {
   return (
     <Sheet label="What you can do">
       <div className="flex items-center justify-between gap-gutter-sm">
@@ -20,7 +16,7 @@ export default function TipsCard({ busy, handlers, onLocatePhoto, onReplay, onCl
       </div>
       <div className="flex flex-col gap-gutter-xs">
         {TIPS.map((tip) => (
-          <button key={tip.id} type="button" disabled={!!busy} onClick={() => runTip(tip, all)} className={ROW}>
+          <button key={tip.id} type="button" disabled={!!busy} onClick={() => runTip(tip, handlers)} className={ROW}>
             <span className={`w-9 h-9 shrink-0 rounded-full ${tip.tint} flex items-center justify-center`} aria-hidden="true">
               <span className={`icon text-[20px] ${tip.iconColor}`}>{tip.icon}</span>
             </span>
@@ -31,10 +27,6 @@ export default function TipsCard({ busy, handlers, onLocatePhoto, onReplay, onCl
           </button>
         ))}
       </div>
-      <button type="button" onClick={onReplay} className="self-center shrink-0 min-h-[44px] px-gutter-md text-label-md font-semibold text-periwinkle-deep underline">
-        Replay the tour
-      </button>
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { onLocatePhoto(f); e.target.value = '' } }} aria-hidden="true" />
     </Sheet>
   )
 }
