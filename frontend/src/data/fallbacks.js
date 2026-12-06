@@ -26,7 +26,7 @@ const snapAt = (spot) => ({
 
 export const preparedSnap = () => snapAt({ ...CANTEEN_SPOT, node: "canteen" })
 
-// The Where I am sample: the Auditorium 2 door display.
+// The Where I am sample: the Auditorium 2 entrance sign.
 export const preparedAud2Snap = () => {
   const aud2 = byId("1000776049")
   return snapAt({ name: aud2.name, building: aud2.building, level: aud2.level, lat: aud2.lat, lng: aud2.lng, description: "Outside Auditorium 2 (Building 6A, Level 1)" })
