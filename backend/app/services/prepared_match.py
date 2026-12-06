@@ -44,6 +44,10 @@ PREPARED_PHOTO_POIS = {
     "4afb4c27a4d1a3c86ce1a4f9ab04d0c3247f902b72a8ae37d51102f948258843": 1000776049,
     "ce2db8a989fbcb052fcdef1e1cda6e3dae98af13c88f562d5a77032cea1362f9": 1000776049,
     "0fe143b9898e97282af631acef0387d7645803ae40cd6d8e8125e8c8212c2b79": 1000776049,
+    # The same photo as Cloudflare Polish re-encodes it on the live site
+    # (JPEG, and WebP for browsers that accept it).
+    "9e4df564adfafd21f60bc2aab877df914ea682809a0a092c857c0400d6507415": 1000776049,
+    "d6688801e30445602d03bacd60cdade80f0615467609804b7f58a50a7647bac4": 1000776049,
 }
 
 
