@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import Sheet from './Sheet.jsx'
 import { sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
+import { SampleThumb, SamplePreview } from './SampleCard.jsx'
 
 const TITLES = { choose: "What's in the photo?", timetable: 'Add your timetable', event: 'Add event poster', locate: 'Where I am' }
 
@@ -24,16 +25,20 @@ function FileInput({ inputRef, camera, onFile }) {
 }
 
 // The one photo button: pick what is in the photo, then Camera / Upload /
-// Paste (timetable only).
-export default function SnapSheet({ initialStep = 'choose', busy, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
+// Paste (timetable only). `samples` (Judge mode) adds each option's sample
+// photo; onSample(kind) sends it like an upload.
+export default function SnapSheet({ initialStep = 'choose', busy, samples, onSample, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
   const photoRef = useRef(null)
   const uploadRef = useRef(null)
   const [step, setStep] = useState(initialStep)
   const [paste, setPaste] = useState(false)
   const [text, setText] = useState('')
+  const [previewing, setPreviewing] = useState(false)
+  const sample = samples?.[step]
   const reduced = prefersReducedMotion()
   const onPhoto = { timetable: onTimetablePhoto, event: onEventPhoto, locate: onLocatePhoto }[step]
   const back = () => {
+    if (previewing) return setPreviewing(false)
     setStep('choose')
     setPaste(false)
   }
@@ -60,15 +65,18 @@ export default function SnapSheet({ initialStep = 'choose', busy, onTimetablePho
         </div>
       )}
 
-      {step === 'locate' && <p className="text-label-sm text-ink-2 px-gutter-sm">Show a room sign or a landmark</p>}
+      {previewing && sample && <SamplePreview sample={sample} busy={busy} onUse={() => onSample(step)} />}
 
-      {step !== 'choose' && (
-        <div data-guide="snap-source" className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {step !== 'choose' && !previewing && (
+        <div data-guide="snap-source" className="flex flex-col gap-gutter-sm">
+          {sample && <SampleThumb sample={sample} disabled={busy} onOpen={() => { setPaste(false); setPreviewing(true) }} />}
+          <div className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <Tile icon="photo_camera" label="Photo" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => photoRef.current?.click()} />
           <Tile icon="image" label="Upload" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => uploadRef.current?.click()} />
           {step === 'timetable' && (
             <Tile icon="content_paste" label="Paste" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => setPaste((v) => !v)} aria-expanded={paste} />
           )}
+          </div>
         </div>
       )}
 

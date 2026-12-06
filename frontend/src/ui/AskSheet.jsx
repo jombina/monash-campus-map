@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 import Sheet from './Sheet.jsx'
 import { routeLabel } from './format/routeLabel.js'
 
-const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 2?', 'Where can I print near B4?']
-
 // Ask sheet: listening (waveform), thinking (agent step chips from trace,
 // 150ms apart), answer card + one-tap Manglish question chips.
 //
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
-export default function AskSheet({ phase, heard, notice, answer, chips, onAskText, onSendListening, onClose }) {
+// suggestionsFirst puts the tap-to-try questions above the text box.
+export default function AskSheet({ phase, heard, notice, answer, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const micPhase = phase
@@ -73,7 +72,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
             )}
           </div>
           <div className="flex flex-wrap gap-gutter-xs">
-            {SUGGESTIONS.map((q) => (
+            {suggestions.map((q) => (
               <button key={q} type="button" onClick={() => onAskText(q)} className="btn-spring min-h-[44px] px-gutter-md rounded-full bg-lavender/80 text-label-md font-semibold text-ink">
                 {q}
               </button>
@@ -89,7 +88,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
               {notice}
             </p>
           )}
-          <AskTextBox draft={draft} setDraft={setDraft} onSubmit={submit} suggestions={SUGGESTIONS} onAskText={onAskText} />
+          <AskTextBox draft={draft} setDraft={setDraft} onSubmit={submit} suggestions={suggestions} suggestionsFirst={suggestionsFirst} onAskText={onAskText} />
         </>
       )}
 
@@ -126,7 +125,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
             </button>
           </div>
           <div className="flex flex-wrap gap-gutter-xs">
-            {SUGGESTIONS.map((s) => (
+            {suggestions.map((s) => (
               <button key={s} type="button" onClick={() => onAskText(s)} className="btn-spring px-gutter-md py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink">
                 {s}
               </button>
@@ -140,9 +139,19 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
 
 // Text input shown when there is no microphone (or as the rojak prompt box):
 // type a question or tap a suggestion chip.
-function AskTextBox({ draft, setDraft, onSubmit, suggestions, onAskText }) {
+function AskTextBox({ draft, setDraft, onSubmit, suggestions, suggestionsFirst, onAskText }) {
+  const chips = (
+    <div className="flex flex-wrap gap-gutter-xs">
+      {suggestions.map((s) => (
+        <button key={s} type="button" onClick={() => onAskText(s)} className="btn-spring min-h-[44px] px-gutter-md py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink">
+          {s}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <>
+      {suggestionsFirst && chips}
       <div data-guide="ask-input" className="rounded-lg bg-white/90 border border-periwinkle/50 p-gutter-md">
         <p className="text-sheet-title font-extrabold text-ink">Type it in any rojak — "Hujan, how to go Library tak basah?"</p>
         <div className="mt-gutter-sm flex items-center gap-gutter-xs">
@@ -166,13 +175,7 @@ function AskTextBox({ draft, setDraft, onSubmit, suggestions, onAskText }) {
           </button>
         </div>
       </div>
-      <div className="flex flex-wrap gap-gutter-xs">
-        {suggestions.map((s) => (
-          <button key={s} type="button" onClick={() => onAskText(s)} className="btn-spring px-gutter-md py-gutter-xs rounded-full bg-lavender/80 text-label-sm font-semibold text-ink">
-            {s}
-          </button>
-        ))}
-      </div>
+      {!suggestionsFirst && chips}
     </>
   )
 }

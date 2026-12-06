@@ -21,7 +21,7 @@ import { canListen, listenOnce, stopListening, sendListening } from './device/sp
 import { transcribe } from './api/asrClient.js'
 import { failureMessage } from './state/failure.js'
 import { useTrip, traceChips } from './state/useTrip.js'
-import { buildUpcoming } from './state/upcoming.js'
+import { buildUpcoming, ahead } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
 import { nearestPlace } from './data/places.js'
 import { itemToPlace } from './search/itemToPlace.js'
@@ -51,6 +51,9 @@ import { useModeSetup } from './state/useModeSetup.js'
 import { useModeWeather } from './state/modeLiveWeather.js'
 import { useUsageLog } from './state/useUsageLog.js'
 import { useLeaveBy } from './state/useLeaveBy.js'
+import { SNAP_SAMPLES } from './data/snapSamples.js'
+import { ASK_PROMPTS } from './data/askPrompts.js'
+import { loadSampleFile } from './api/sampleFile.js'
 
 // Stable empty list: a fresh [] each render would re-run the map's camera effect.
 const NO_EVENTS = []
@@ -143,15 +146,18 @@ export default function App({ mode, onSwitchMode }) {
   const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options) : null
 
   const upcoming = buildUpcoming(trip.classes, trip.events)
+  // Past rows (the user's own old posters) are listed, never counted or next.
+  const upcomingAhead = ahead(upcoming)
   // Class being edited: { cls, isNew, unreadIndex }; shown in the 'editClass' panel.
   const [editing, setEditing] = useState(null)
   const editClass = (target) => { setEditing(target); trip.openPanel('editClass') }
   const closeEdit = () => { setEditing(null); trip.openPanel('upcoming') }
   // Covered walk minutes for the next class (live mode, one route call).
-  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming, snapPosition: trip.snapPosition })
+  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming: upcomingAhead, snapPosition: trip.snapPosition })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
   // Next-up card: Demo mode times the walk from the bundled routes.
-  const nextItem = upcoming[0] ?? null
+  // Judge mode opens on a clean map: no next-up card until a timetable is in.
+  const nextItem = live || trip.timetable?.length ? upcomingAhead[0] ?? null : null
   const walkMinutes = live ? leaveWalkMinutes : sampleWalkMinutes(nextItem)
   const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null, undefined, trip.weather)
 
@@ -382,7 +388,7 @@ export default function App({ mode, onSwitchMode }) {
   const addEventPoster = useCallback(
     async (photo) => {
       trip.openPanel(null)
-      const ev = await trip.addEventPoster(photo)
+      const ev = await trip.addEventPoster(photo, trip.snapPosition)
       if (ev) await routeFromUpcoming({ kind: 'event', title: ev.eventName, roomLabel: ev.venue, raw: ev })
     },
     [trip, routeFromUpcoming],
@@ -419,6 +425,16 @@ export default function App({ mode, onSwitchMode }) {
     },
     [trip],
   )
+
+  // Judge mode's Snap samples go through the same handlers as an upload.
+  const sendSample = async (kind) => {
+    const send = { timetable: (photo) => runTimetable({ photo }), event: addEventPoster, locate: locatePhoto }[kind]
+    try {
+      send(await loadSampleFile(SNAP_SAMPLES[kind]))
+    } catch {
+      trip.setNotice("Couldn't load the sample photo")
+    }
+  }
 
   const tickStep = trip.tickStep
 
@@ -477,7 +493,7 @@ export default function App({ mode, onSwitchMode }) {
           onWeather={tapWeather}
           onLive={canGoLive ? goLive : null}
           liveOn={live && !!liveData}
-          count={upcoming.length}
+          count={upcomingAhead.length}
           onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
           classesOpen={panel === 'upcoming'}
           onSearch={() => { setAskFill(null); setPanel('search') }}
@@ -577,6 +593,8 @@ export default function App({ mode, onSwitchMode }) {
                     onTimetableText={(text) => runTimetable({ text })}
                     onEventPhoto={addEventPoster}
                     onLocatePhoto={locatePhoto}
+                    samples={live ? null : SNAP_SAMPLES}
+                    onSample={sendSample}
                     onClose={() => setPanel(null)}
                   />
                   {clarify && (
@@ -605,6 +623,8 @@ export default function App({ mode, onSwitchMode }) {
                   notice={askNoticeText}
                   answer={trip.askAnswer}
                   chips={traceChips(trip.trace)}
+                  suggestions={live ? ASK_PROMPTS.user : ASK_PROMPTS.judge}
+                  suggestionsFirst={!live}
                   onAskText={askFromSheet}
                   onSendListening={sendAsk}
                   onClose={cancelAsk}
