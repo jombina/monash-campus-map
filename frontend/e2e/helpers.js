@@ -76,7 +76,9 @@ export async function routeVia(page, fromQ, toQ) {
   await page.getByRole('button', { name: /Search campus/ }).click()
   await page.getByRole('button', { name: /^From:/ }).click()
   await pickIn(page, fromQ)
-  await page.getByRole('button', { name: /^To:/ }).click()
+  // After picking From, an empty To is already the text box.
+  const toRow = page.getByRole('button', { name: /^To:/ })
+  if (await toRow.count()) await toRow.click()
   await pickIn(page, toQ)
   await page.getByRole('button', { name: /Find route/ }).click()
 }

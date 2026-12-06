@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import Sheet from './Sheet.jsx'
 import { press } from './motion/presets.js'
-import { matchPlaces } from '../search/parseAskPlaces.js'
+import { usePlaceSearch } from './usePlaceSearch.js'
+import NoMatch from './NoMatch.jsx'
+import { placeChip } from './format/placeChip.js'
 
 // Round ◎ "Where am I" button on the map's right edge: the label is shown
 // on the first view and fades after 3 s (aria-label stays).
@@ -37,9 +39,10 @@ export function LocateButton({ onClick, busy }) {
 
 // Small sheet used when GPS fails or the fix is off campus: search plus
 // nearby buildings, or take a photo instead (runs the existing snap flow).
-export function LocateSheet({ places, onPick, onPhoto, onClose }) {
+export function LocateSheet({ places, searchAll = false, onPick, onPhoto, onClose }) {
   const [query, setQuery] = useState('')
-  const list = useMemo(() => matchPlaces(places, query).slice(0, 6), [places, query])
+  const results = usePlaceSearch(places, query, searchAll)
+  const list = query.trim() ? results : results.slice(0, 6)
   const photoRef = useRef(null)
 
   return (
@@ -60,12 +63,13 @@ export function LocateSheet({ places, onPick, onPhoto, onClose }) {
       />
       <div className="flex flex-col gap-gutter-xs">
         {list.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p)} className="btn-spring min-h-[48px] rounded-md bg-white/80 px-gutter-md flex items-center justify-between gap-gutter-sm text-left">
+          <button key={p.key ?? p.id} type="button" onClick={() => onPick(p)} className="btn-spring min-h-[48px] rounded-md bg-white/80 px-gutter-md flex items-center justify-between gap-gutter-sm text-left">
             <span className="text-label-lg font-bold text-ink truncate">{p.name}</span>
-            <span className="text-label-sm font-semibold text-ink-2 shrink-0">{p.sub}</span>
+            <span className="text-label-sm font-semibold text-ink-2 shrink-0">{placeChip(p)}</span>
           </button>
         ))}
       </div>
+      {!list.length && <NoMatch places={places} onPick={onPick} />}
       <button
         type="button"
         onClick={() => photoRef.current?.click()}

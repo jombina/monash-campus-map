@@ -80,7 +80,7 @@ test('Demo pickers offer only the seven offline places', async ({ page }) => {
   const errors = await openApp(page)
   await page.getByRole('button', { name: /Search campus/ }).click()
   const list = page.getByRole('region', { name: 'Search from and to' }).locator('div.overflow-y-auto > button')
-  await expect(list).toHaveCount(7)
+  await expect(list).toHaveCount(9) // seven places plus the two Library entrances
   await expect(page.getByRole('region', { name: 'Search from and to' })).toContainText('Canteen')
   expect(calls).toEqual([])
   expect(errors.filter((e) => !e.includes('net::'))).toEqual([])

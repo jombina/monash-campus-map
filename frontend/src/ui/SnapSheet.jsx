@@ -4,7 +4,7 @@ import Sheet from './Sheet.jsx'
 import { sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
 
-const TITLES = { choose: "What's in the photo?", timetable: 'Add your timetable', event: 'Add event poster' }
+const TITLES = { choose: "What's in the photo?", timetable: 'Add your timetable', event: 'Add event poster', locate: 'Where I am' }
 
 function Tile({ icon, label, tint, iconColor, ...props }) {
   return (
@@ -24,16 +24,15 @@ function FileInput({ inputRef, camera, onFile }) {
 }
 
 // The one photo button: pick what is in the photo, then Camera / Upload /
-// Paste. "Where I am" has a single source, so it opens the camera at once.
+// Paste (timetable only).
 export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onEventPhoto, onLocatePhoto, onClose }) {
   const photoRef = useRef(null)
   const uploadRef = useRef(null)
-  const locateRef = useRef(null)
   const [step, setStep] = useState('choose')
   const [paste, setPaste] = useState(false)
   const [text, setText] = useState('')
   const reduced = prefersReducedMotion()
-  const onPhoto = step === 'event' ? onEventPhoto : onTimetablePhoto
+  const onPhoto = { timetable: onTimetablePhoto, event: onEventPhoto, locate: onLocatePhoto }[step]
   const back = () => {
     setStep('choose')
     setPaste(false)
@@ -57,9 +56,11 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onE
         <div className="grid grid-cols-3 gap-gutter-sm">
           <Tile icon="calendar_month" label="Timetable" tint="bg-coral/20" iconColor="text-coral-ink" disabled={busy} onClick={() => setStep('timetable')} />
           <Tile icon="add_photo_alternate" label="Event poster" tint="bg-lavender/80" iconColor="text-periwinkle-deep" disabled={busy} onClick={() => setStep('event')} />
-          <Tile icon="my_location" label="Where I am" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => locateRef.current?.click()} />
+          <Tile icon="my_location" label="Where I am" tint="bg-mint/70" iconColor="text-success" disabled={busy} onClick={() => setStep('locate')} />
         </div>
       )}
+
+      {step === 'locate' && <p className="text-label-sm text-ink-2 px-gutter-sm">Show a room sign or a landmark</p>}
 
       {step !== 'choose' && (
         <div className={`grid gap-gutter-sm ${step === 'timetable' ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -106,7 +107,6 @@ export default function SnapSheet({ busy, onTimetablePhoto, onTimetableText, onE
       {/* hidden file inputs: camera capture vs screenshot upload */}
       <FileInput inputRef={photoRef} camera onFile={onPhoto} />
       <FileInput inputRef={uploadRef} onFile={onPhoto} />
-      <FileInput inputRef={locateRef} camera onFile={onLocatePhoto} />
     </Sheet>
   )
 }

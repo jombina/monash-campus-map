@@ -9,7 +9,7 @@ const SUGGESTIONS = ['Hujan, how to go Library tak basah?', 'Fastest way to Aud 
 //
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
-export default function AskSheet({ phase, heard, notice, answer, chips, onAskText, onCancel, onSendListening, onClose }) {
+export default function AskSheet({ phase, heard, notice, answer, chips, onAskText, onSendListening, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const micPhase = phase
@@ -49,9 +49,6 @@ export default function AskSheet({ phase, heard, notice, answer, chips, onAskTex
             <div className="flex items-center gap-gutter-xs">
               <button type="button" onClick={onSendListening} aria-label="Send what was heard" className="btn-spring w-11 h-11 rounded-full bg-coral text-white flex items-center justify-center">
                 <span className="icon text-[20px]" aria-hidden="true">send</span>
-              </button>
-              <button type="button" onClick={onCancel} aria-label="Stop listening" className="btn-spring w-11 h-11 rounded-full bg-white/90 border border-white flex items-center justify-center text-ink-2">
-                <span className="icon text-[20px]" aria-hidden="true">close</span>
               </button>
             </div>
           </div>

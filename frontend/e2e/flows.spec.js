@@ -235,8 +235,14 @@ test('Snap asks what is in the photo: timetable, event poster or where I am', as
   expect(box.height).toBeLessThan(page.viewportSize().height / 2)
   await shot(page, 'snap-choices')
 
-  await pick('Where I am')
-  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Where I am', exact: true }).click()
+  const locate = page.getByRole('region', { name: 'Where I am' })
+  await expect(locate).toContainText('Show a room sign or a landmark')
+  await expect(locate.getByRole('button', { name: 'Photo' })).toBeVisible()
+  await page.waitForTimeout(600)
+  await shot(page, 'snap-locate')
+  await pick('Upload')
+  await expect(locate).toBeHidden()
   await expect.poll(() => hits).toEqual(['/snap'])
 
   await open()
