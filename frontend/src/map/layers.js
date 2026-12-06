@@ -104,14 +104,14 @@ export const altRouteLayer = {
 
 // Route: covered (periwinkle, glowing) vs open (dashed coral). The whole
 // route is always drawn. While a walk is on, each feature carries its step's
-// `state` (done/current/next): the done legs grey out and the current leg
-// glows on top (route-current and route-done sit above the plain lines).
+// `state` (done/current/next): done legs thin grey, later legs faded, and
+// the current leg solid and bold on top (route-current and route-done sit above the plain lines).
 export const routeLayers = [
-  { id: 'route-glow', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 16, 'line-blur': 9, 'line-opacity': 0.45 } },
-  { id: 'route-covered', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': '#5575EB', 'line-width': 5.5 } },
-  { id: 'route-open', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 0], layout: { ...lineLayout }, paint: { 'line-color': CORAL, 'line-width': 3.5, 'line-dasharray': [2.2, 2.2], 'line-opacity': 0.88 } },
-  { id: 'route-done', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'done'], layout: lineLayout, paint: { 'line-color': GREY, 'line-width': 4.5, 'line-opacity': 0.55 } },
-  { id: 'route-current', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'current'], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 7, 'line-blur': 2, 'line-opacity': 0.95 } },
+  { id: 'route-glow', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 16, 'line-blur': 9, 'line-opacity': ['match', ['get', 'state'], 'current', 0.45, 'next', 0.12, 'done', 0, 0.45] } },
+  { id: 'route-covered', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 1], layout: lineLayout, paint: { 'line-color': '#5575EB', 'line-width': 5.5, 'line-opacity': ['match', ['get', 'state'], 'next', 0.4, 'done', 0, 1] } },
+  { id: 'route-open', type: 'line', source: 'route', filter: ['==', ['get', 'covered'], 0], layout: { ...lineLayout }, paint: { 'line-color': CORAL, 'line-width': 3.5, 'line-dasharray': [2.2, 2.2], 'line-opacity': ['match', ['get', 'state'], 'next', 0.4, 'done', 0, 0.88] } },
+  { id: 'route-done', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'done'], layout: lineLayout, paint: { 'line-color': GREY, 'line-width': 3, 'line-opacity': 0.4 } },
+  { id: 'route-current', type: 'line', source: 'route', filter: ['==', ['get', 'state'], 'current'], layout: lineLayout, paint: { 'line-color': TARGET, 'line-width': 8, 'line-blur': 0.5, 'line-opacity': 1 } },
 ]
 
 // Step dots: rendered as DOM markers (numbered circles) in markers.js;
@@ -129,4 +129,10 @@ export const routePaint = (palette) => [
   // The other option (usually the exposed one) takes the weather colour too.
   ['route-alt', 'line-color', palette.open.hex],
   ['route-alt', 'line-opacity', 0.6],
+]
+
+// The dot travelling along the current step while walking (stepMover.js).
+export const stepMoverLayers = [
+  { id: 'step-mover-halo', type: 'circle', source: 'step-mover', paint: { 'circle-radius': 11, 'circle-color': TARGET, 'circle-opacity': 0.3, 'circle-blur': 0.6 } },
+  { id: 'step-mover', type: 'circle', source: 'step-mover', paint: { 'circle-radius': 5, 'circle-color': '#FFFFFF', 'circle-stroke-color': TARGET, 'circle-stroke-width': 2.5 } },
 ]

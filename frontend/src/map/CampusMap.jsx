@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import campusBuildings from '../data/campusBuildings.json'
 import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, routePaint, solidFilter } from './layers.js'
+import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, routePaint, solidFilter, stepMoverLayers } from './layers.js'
 import { routePalette } from './weatherPalette.js'
 import { applyAtmosphere } from './atmosphere.js'
 import { addRouteLabelLayers, setRouteLabels } from './routeLabelLayer.js'
@@ -12,6 +12,8 @@ import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
 import { eventLabel } from '../state/eventLabel.js'
 import { useRadarOverlay } from './useRadarOverlay.js'
+import { currentLegPoints, fitPadding, withStepStates } from './stepFocus.js'
+import { startStepMover } from './stepMover.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
@@ -58,6 +60,8 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       instance.addLayer(ghostLayer)
       instance.addLayer(altRouteLayer)
       routeLayers.forEach((l) => instance.addLayer(l))
+      instance.addSource('step-mover', { type: 'geojson', data: EMPTY })
+      stepMoverLayers.forEach((l) => instance.addLayer(l))
       instance.addSource('campus-labels', { type: 'geojson', data: buildingLabels(campusBuildings) })
       instance.addLayer(buildingLabelLayer)
       addRouteLabelLayers(instance)
@@ -107,7 +111,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     // While the walk is on, the camera follows the CURRENT leg (plus the next
     // one's start) instead of the whole route; the full route is fitted when
     // the route opens, the weather moves it, or no step is being walked.
-    const padding = { top: insets.top, bottom: insets.bottom, left: SIDE_PAD, right: SIDE_PAD }
+    const padding = fitPadding({ top: insets.top, bottom: insets.bottom }, map.getContainer().clientHeight, SIDE_PAD)
     const fitBounds = (points, bearing, duration) => {
       const bounds = points.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
       const camera = map.cameraForBounds(bounds, { padding, maxZoom: 18.2, bearing, pitch: 60 })
@@ -142,13 +146,21 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
   // one feature with its state, so done legs grey out and the current leg glows.
   useEffect(() => {
     if (!ready) return
-    const state = (i) => (arrived ? 'done' : i < stepIndex ? 'done' : i === stepIndex ? 'current' : null)
-    const own = walking && steps?.length ? stepLines(steps.map((s, i) => ({ ...s, state: state(i) }))) : null
+    const own = walking && steps?.length ? stepLines(withStepStates(steps, stepIndex, arrived)) : null
     mapRef.current.getSource('route').setData(own?.features?.length ? own : routeLines(path ?? []))
     mapRef.current.getSource('route-alt').setData(routeLines(altPath ?? []))
-    if (path?.length > 1) deckRef.current?.show(path)
+    // While walking, the deck trail gives way to the dot on the current step.
+    if (path?.length > 1 && !own?.features?.length) deckRef.current?.show(path)
     else deckRef.current?.clear()
   }, [ready, path, altPath, steps, stepIndex, arrived, walking])
+
+  // The current step's dot loops start -> end; stops when the walk ends.
+  useEffect(() => {
+    if (!ready || !walking || arrived || !steps?.length) return
+    const cur = steps[Math.min(stepIndex, steps.length - 1)]
+    const points = cur?.points?.length ? cur.points : cur?.point ? [cur.point] : null
+    return startStepMover(mapRef.current, points)
+  }, [ready, walking, arrived, steps, stepIndex])
 
   // Labels along the route: start, end and nearby rooms on the route's floor.
   useEffect(() => {
@@ -177,19 +189,4 @@ function pinLabel(target) {
   const sub = placeSub(target.sub)
   if (sub) return `${name} · ${sub}`
   return name
-}
-
-// The points the camera fits while a step is being walked: the current
-// step's own geometry plus the next step's start, so the turn ahead stays
-// in view. Steps without geometry (lift) fall back to the current dot.
-function currentLegPoints(steps, stepIndex, arrived) {
-  if (arrived || !steps?.length) return null
-  const i = Math.min(stepIndex, steps.length - 1)
-  const cur = steps[i]
-  const next = steps[i + 1]
-  const own = cur?.points?.length > 1 ? cur.points : cur?.point ? [cur.point] : []
-  if (!own.length) return null
-  if (next?.point) return [...own, next.point]
-  if (next?.points?.length) return [...own, ...next.points.slice(0, 2)]
-  return own
 }
