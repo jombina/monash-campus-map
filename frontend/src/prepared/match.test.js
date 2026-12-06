@@ -30,3 +30,14 @@ test('each Snap sample matches only its own option', async () => {
   assert.equal(await isSample('locate', poster), false)
   assert.equal(await isSample('timetable', sign), false)
 })
+
+test('the CDN re-encoded copies of the Where I am sample still match', async () => {
+  const { SNAP_SAMPLES } = await import('../data/snapSamples.js')
+  const fakeFile = (hex) => ({ arrayBuffer: async () => new ArrayBuffer(0), hex })
+  const original = globalThis.crypto.subtle.digest
+  for (const hex of SNAP_SAMPLES.locate.servedSha256) {
+    globalThis.crypto.subtle.digest = async () => Uint8Array.from(hex.match(/../g), (h) => parseInt(h, 16)).buffer
+    assert.equal(await isSample('locate', fakeFile(hex)), true)
+  }
+  globalThis.crypto.subtle.digest = original
+})

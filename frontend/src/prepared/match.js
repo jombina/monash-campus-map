@@ -23,7 +23,8 @@ async function sha256Hex(file) {
 // True when the file is exactly the Snap sample for that option.
 export async function isSample(kind, file) {
   const hex = await sha256Hex(file)
-  return !!hex && hex === SNAP_SAMPLES[kind]?.sha256
+  const sample = SNAP_SAMPLES[kind]
+  return !!hex && (hex === sample?.sha256 || !!sample?.servedSha256?.includes(hex))
 }
 
 export const isSampleImage = (file) => isSample('timetable', file)
