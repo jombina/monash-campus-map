@@ -1,0 +1,8 @@
+{
+  "note": "Outdoor stretches of a bundled fastest route that are under a shelter except for a short open part. openMetres is a site estimate (walked on site), not measured from map data. segments is the inclusive index range of the stretch in the recorded route.",
+  "walks": [
+    { "file": "aud2-library", "option": "fastest", "segments": [7, 10], "openMetres": 5 },
+    { "file": "library-aud2", "option": "fastest", "segments": [20, 23], "openMetres": 5 },
+    { "file": "aud2-library-l1", "option": "fastest", "segments": [7, 10], "openMetres": 5 }
+  ]
+}

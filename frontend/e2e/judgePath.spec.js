@@ -112,10 +112,10 @@ test('Judge mode: every sample and Ask answer instantly, offline', async ({ page
   await page.waitForTimeout(1500) // the metres count up
   await shot('7-ask-6307')
 
-  // 6. The pitch video's other walk: Library, 46 m in the sun vs 0 m covered.
+  // 6. The pitch video's other walk: Library, 5 m in the sun vs 0 m covered.
   await page.getByRole('button', { name: 'Ask voice assistant' }).click()
   await page.getByRole('button', { name: 'Hujan, how to go Library tak basah?' }).click()
-  await expect(compare.getByRole('button', { name: /Fastest/ })).toContainText('46 m open')
+  await expect(compare.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')
   await expect(compare.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
   await page.waitForTimeout(1500) // the metres count up
   await shot('8-ask-library')

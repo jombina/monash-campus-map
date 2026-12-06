@@ -51,7 +51,7 @@ for (const [from, to] of pairs) {
 
 // Bug: changing the weather while the route sheet is open kept the old
 // route. With the compare sheet open, tapping weather to Hot must recompute
-// the Hot route (covered 0 m / fastest ~46 m, Level 3 bridge) at once, and
+// the Hot route (covered 0 m / fastest 5 m, Level 3 bridge) at once, and
 // the next-up card's answer must match the new route.
 test('weather change with the route sheet open recomputes the route', async ({ page }) => {
   const errors = await openApp(page)
@@ -64,11 +64,11 @@ test('weather change with the route sheet open recomputes the route', async ({ p
   await expect(compare).toContainText('Library entrance')
   await page.waitForTimeout(800)
 
-  // Hot: the sheet recomputes at once — covered 0 m, fastest 46 m, the
+  // Hot: the sheet recomputes at once — covered 0 m, fastest 5 m, the
   // Level 3 route instead of the Level 1 entrance walk.
   await setWeather(page, 'Hot')
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open', { timeout: 10000 })
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText(/4\d m open/)
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')
   await expect(compare).not.toContainText('Library entrance')
   await page.getByRole('button', { name: /Covered/ }).first().click({ force: true })
   const sheet = page.getByRole('region', { name: 'Route steps' })

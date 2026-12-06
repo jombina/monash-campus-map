@@ -6,13 +6,13 @@ Canteen routes use MazeMap POI `1000776043` (room 6106, B6A Level 1), about 6 m 
 
 | pair | fastest | covered | status |
 |---|---|---|---|
-| aud2 → library | 128.9 m / 45.5 m open | 202.1 m / 0.0 m open | existing |
+| aud2 → library | 128.9 m / 5.0 m open | 202.1 m / 0.0 m open | existing |
 | aud2 → 6307 | 102.7 m / 0.0 m open | - | existing |
 | aud2 → 6304 | 107.4 m / 0.0 m open | - | saved |
 | aud2 → mindlink | 165.1 m / 0.0 m open | - | existing |
 | aud2 → b4 | 187.9 m / 79.4 m open | 403.1 m / 22.3 m open | saved |
 | aud2 → canteen | 96.0 m / 0.0 m open | - | saved |
-| library → aud2 | 128.9 m / 46.1 m open | 202.3 m / 0.0 m open | saved |
+| library → aud2 | 128.9 m / 5.0 m open | 202.3 m / 0.0 m open | saved |
 | library → 6307 | 142.0 m / 0.0 m open | - | saved |
 | library → 6304 | 151.1 m / 0.0 m open | - | saved |
 | library → mindlink | 202.3 m / 0.0 m open | - | saved |

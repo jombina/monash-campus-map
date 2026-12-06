@@ -35,7 +35,7 @@ test('Judge flow: land, add the sample week, walk the covered way to the Library
   await list.getByRole('listitem').filter({ hasText: 'Study slot' }).click({ force: true })
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible()
-  await expect(compare.getByRole('button', { name: /Fastest/ })).toContainText('46 m open')
+  await expect(compare.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')
   await page.waitForTimeout(1800)
   await snap('compare-hot')
 

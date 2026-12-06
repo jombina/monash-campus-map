@@ -522,9 +522,9 @@
   ],
   "totalMetres": 128.9,
   "minutes": 3,
-  "openMetres": 45.5,
+  "openMetres": 5.0,
   "indoorMetres": 83.4,
-  "coveredMetres": 0.0,
+  "coveredMetres": 40.5,
   "floors": [
    0,
    1,

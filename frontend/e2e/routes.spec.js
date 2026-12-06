@@ -51,7 +51,7 @@ for (const [from, to, name, mode] of PAIRS) {
   })
 }
 
-test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest ~46 m', async ({ page }) => {
+test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest 5 m', async ({ page }) => {
   await openApp(page)
   await setWeather(page, 'Rain')
   await routeVia(page, 'Auditorium 2', 'Library')
@@ -59,7 +59,7 @@ test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest ~46 m', asyn
   await expect(compare).toContainText('Recommended', { timeout: 30000 })
   await page.waitForTimeout(2000)
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText(/4\d m open/)
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')
   await page.getByRole('button', { name: /Covered/ }).click({ force: true })
   for (let i = 0; i < 8; i++) {
     if ((await page.getByRole('region', { name: 'Route steps' }).innerText()).includes('Level 3 bridge')) break
