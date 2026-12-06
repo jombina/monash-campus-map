@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseSaved } from './savedData.js'
 
-const EMPTY = { timetable: [], events: [] }
+const EMPTY = { timetable: [], events: [], classEdits: {}, unread: [] }
 
 test('parseSaved returns the stored lists', () => {
-  const data = { timetable: [{ unitCode: 'FIT1045' }], events: [{ eventName: 'Meetup' }] }
+  const data = { timetable: [{ unitCode: 'FIT1045' }], events: [{ eventName: 'Meetup' }], classEdits: { k: { room: '6307' } }, unread: [{ text: 'FIT1050' }] }
   assert.deepEqual(parseSaved(JSON.stringify(data)), data)
 })
 

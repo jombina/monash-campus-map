@@ -2,6 +2,7 @@ import { timetable } from '../../api/timetableClient.js'
 import { preparedTimetable } from '../../data/fallbacks.js'
 import { isSampleImage } from '../../prepared/match.js'
 import { failureMessage } from '../failure.js'
+import { withKeys } from '../classes.js'
 
 // Timetable: photo/text -> classes, plus the clarification round-trip and
 // applying the result to the trip state.
@@ -20,7 +21,7 @@ export function makeTimetableActions(dispatch, live) {
       res = { ok: false }
     }
     if (res.ok === false) return fail(failureMessage(res))
-    return live && !res.items?.length ? fail(UNREADABLE) : res
+    return live && !res.items?.length && !res.unread?.length ? fail(UNREADABLE) : res
   }
 
   const fail = (notice) => {
@@ -28,16 +29,19 @@ export function makeTimetableActions(dispatch, live) {
     return null
   }
 
+  // Every readable class is kept; one without a matched room is flagged
+  // needsPlace so the student can set it, never dropped.
   const applyTimetable = (res) => {
-    const items = (res.items ?? []).filter((i) => i.resolved)
+    const items = withKeys(res.items ?? [])
     dispatch({
       type: 'timetable',
-      items: items.length ? items : (res.items ?? []),
-      nextClass: res.nextClass ?? items[0] ?? null,
+      items,
+      unread: res.unread ?? [],
+      nextClass: res.nextClass ?? items.find((i) => !i.needsPlace) ?? null,
       trace: res.trace ?? [],
-      notice: items.length ? (live ? addedNotice(items.length) : null) : 'No classes with a room found yet.',
+      notice: live && items.length ? addedNotice(items.length) : null,
     })
-    return items.length ? items : []
+    return items
   }
 
   return { sendTimetable, applyTimetable }

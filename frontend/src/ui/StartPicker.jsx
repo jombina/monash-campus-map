@@ -5,7 +5,7 @@ import NoMatch from './NoMatch.jsx'
 import { placeChip } from './format/placeChip.js'
 
 // "Where are you now?": search plus the nearest buildings to the destination.
-export default function StartPicker({ places, destination, searchAll = false, onPick, onClose }) {
+export default function StartPicker({ places, destination, searchAll = false, onPick, onClose, title = 'Where are you now?' }) {
   const [query, setQuery] = useState('')
   const results = usePlaceSearch(places, query, searchAll)
   const list = useMemo(() => {
@@ -16,9 +16,9 @@ export default function StartPicker({ places, destination, searchAll = false, on
   }, [results, query, destination])
 
   return (
-    <Sheet label="Where are you now">
+    <Sheet label={title.replace(/\?$/, '')}>
       <div className="flex items-center justify-between">
-        <span className="text-sheet-title font-extrabold text-ink">Where are you now?</span>
+        <span className="text-sheet-title font-extrabold text-ink">{title}</span>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 rounded-full flex items-center justify-center text-ink-2" aria-label="Close">
           <span className="icon text-[20px]" aria-hidden="true">close</span>
         </button>

@@ -11,9 +11,11 @@ export function parseSaved(raw) {
     data = null
   }
   const list = (v) => (Array.isArray(v) ? v.filter((i) => i && typeof i === 'object') : [])
-  return { timetable: list(data?.timetable), events: list(data?.events) }
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+  return { timetable: list(data?.timetable), events: list(data?.events), classEdits: obj(data?.classEdits), unread: list(data?.unread) }
 }
 
 export const loadSaved = () => parseSaved(readLocal(KEY))
 
-export const saveData = ({ timetable, events }) => writeLocal(KEY, JSON.stringify({ timetable, events }))
+export const saveData = ({ timetable, events, classEdits, unread }) =>
+  writeLocal(KEY, JSON.stringify({ timetable, events, classEdits, unread }))
