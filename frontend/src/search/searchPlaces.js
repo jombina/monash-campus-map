@@ -19,6 +19,7 @@ export function searchPlaces(curated, rows, query) {
   if (!rows || !asked.length) return matchPlaces(curated, text)
 
   const phrase = asked.join(' ')
+  const code = phrase.replace(/^room /, '')
   const isExact = (name) => {
     const said = words(name).join(' ')
     return said === phrase || said === `room ${phrase}`
@@ -30,9 +31,9 @@ export function searchPlaces(curated, rows, query) {
   const strict = near.filter((p) => !others.length || asked.every((a) => words(`${p.name} ${p.sub}`).some((w) => w.startsWith(a))))
 
   return [
-    ...curated.filter((p) => isExact(p.name)),
+    ...curated.filter((p) => isExact(p.name) || p.codes?.includes(code)),
     ...others.filter((r) => isExact(r[1])).map(toPlace),
-    ...strict.filter((p) => !isExact(p.name)),
+    ...strict.filter((p) => !isExact(p.name) && !p.codes?.includes(code)),
     ...others.filter((r) => !isExact(r[1])).map(toPlace),
   ].slice(0, LIMIT)
 }

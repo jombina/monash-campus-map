@@ -28,3 +28,8 @@ test('at most eight, readable names, nothing for an unknown place', () => {
 test('without the full list only the given places are searched', () => {
   assert.deepEqual(searchPlaces(places, null, '6308'), [])
 })
+
+test('9608 resolves to the MMDAC Exam Hall first', () => {
+  assert.equal(find('9608')[0].name, 'MMDAC Exam Hall')
+  assert.equal(find('room 9608')[0].id, '1000772258')
+})

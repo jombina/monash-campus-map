@@ -127,3 +127,11 @@ test.describe('User mode off campus', () => {
     await shot(page, 'modes-user-off-campus')
   })
 })
+
+test('Searching 9608 lists the MMDAC Exam Hall first', async ({ page }) => {
+  await openApp(page, { mode: 'user' })
+  await page.getByRole('button', { name: /Search campus/ }).click()
+  await page.getByRole('button', { name: /^From:/ }).click()
+  await page.getByLabel('Filter places').fill('9608')
+  await expect(page.getByText('MMDAC Exam Hall').first()).toBeVisible()
+})
