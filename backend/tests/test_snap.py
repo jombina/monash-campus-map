@@ -175,7 +175,7 @@ def test_landmark_candidates_have_formal_names():
 def test_aud2_door_display_sample_is_outside_auditorium_2():
     from app.services.prepared_match import PREPARED_PHOTO_POIS
     for h in ("2680578cf92a0104d23cd9c6c2c54f27d1aca8b5df0fe13fb8aa30e993ac3845",
-              "4afb4c27a4d1a3c86ce1a4f9ab04d0c3247f902b72a8ae37d51102f948258843"):
+              "4afb4c27a4d1a3c86ce1a4f9ab04d0c3247f902b72a8ae37d51102f948258843", "ce2db8a989fbcb052fcdef1e1cda6e3dae98af13c88f562d5a77032cea1362f9", "0fe143b9898e97282af631acef0387d7645803ae40cd6d8e8125e8c8212c2b79"):
         assert PREPARED_PHOTO_POIS[h] == 1000776049
     from app.fallbacks.snap import prepared_place_snap
     pos = prepared_place_snap(1000776049)["position"]
