@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import Sheet, { Pill } from './Sheet.jsx'
 import { placeName, placeSub } from './format/placeName.js'
+import { routeSummary } from '../state/routeSummary.js'
+import { useSpeakStep } from '../state/useSpeakStep.js'
 
 const CHIP_BG = {
   mint: 'bg-mint',
@@ -14,7 +16,8 @@ const CHIP_BG = {
 // scrolls inside (.steps-list in index.css), so the sheet stays short and
 // the overlay insets it reports keep the map camera's open space over the
 // route line and pins.
-export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onDone }) {
+export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onDone, option }) {
+  const voice = useSpeakStep()
   const last = steps.length - 1
   const arrived = stepIndex >= last
   const step = steps[Math.min(stepIndex, last)]
@@ -36,6 +39,8 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
             </span>
             <Pill icon={step.icon === 'directions_walk' ? 'directions_walk' : 'umbrella'}>{step.chip ?? 'Route'}</Pill>
           </div>
+
+          <p className="text-label-md font-semibold text-ink-2 tabular-nums">{routeSummary(option, steps)}</p>
 
           <ol className="steps-list flex flex-col gap-gutter-xs list-none m-0 p-0" aria-label="Walking steps">
             {steps.map((s, i) => {
@@ -63,6 +68,17 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
           </ol>
 
           <div className="flex items-center justify-end gap-gutter-xs">
+            {voice.available && (
+              <button
+                type="button"
+                onClick={() => voice.toggle(step.title)}
+                aria-label={voice.speaking ? 'Stop reading step' : 'Read step aloud'}
+                aria-pressed={voice.speaking}
+                className={`btn-spring w-11 h-11 rounded-full bg-white border flex items-center justify-center ${voice.speaking ? 'border-periwinkle-deep text-periwinkle-deep' : 'border-periwinkle text-periwinkle-deep'}`}
+              >
+                <span className="icon text-[20px]" aria-hidden="true">{voice.speaking ? 'stop' : 'volume_up'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onRewind}

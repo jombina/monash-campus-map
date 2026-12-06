@@ -4,7 +4,7 @@ const synth = () => (typeof window !== 'undefined' ? window.speechSynthesis : nu
 
 export const canSpeak = (audioUrl) => !!audioUrl || !!synth()
 
-function speakLocal(text) {
+function speakLocal(text, onEnd) {
   const s = synth()
   if (!s || !text) return
   s.cancel()
@@ -13,10 +13,16 @@ function speakLocal(text) {
   u.voice = voices.find((v) => v.lang === 'en-GB') ?? voices.find((v) => v.lang === 'en-US') ?? null
   u.lang = u.voice?.lang ?? 'en-GB'
   u.rate = 1
+  u.onend = onEnd ?? null
+  u.onerror = onEnd ?? null
   s.speak(u)
 }
 
-export function speak(text, audioUrl) {
-  if (!audioUrl) return speakLocal(text)
-  new Audio(audioUrl).play().catch(() => speakLocal(text))
+export function speak(text, audioUrl, onEnd) {
+  if (!audioUrl) return speakLocal(text, onEnd)
+  new Audio(audioUrl).play().catch(() => speakLocal(text, onEnd))
+}
+
+export function stopSpeaking() {
+  synth()?.cancel()
 }

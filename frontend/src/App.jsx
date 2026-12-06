@@ -648,6 +648,7 @@ export default function App({ mode, onSwitchMode }) {
                 <StepSheet
                   key="steps"
                   steps={trip.steps}
+                  option={trip.chosen === 'covered' && trip.options?.covered ? trip.options.covered : trip.options?.fastest}
                   stepIndex={trip.stepIndex}
                   onTick={tickStep}
                   onRewind={trip.rewindStep}
