@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getWeatherNow } from '../api/weatherClient.js'
+import { getCampusPm25 } from '../api/airQualityClient.js'
+import { withHaze } from './liveHaze.js'
 
 const POLL_MS = 10 * 60 * 1000
 
@@ -24,7 +26,8 @@ export function useLiveWeather({ enabled, onMode }) {
 
     const fetchNow = async () => {
       try {
-        const fresh = await getWeatherNow()
+        const base = await getWeatherNow()
+        const fresh = withHaze(base, await getCampusPm25())
         if (!alive) return
         setData(fresh)
         if (fresh?.mode && fresh.mode !== lastMode.current) {

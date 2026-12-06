@@ -56,6 +56,9 @@ export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], t
   await page.route((u) => new URL(u).pathname === '/weather/now', (r) =>
     r.fulfill({ json: LIVE_WEATHER }),
   )
+  await page.route((u) => new URL(u).hostname === 'air-quality-api.open-meteo.com', (r) =>
+    r.fulfill({ json: { current: { pm2_5: 12, us_aqi: 50 } } }),
+  )
   await page.goto(`/?mode=${mode}`)
   await expect(page.getByRole('button', { name: /Search campus/ })).toBeVisible()
   await page.waitForTimeout(2500)
