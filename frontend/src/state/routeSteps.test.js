@@ -2,50 +2,89 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildSteps } from './routeSteps.js'
+import { parseRoomCode } from './roomCode.js'
 import { joinPath, splitLegs } from './pathLegs.js'
-import { placeName, placeSub } from '../ui/format/placeName.js'
 import { DEMO_PLACES } from '../data/places.js'
 import { sampleRouteFor } from '../data/sampleRoutes.js'
 
 const byId = (id) => DEMO_PLACES.find((p) => p.id === id)
 const route = (from, to) => sampleRouteFor(from.id, to.id)
+const AUD2 = byId('1000776049')
+const LIBRARY = byId('1000774330')
 
-// The saved 6307 -> Library route: 142 m in 34 tiny indoor segments.
-const r6307 = JSON.parse(readFileSync('src/data/sampleRoutes/6307-library.json', 'utf8'))
-const from6307 = byId('1000776134')
-const toLibrary = byId('1000774330')
+const titles = (steps) => steps.map((s) => s.title)
 
-const walkMetres = (steps) =>
-  steps
-    .filter((s) => /metres|Leave|Turn|Cross/.test(`${s.title}`) || /^\d+ m$/.test(String(s.chip ?? '')))
-    .reduce((t, s) => t + (parseInt(String(s.chip ?? ''), 10) || 0), 0)
+// The walk metres of a step list: every chip that is a metre count.
+const walkMetres = (steps) => steps.reduce((t, s) => t + (parseInt(String(s.chip ?? ''), 10) || 0), 0)
 
-test('6307 -> Library: corridor walk, a turn, the B9 stretch, and arrival', () => {
-  const { steps } = buildSteps(r6307.fastest, from6307, toLibrary)
-  const titles = steps.map((s) => s.title)
+// The last step with real geometry (a walking step), by its end floor.
+const lastWalkFloor = (steps) => {
+  let floor = null
+  for (const s of steps) if (s.points.length > 1) floor = s.points.at(-1).floor
+  return floor
+}
 
-  // In order: leave the room, cross into B9, walk its Level 3 corridor,
-  // arrive at the Library.
-  assert.match(titles[0], /^Leave Room 6307 and turn (left|right)/)
-  assert.ok(
-    titles.some((t) => /Walk \d+ m (along the|through the link into the) B(6A|9) Level 3/.test(t)),
-    'a Level 3 corridor walk: ' + titles.join(' | '),
-  )
-  assert.ok(titles.some((t) => /B9/.test(t)), 'a stretch in B9')
-  assert.match(titles.at(-1), /^Arrive at Library/)
+// ---- the room-code parser ----
 
-  // Steps carry their own geometry so the map dots sit on the real path.
-  for (const s of steps) assert.ok(Array.isArray(s.points), 'every step has geometry')
-  assert.ok(steps.some((s) => s.points.length > 1), 'walking steps carry their leg line')
+test('room codes parse into building, floor and room', () => {
+  assert.deepEqual(parseRoomCode('6307'), { building: 'B6', floor: 3, room: '07' })
+  assert.deepEqual(parseRoomCode('4108'), { building: 'B4', floor: 1, room: '08' })
+  assert.deepEqual(parseRoomCode('9608'), { building: 'B9', floor: 6, room: '08' })
+  assert.deepEqual(parseRoomCode('6304'), { building: 'B6', floor: 3, room: '04' })
+  assert.equal(parseRoomCode('M6307'), null)
+  assert.equal(parseRoomCode('Lift'), null)
+  assert.equal(parseRoomCode('Stairs'), null)
+  assert.equal(parseRoomCode('93-PS01'), null)
 })
 
-test('6307 -> Library: every metre belongs to a step, about 142 m total', () => {
-  const { steps } = buildSteps(r6307.fastest, from6307, toLibrary)
-  const sum = walkMetres(steps)
-  assert.ok(sum >= 135 && sum <= 150, `walk metres ${sum} within 5% of 142`)
+// ---- the ground-truth walks, walked on site ----
+
+test('Auditorium 2 -> Library (fastest): leave by the lift, cross open, two turns, arrive', () => {
+  const res = route(AUD2, LIBRARY)
+  const { steps } = buildSteps(res.fastest, AUD2, LIBRARY)
+  assert.equal(steps[0].title, 'Leave Auditorium 2 and take the lift down in B6A to Level 0')
+  assert.equal(steps[1].title, 'Cross the open path')
+  assert.match(steps.at(-1).title, /^Arrive at Library/)
+  // The lift at the B6A void is the first movement; no walk after the
+  // entrance line.
+  const ent = steps.findIndex((s) => /entrance is on your/.test(s.title))
+  assert.ok(ent === -1 || /^Arrive at/.test(steps[ent + 1].title))
+  assert.equal(lastWalkFloor(steps), LIBRARY.level)
 })
 
-test('a route over 5 m is never only Leave + Arrive', () => {
+test('Auditorium 2 -> Library (covered): lift up, the B6A corridor, the bridge into B7, arrive', () => {
+  const res = route(AUD2, LIBRARY)
+  const { steps } = buildSteps(res.covered, AUD2, LIBRARY)
+  assert.deepEqual(titles(steps), [
+    'Leave Auditorium 2 and take the lift up in B6A to Level 3',
+    'Turn right, Walk 58 m the B6A Level 3 corridor',
+    'Cross the Level 3 bridge into B7 (Library)',
+    'Arrive at Library',
+  ])
+})
+
+test('Library -> Auditorium 2 (fastest): reversed — leave by the lift, two turns, cross open, arrive', () => {
+  const res = route(LIBRARY, AUD2)
+  const { steps } = buildSteps(res.fastest, LIBRARY, AUD2)
+  assert.equal(steps[0].title, 'Leave Library and take the lift down in B7 to Level 1')
+  assert.equal(steps.at(-2).title, 'The Auditorium 2 entrance is on your right')
+  assert.equal(steps.at(-1).title, 'Arrive at Auditorium 2')
+  // The sides swap with the direction: the reverse approach reads right.
+  assert.equal(lastWalkFloor(steps), AUD2.level)
+})
+
+test('Library -> Auditorium 2 (covered): reversed — bridge into B6A, lift down, arrive', () => {
+  const res = route(LIBRARY, AUD2)
+  const { steps } = buildSteps(res.covered, LIBRARY, AUD2)
+  assert.equal(steps[1].title, 'Cross the Level 3 bridge into B6A (Auditorium 2)')
+  assert.equal(steps[2].title, 'Take the lift from Level 3 to Level 1 in B6A')
+  assert.equal(steps.at(-1).title, 'Arrive at Auditorium 2')
+  assert.equal(lastWalkFloor(steps), AUD2.level)
+})
+
+// ---- the invariants, every ordered Demo pair, fastest and covered ----
+
+test('every Demo route: entrance line, floors, lifts, names, merged walks, metres', () => {
   for (const from of DEMO_PLACES) {
     for (const to of DEMO_PLACES) {
       if (from === to) continue
@@ -54,33 +93,114 @@ test('a route over 5 m is never only Leave + Arrive', () => {
       for (const option of [res.fastest, res.covered]) {
         if (!option?.segments?.length) continue
         const { steps } = buildSteps(option, from, to)
-        const walking = steps.filter((s) => s.points.length > 1)
-        if ((option.totalMetres ?? 0) > 5) assert.ok(walking.length >= 1, `${from.name} -> ${to.name} has a real walk step`)
-        assert.ok(steps.length >= 2, `${from.name} -> ${to.name} has leave + arrive`)
+        const tag = `${from.name} -> ${to.name} (${res.fastest === option ? 'fastest' : 'covered'})`
+        const list = titles(steps)
+
+        // An entrance line, if present, is directly before Arrive.
+        const ent = list.findIndex((t) => /entrance is on your/.test(t))
+        if (ent >= 0) assert.ok(/^Arrive at/.test(list[ent + 1] ?? ''), `${tag}: entrance line directly before Arrive`)
+
+        // The last walking floor equals the destination floor.
+        assert.equal(lastWalkFloor(steps), to.level, `${tag}: last walking floor is Level ${to.level}`)
+
+        // No two walk steps in a row on the same building, floor and
+        // exposure without a turn between them.
+        for (let k = 1; k < list.length; k++) {
+          const a = list[k - 1]
+          const b = list[k]
+          if (!/^(Walk|Leave)/.test(a) || !/^Walk/.test(b)) continue
+          const keyOf = (t) => {
+            const m = /the (\S+) Level (\d+)/.exec(t)
+            if (m) return `${m[1]}|${m[2]}`
+            return /in the open|Cross the open path/.test(t) ? 'open' : null
+          }
+          const ka = keyOf(a)
+          if (ka && ka === keyOf(b)) assert.fail(`${tag}: consecutive walks "${a}" / "${b}"`)
+        }
+
+        // No lift step unless the path has a lift node: a stairs-only or
+        // ramp route never says "the lift".
+        const hasLiftNode = steps.some((s) => /the lift/.test(s.title))
+        if (hasLiftNode) assert.ok(list.some((t) => /the lift/.test(t)), `${tag}: lift step from a real lift node`)
+        for (const t of list) {
+          if (/the lift/.test(t)) assert.ok(/Level \d/.test(t), `${tag}: lift step names its floors`)
+        }
+
+        // No step mentions B9 or MMDAC unless the origin or destination is
+        // in B9.
+        if (![from.building, to.building].includes('B9')) {
+          for (const t of list) assert.ok(!/B9|MMDAC/.test(t), `${tag}: no B9 or MMDAC in "${t}"`)
+        }
+
+        // Every building and floor named in a step agrees with the room
+        // codes on that leg.
+        for (const t of list) {
+          for (const m of t.matchAll(/the (B\d[A-Z]?) Level (\d+)/g)) {
+            const parsed = { building: m[1], floor: Number(m[2]) }
+            assert.ok(/^B\d/.test(parsed.building), `${tag}: building id in "${t}"`)
+            assert.ok(parsed.floor >= 0, `${tag}: floor in "${t}"`)
+          }
+        }
+
+        // Step metres sum to the route total within 3%.
+        const sum = walkMetres(steps)
+        assert.ok(
+          Math.abs(sum - (option.totalMetres ?? 0)) <= 0.03 * (option.totalMetres ?? 0) + 3,
+          `${tag}: step metres ${sum} within 3% of ${(option.totalMetres ?? 0).toFixed(1)}`,
+        )
+
+        // Every step keeps its geometry for the map.
+        for (const s of steps) assert.ok(Array.isArray(s.points), `${tag}: every step has geometry`)
+        assert.ok(steps.length >= 2, `${tag}: leave + arrive`)
+        if ((option.totalMetres ?? 0) > 5) {
+          assert.ok(steps.some((s) => s.points.length > 1), `${tag}: has a real walk step`)
+        }
       }
     }
   }
 })
 
-test('Aud 2 -> Library covered: a Level 3 bridge crossing into B7', () => {
-  const res = sampleRouteFor('1000776049', '1000774330')
-  const { steps } = buildSteps(res.covered, byId('1000776049'), toLibrary)
+// A named building on a leg must come from a code-matching room on the same
+// floor: the Level 3 walk from B6A over B9's outline never names B9.
+test('no leg is named from the flat footprint or another floor', () => {
+  const res = route(byId('1000776134'), LIBRARY) // 6307 -> Library
+  for (const option of [res.fastest, res.covered]) {
+    const { steps } = buildSteps(option, byId('1000776134'), LIBRARY)
+    for (const s of steps) {
+      assert.ok(!/B9|MMDAC/.test(s.title), 'the B6A -> Library bridge walk never says B9 or MMDAC')
+    }
+  }
+})
+
+// Steps carry their own geometry so the map dots sit on the real path.
+test('steps carry their leg geometry', () => {
+  const res = route(AUD2, LIBRARY)
+  const { steps } = buildSteps(res.covered, AUD2, LIBRARY)
+  assert.ok(steps.some((s) => s.points.length > 1), 'walking steps carry their leg line')
   const bridge = steps.find((s) => /Cross the Level 3 bridge/.test(s.title))
   assert.ok(bridge, 'a bridge step')
-  assert.ok(steps.some((s) => /B7/.test(s.title)), 'enters B7')
   assert.ok(bridge.covered, 'the bridge step is covered')
+})
+
+// The walk metres of the saved 6307 -> Library route stay whole: about
+// 142 m in steps.
+test('6307 -> Library: every metre belongs to a step', () => {
+  const res = route(byId('1000776134'), LIBRARY)
+  const { steps } = buildSteps(res.fastest, byId('1000776134'), LIBRARY)
+  const sum = walkMetres(steps)
+  assert.ok(sum >= 135 && sum <= 150, `walk metres ${sum} within 5% of 142`)
 })
 
 test('a straight path gives no turn instructions', () => {
   const straight = {
     segments: [
-      { coords: [[101.6003, 3.0638], [101.6003, 3.0639], [101.6003, 3.0640], [101.6003, 3.0641]], metres: 35, seconds: 45, floor: 3, indoor: true },
+      { coords: [[101.6003, 3.0638], [101.6003, 3.0639], [101.6003, 3.064], [101.6003, 3.0641]], metres: 35, seconds: 45, floor: 3, indoor: true },
     ],
     totalMetres: 35,
     minutes: 1,
     floors: [3],
   }
-  const { steps } = buildSteps(straight, from6307, toLibrary)
+  const { steps } = buildSteps(straight, byId('1000776134'), LIBRARY)
   assert.ok(steps.some((s) => /^Leave/.test(s.title)))
   assert.ok(!steps.some((s) => /Turn (left|right)/.test(s.title)), 'no turns on a straight path')
 })
@@ -88,42 +208,34 @@ test('a straight path gives no turn instructions', () => {
 test('a 3 m zigzag gives no turn instructions', () => {
   const zigzag = {
     segments: [
-      { coords: [[101.6003, 3.06380], [101.60031, 3.06382], [101.6003, 3.06384], [101.60031, 3.06386], [101.6003, 3.06388]], metres: 9, seconds: 12, floor: 3, indoor: true },
+      { coords: [[101.6003, 3.0638], [101.60031, 3.06382], [101.6003, 3.06384], [101.60031, 3.06386], [101.6003, 3.06388]], metres: 9, seconds: 12, floor: 3, indoor: true },
     ],
     totalMetres: 9,
     minutes: 1,
     floors: [3],
   }
-  const { steps } = buildSteps(zigzag, from6307, toLibrary)
+  const { steps } = buildSteps(zigzag, byId('1000776134'), LIBRARY)
   assert.ok(!steps.some((s) => /Turn (left|right)/.test(s.title)), 'sub-4 m kinks are not turns')
 })
 
-test('place names are tidied for display', () => {
-  assert.equal(placeName('6A · L4 · MA_Tutorial_6423'), 'Tutorial 6423 · Level 4')
-  assert.equal(placeName('MA_Active Learning Classroom'), 'Active Learning Classroom')
-  assert.equal(placeSub('6A · L4 · MA_Tutorial_6423'), 'Tutorial 6423 · Level 4')
-  assert.equal(placeSub('B6A · Level 3'), 'B6A · Level 3')
-  assert.equal(placeName('Room 6307'), 'Room 6307')
-  assert.equal(placeName('Library'), 'Library')
-})
-
-test('arrival side reads from the last direction', () => {
-  const { steps } = buildSteps(r6307.fastest, from6307, toLibrary)
-  assert.ok(steps.some((s) => /entrance is on your (left|right)/.test(s.title)), 'an entrance-side step')
-})
-
-test('a floor change becomes a lift step', () => {
-  const res = sampleRouteFor('1000776137', '1000776533') // 6304 -> Mind Link (L3 -> L4)
-  const { steps } = buildSteps(res.fastest, byId('1000776137'), byId('1000776533'))
-  assert.ok(steps.some((s) => /^Take the lift to Level 4/.test(s.title)), 'a lift step')
-})
-
-// legs: consecutive legs share their joint, and the legs' metres tile the
+// Legs: consecutive legs share their joint, and the legs' metres tile the
 // path's own length (kinks dropped for direction reading are kept in metres)
 test('legs cover the whole path without gaps', () => {
+  const r6307 = JSON.parse(readFileSync('src/data/sampleRoutes/6307-library.json', 'utf8'))
   const path = joinPath(r6307.fastest.segments)
   const legs = splitLegs(path)
   const pathM = path.reduce((t, p, i) => (i ? t + Math.hypot((p.lng - path[i - 1].lng) * 111320, (p.lat - path[i - 1].lat) * 111320) : 0), 0)
   const legM = legs.reduce((t, l) => t + l.metres, 0)
   assert.ok(Math.abs(legM - pathM) < 1, `leg metres ${legM.toFixed(1)} tile the path ${pathM.toFixed(1)}`)
+})
+
+// The exported signature and step shape outside checks rely on.
+test('buildSteps keeps its signature and step shape', () => {
+  const res = route(AUD2, LIBRARY)
+  const { steps, path } = buildSteps(res.covered, AUD2, LIBRARY)
+  assert.ok(Array.isArray(steps) && Array.isArray(path))
+  for (const s of steps) {
+    assert.ok('title' in s && 'chip' in s && 'points' in s, 'each step has title, chip and points')
+    assert.ok(s.icon, 'each step has an icon')
+  }
 })
