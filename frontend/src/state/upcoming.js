@@ -68,7 +68,8 @@ export function dayHeader(date, now) {
 }
 
 // Drop items that already ended today, keep the next seven days, sort by
-// start, mark the first one as next, cap at 8 rows.
+// start, mark the first one as next, cap the list. The user's own past
+// posters follow, marked isPast.
 export function buildUpcoming(classes, events, now = new Date()) {
   const nowMs = now.getTime()
   const rows = []
@@ -90,10 +91,14 @@ export function buildUpcoming(classes, events, now = new Date()) {
       raw: c,
     })
   }
+  const past = []
   for (const e of events ?? []) {
     const start = startOf(e, 'event')
-    if (!start || msOf(start) < nowMs) continue
-    rows.push({
+    if (!start) continue
+    const isPast = msOf(start) < nowMs
+    // Only the user's own posters stay listed once past, marked as such.
+    if (isPast && !e.added) continue
+    ;(isPast ? past : rows).push({
       id: `event-${e.eventName}-${msOf(start)}`,
       kind: 'event',
       title: e.eventName ?? 'Event',
@@ -102,6 +107,7 @@ export function buildUpcoming(classes, events, now = new Date()) {
       placeId: e.placeId ?? null,
       roomLabel: roomLabel(e),
       raw: e,
+      ...(isPast && { isPast: true }),
     })
   }
   const week = rows
@@ -109,12 +115,19 @@ export function buildUpcoming(classes, events, now = new Date()) {
     .sort((a, b) => msOf(a.start) - msOf(b.start))
     .slice(0, MAX_ITEMS)
   if (week.length) week[0].isNext = true
-  return week
+  return [...week, ...past.sort((a, b) => msOf(a.start) - msOf(b.start))]
 }
+
+// The rows still ahead (the next-up card and the class count skip past ones).
+export const ahead = (rows) => rows.filter((r) => !r.isPast)
 
 // "14:00" from a row start, Asia/Kuala_Lumpur like the rest of the UI.
 export const timeLabel = (start) =>
   new Intl.DateTimeFormat('en-MY', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(start))
+
+// "8 Oct" for a past row, where the time alone would hide that it is over.
+export const dateLabel = (start) =>
+  new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(start))
 
 // Leave-by times moved to leaveBy.js: the walk minutes come from the covered
 // route (actions/leaveByActions.js), falling back to a fixed estimate there.

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { buildUpcoming, timeLabel, dayHeader } from '../state/upcoming.js'
+import { buildUpcoming, timeLabel, dateLabel, dayHeader } from '../state/upcoming.js'
 import { sheetSpring } from './motion/presets.js'
 import { prefersReducedMotion } from './motion/reducedMotion.js'
 
@@ -10,7 +10,7 @@ function rowsByDay(items, now) {
   const groups = []
   let currentDay = null
   for (const it of items) {
-    const day = dayHeader(it.start, now)
+    const day = it.isPast ? 'Past' : dayHeader(it.start, now)
     if (day !== currentDay) {
       groups.push({ day, item: it })
       currentDay = day
@@ -18,7 +18,7 @@ function rowsByDay(items, now) {
       groups.push({ day: null, item: it })
     }
   }
-  const multiDay = new Set(items.map((it) => dayHeader(it.start, now))).size > 1
+  const multiDay = new Set(items.map((it) => (it.isPast ? 'Past' : dayHeader(it.start, now)))).size > 1
   return { groups, multiDay }
 }
 
@@ -75,7 +75,7 @@ export function UpcomingList({ items, unread = [], onPick, onEdit, onAddUnread, 
             transition={reduced ? { duration: 0 } : { delay: 0.04 * i, ...sheetSpring }}
             className="btn-spring w-full min-h-[56px] px-gutter-lg py-gutter-sm flex items-center gap-gutter-md text-left"
           >
-            <span className="text-label-lg font-extrabold text-ink tabular-nums shrink-0 w-[52px]">{timeLabel(item.start)}</span>
+            <span className="text-label-lg font-extrabold text-ink tabular-nums shrink-0 w-[52px]">{item.isPast ? dateLabel(item.start) : timeLabel(item.start)}</span>
             <span className="flex-1 min-w-0 flex flex-col gap-gutter-xs">
               <span className="flex items-center gap-gutter-icon min-w-0">
                 {item.kind === 'event' && <span className="icon text-[16px] text-coral shrink-0" aria-label="Event">star</span>}
@@ -87,6 +87,7 @@ export function UpcomingList({ items, unread = [], onPick, onEdit, onAddUnread, 
                 item.roomLabel && <span className="text-label-sm font-semibold text-ink-2 truncate">{item.roomLabel}</span>
               )}
             </span>
+            {item.isPast && <span className="px-gutter-sm rounded-full bg-white border border-ink-2/30 text-label-sm font-bold text-ink-2 shrink-0">Past</span>}
             {item.isNext && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success shrink-0">Next</span>}
             {!onEdit && <span className="icon text-[20px] text-ink-2 shrink-0" aria-hidden="true">chevron_right</span>}
           </motion.button>
