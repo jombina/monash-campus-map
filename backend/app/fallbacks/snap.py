@@ -64,7 +64,7 @@ def prepared_place_snap(poi_id: int, trace: list | None = None) -> dict:
         "lat": room["lat"],
         "lng": room["lng"],
         "name": name,
-        "description": f"At {name} ({room['building']}, Level {room['level']})",
+        "description": f"Outside {name} ({room['building']}, Level {room['level']})",
     }
     return {
         "position": position,

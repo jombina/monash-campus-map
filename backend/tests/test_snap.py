@@ -177,3 +177,6 @@ def test_aud2_door_display_sample_is_outside_auditorium_2():
     for h in ("2680578cf92a0104d23cd9c6c2c54f27d1aca8b5df0fe13fb8aa30e993ac3845",
               "4afb4c27a4d1a3c86ce1a4f9ab04d0c3247f902b72a8ae37d51102f948258843"):
         assert PREPARED_PHOTO_POIS[h] == 1000776049
+    from app.fallbacks.snap import prepared_place_snap
+    pos = prepared_place_snap(1000776049)["position"]
+    assert pos["description"] == "Outside Auditorium 2 (Building 6A, Level 1)"
