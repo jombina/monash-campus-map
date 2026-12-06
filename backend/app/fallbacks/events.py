@@ -9,9 +9,9 @@
 
 SAMPLE_POSTER_EVENTS = [
     {"eventName": "NVIDIA Workshop", "venue": "Auditorium 2", "date": "2026-10-08",
-     "time": "12:00", "organizer": "Monash Analytics Club x NVIDIA"},
+     "time": "12:00", "endTime": "16:00", "organizer": "Monash Analytics Club x NVIDIA"},
     {"eventName": "NVIDIA Workshop", "venue": "ALC 6103", "date": "2026-10-09",
-     "time": "10:30", "organizer": "Monash Analytics Club x NVIDIA"},
+     "time": "10:30", "endTime": "14:30", "organizer": "Monash Analytics Club x NVIDIA"},
 ]
 
 
