@@ -7,10 +7,13 @@ const WHERE = { Hot: 'in the sun', Rain: 'in the rain', Haze: 'in the haze', Cle
 
 const bridgeName = (via) => /Level \d+ bridge/.exec(typeof via === 'string' ? via : via?.name ?? '')?.[0] ?? 'covered way'
 
-export function answerLine(weather, options) {
+// `chosen` is the option on screen; the line describes it. With none chosen
+// it describes the one recommendedRoute picks for the weather.
+export function answerLine(weather, options, chosen = null) {
   const { fastest, covered } = options ?? {}
   if (!fastest) return null
-  if (recommendedRoute(options, weather) === 'covered') {
+  const pick = chosen === 'covered' && covered ? 'covered' : chosen === 'fastest' ? 'fastest' : recommendedRoute(options, weather)
+  if (pick === 'covered') {
     return { before: `Take the ${bridgeName(covered.via)}, `, metres: roundMetres(covered.openMetres), after: ` m ${WHERE[weather] ?? WHERE.Hot}` }
   }
   if (weather === 'Clear') return { before: 'Clear sky, fastest way, ', metres: roundMetres(fastest.openMetres), after: ` m ${WHERE.Clear}` }

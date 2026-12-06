@@ -148,7 +148,7 @@ export default function App({ mode, onSwitchMode }) {
     },
     [logHelped, trip],
   )
-  const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options) : null
+  const answer = trip.options && (panel === 'route' || panel === null) ? answerLine(trip.weather, trip.options, trip.chosen) : null
 
   const upcoming = buildUpcoming(trip.classes, trip.events)
   // Past rows (the user's own old posters) are listed, never counted or next.
