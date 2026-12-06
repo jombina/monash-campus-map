@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, dismissTips, routeVia, shot, setWeather } from './helpers.js'
+import { openApp, dismissTips, routeVia, shot, setWeather, addSampleWeek } from './helpers.js'
 
 
 // Demo mode works with /route unreachable: every bundled pair is answered
@@ -87,19 +87,15 @@ test('Demo pickers offer only the seven offline places', async ({ page }) => {
 
 test('Sample week: each class away from Aud 2 opens its route offline', async ({ page }) => {
   const calls = await blockRoute(page)
-  await page.route((u) => new URL(u).pathname === '/timetable', (r) => r.abort())
   await openApp(page)
-  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
-  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
-  await page.getByRole('button', { name: /^Sample:/ }).click()
-  await page.getByRole('button', { name: 'Use this photo' }).click()
+  await addSampleWeek(page)
   const list = page.getByRole('list', { name: 'Upcoming' })
-  await expect(list).toBeHidden({ timeout: 5000 })
+  const close = page.getByRole('button', { name: 'Close route options' })
   for (const unit of ['Study slot', 'FIT1047', 'FIT1050', 'MAT1830']) {
-    await page.getByRole('button', { name: 'Close route options' }).click({ force: true }).catch(() => {})
+    if (await close.count()) await close.click({ force: true })
     await page.locator('header button[aria-expanded]').click()
     await expect(list).toBeVisible()
-    await list.getByRole('listitem').filter({ hasText: unit }).first().click({ force: true })
+    await list.getByRole('listitem').filter({ hasText: unit }).first().dispatchEvent('click')
     await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
     await page.waitForTimeout(1500)
     await shot(page, `demo-class-${unit.replace(' ', '-').toLowerCase()}`)

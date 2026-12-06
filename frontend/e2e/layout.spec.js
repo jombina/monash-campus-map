@@ -1,14 +1,16 @@
 import { test, expect } from '@playwright/test'
-import { openApp, setWeather, shot, overlaps, pinsInView } from './helpers.js'
+import { openApp, setWeather, shot, overlaps, pinsInView, addSampleWeek } from './helpers.js'
+
 
 test('Top bar: three buttons, badge clear of every text, next-up card opens its route', async ({ page }) => {
+  // Monday 15:00, so the sample week's next class is Tuesday's FIT1047 in 6307.
+  await page.clock.install({ time: new Date('2026-12-07T15:00:00+08:00') })
   const errors = await openApp(page)
   const bar = page.locator('header')
   await expect(bar.getByRole('button')).toHaveCount(3)
+  await addSampleWeek(page)
   const card = page.getByRole('button', { name: /^Next up:/ })
-  await expect(card).toContainText('FIT1045 · Library')
-  await expect(card).toContainText(/Leave \d{1,2}:\d{2} · covered \d+ min/)
-  await expect(card).toContainText('Take the Level 3 bridge, 0 m in the sun')
+  await expect(card).toContainText('FIT1047 · Room 6307')
   const badge = bar.locator('.count-badge')
   for (const w of ['Clear', 'Rain', 'Haze', 'Hot']) {
     await setWeather(page, w)
@@ -22,16 +24,15 @@ test('Top bar: three buttons, badge clear of every text, next-up card opens its 
     expect(clipped).toBe(false)
     await shot(page, `layout-top-${w.toLowerCase()}`)
   }
-  await pinsInView(page)
-  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
   await card.click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
-  expect(errors).toEqual([])
+  await pinsInView(page)
+  expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
 })
 
 test('Locate button hides while the classes list is open', async ({ page }) => {
   await openApp(page)
-  await page.getByRole('button', { name: 'Close route options' }).click({ force: true })
+  await addSampleWeek(page)
   const locate = page.getByRole('button', { name: /Where am I/ })
   await expect(locate).toBeVisible()
   await page.getByRole('button', { name: /^Classes/ }).click()

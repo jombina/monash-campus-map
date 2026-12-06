@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { openApp, setWeather, routeVia, shot } from './helpers.js'
 
@@ -77,6 +78,13 @@ test('Demo mode: hot moment, bridge route, each weather re-routes with its own a
 
 test('User mode: GPS start, empty timetable prompts Snap, usage events logged', async ({ page }) => {
   await countGps(page)
+  // Recorded backend replies, keyed "from-to" (Clear goes to the Library's Level 1 entrance).
+  const replies = JSON.parse(fs.readFileSync('e2e/fixtures/routes/aud2-library-user.json', 'utf8'))
+  await page.route((u) => new URL(u).pathname === '/route', (r) => {
+    const q = new URL(r.request().url()).searchParams
+    const body = replies[`${q.get('from')}-${q.get('to')}`]
+    return body ? r.fulfill({ json: body }) : r.abort()
+  })
   const usage = []
   const errors = await openApp(page, { mode: 'user', usage })
   await expect(page.getByRole('button', { name: /Switch mode \(User · Live\)/ })).toBeVisible()

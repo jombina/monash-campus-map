@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, dismissTips, shot, overlaps } from './helpers.js'
+import { openApp, dismissTips, shot, overlaps, routeVia } from './helpers.js'
 
 const card = (page) => page.getByRole('region', { name: 'What you can do' })
 const help = (page) => page.getByRole('button', { name: 'Show tips' })
@@ -132,6 +132,8 @@ test('ask guide: Ask button, then the mic or type box', async ({ page }) => {
 
 test('weather guide: tap the chip, then see the map, route and next class change', async ({ page }) => {
   await openApp(page)
+  await routeVia(page, 'Auditorium 2', 'Library')
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
   const weather = page.getByRole('button', { name: /^Weather:/ })
   const before = await weather.getAttribute('aria-label')
   await help(page).click()

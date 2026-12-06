@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { openApp, setWeather, routeVia, shot } from './helpers.js'
 
@@ -12,6 +13,11 @@ const PAIRS = [
 
 for (const [from, to, name, mode] of PAIRS) {
   test(`route ${name}: compare, steps, rewind, undo, arrive`, async ({ page }) => {
+    // User-mode pairs answer /route from a recorded backend reply.
+    if (mode === 'user') {
+      const { body } = JSON.parse(fs.readFileSync(`e2e/fixtures/routes/${name}.json`, 'utf8'))
+      await page.route((u) => new URL(u).pathname === '/route', (r) => r.fulfill({ json: body }))
+    }
     const errors = await openApp(page, { mode })
     await setWeather(page, 'Rain')
     await routeVia(page, from, to)
@@ -48,6 +54,7 @@ for (const [from, to, name, mode] of PAIRS) {
 test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest ~46 m', async ({ page }) => {
   await openApp(page)
   await setWeather(page, 'Rain')
+  await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toContainText('Recommended', { timeout: 30000 })
   await page.waitForTimeout(2000)

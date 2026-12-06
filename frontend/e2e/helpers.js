@@ -33,12 +33,17 @@ export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], t
     if (tipsSeen) localStorage.setItem('naung.tipsSeen', '1')
   }, { tourSeen: !tour, tipsSeen: !tour && !firstVisit })
   const errors = []
+  // Lowest priority: any API call no test answers fails offline here, never
+  // reaching the dev proxy (and through it a real backend or ILMU).
+  await page.context().route(API, (r) => r.abort())
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
   // Context routes, so a test's own page.route for these still wins.
   const answer = (path, json) => page.context().route((u) => new URL(u).pathname === path, (r) => r.fulfill({ json: json() }))
   await answer('/timetable', () => TIMETABLE)
   await answer('/event', () => ({ items: [] }))
+  await answer('/events', () => ({ items: [] }))
+  await answer('/health', () => ({ status: 'ok' }))
   await answer('/snap', () => ({ ok: false, message: 'ILMU is unreachable' }))
   await page.route((u) => new URL(u).pathname === '/ask', (r) =>
     r.fulfill({ json: ask }),
@@ -55,6 +60,21 @@ export async function openApp(page, { ask = ASK_OK, mode = 'demo', usage = [], t
   await expect(page.getByRole('button', { name: /Search campus/ })).toBeVisible()
   await page.waitForTimeout(2500)
   return errors
+}
+
+// Every path the dev server proxies to the backend (vite.config.js).
+const API = (u) => /^\/(route|ask|timetable|events?|snap|health|usage|weather|api)([/]|$)/.test(new URL(u).pathname)
+
+// Judge mode: Snap the sample timetable (answered offline), then wait for the
+// Upcoming flash to close.
+export async function addSampleWeek(page) {
+  await page.route((u) => new URL(u).pathname === '/timetable', (r) => r.abort())
+  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: /^Sample:/ }).click()
+  await page.getByRole('button', { name: 'Use this photo' }).click()
+  await expect(page.getByRole('button', { name: /^Classes, \d+ items/ })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Upcoming' })).toBeHidden({ timeout: 5000 })
 }
 
 // First visit: the "?" is highlighted with a bubble. Tap through it to the

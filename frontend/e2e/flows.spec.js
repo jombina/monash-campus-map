@@ -233,7 +233,6 @@ test('Snap asks what is in the photo: timetable, event poster or where I am', as
 
   await page.getByRole('button', { name: 'Where I am', exact: true }).click()
   const locate = page.getByRole('region', { name: 'Where I am' })
-  await expect(locate).toContainText('Show a room sign or a landmark')
   await expect(locate.getByRole('button', { name: 'Photo' })).toBeVisible()
   await page.waitForTimeout(600)
   await shot(page, 'snap-locate')

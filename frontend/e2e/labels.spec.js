@@ -48,6 +48,7 @@ async function checkRoute(page, name) {
 
 test('Route labels: Aud 2 -> Library shows start, end and rooms on the route', async ({ page }) => {
   const errors = await openApp(page)
+  await routeVia(page, 'Auditorium 2', 'Library')
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
   await page.waitForTimeout(1500)
   await checkRoute(page, 'aud2-library')

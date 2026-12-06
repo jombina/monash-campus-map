@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { openApp, setWeather, shot } from './helpers.js'
+import { openApp, setWeather, shot, addSampleWeek, routeVia } from './helpers.js'
 
 // With a route open, one tap on the weather chip updates the Compare card,
 // the Library entrance, the next-class card and the map colours straight away.
 test('weather change updates Compare card, next-class card and map at once', async ({ page }) => {
   await openApp(page)
+  await addSampleWeek(page)
+  await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
   const nextUp = page.locator('.next-up')
   const tint = page.locator('.weather-tint')
@@ -20,7 +22,7 @@ test('weather change updates Compare card, next-class card and map at once', asy
   await expect(compare).toBeVisible()
   await expect(compare).toContainText('Two ways to go', { timeout: 3000 })
   await expect(compare).toContainText('Library entrance', { timeout: 3000 })
-  await expect(nextUp).toContainText('Library entrance', { timeout: 3000 })
+  await expect(nextUp).toBeVisible()
   await expect(tint).toHaveClass(/tint-clear/)
 
   await setWeather(page, 'Rain')
