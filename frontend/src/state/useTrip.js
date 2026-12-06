@@ -26,6 +26,16 @@ export function useTrip({ live = false } = {}) {
   const [weather, setWeather] = useState('Clear')
   const [weatherSweep, setWeatherSweep] = useState(0)
 
+  // Set weather directly (live weather in User mode, the sample moment in
+  // Demo mode); the sweep plays only on a real change.
+  const setWeatherMode = useCallback((next) => {
+    setWeather((w) => {
+      if (w === next) return w
+      setWeatherSweep((n) => n + 1)
+      return next
+    })
+  }, [])
+
   // Actions are rebuilt when weather or the snapped position changes, so
   // each call resolves with the values from the latest render (no stale
   // closures, no refs handed to the action factories).
@@ -34,8 +44,8 @@ export function useTrip({ live = false } = {}) {
     [weather, state.snapPosition],
   )
   const { runAsk, routeAsk } = useMemo(
-    () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null, live }),
-    [planRoute, originFromSnap, state.snapPosition, live],
+    () => makeAskActions(dispatch, { planRoute, snapStart: state.snapPosition ? originFromSnap() : null, live, setWeather: setWeatherMode }),
+    [setWeatherMode, planRoute, originFromSnap, state.snapPosition, live],
   )
   const { runSnap, pickAlternative } = makeSnapActions(dispatch, live)
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch, live)
@@ -51,16 +61,6 @@ export function useTrip({ live = false } = {}) {
   const cycleWeather = useCallback(() => {
     setWeather((w) => {
       const next = WEATHER_CYCLE[(WEATHER_CYCLE.indexOf(w) + 1) % WEATHER_CYCLE.length]
-      setWeatherSweep((n) => n + 1)
-      return next
-    })
-  }, [])
-
-  // Set weather directly (live weather in User mode, the sample moment in
-  // Demo mode); the sweep plays only on a real change.
-  const setWeatherMode = useCallback((next) => {
-    setWeather((w) => {
-      if (w === next) return w
       setWeatherSweep((n) => n + 1)
       return next
     })

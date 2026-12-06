@@ -78,8 +78,7 @@ test('Ask by voice: live transcript shows while speaking, sheet height holds, ro
   expect(taller?.height ?? tall.height).toBeLessThanOrEqual(tall.height + 1)
   await shot(page, 'ask-voice-live')
 
-  // The destination is filled in from the words; Find route confirms it.
-  await page.getByRole('button', { name: /Find route/ }).click({ timeout: 30000 })
+  // The destination and the Judge start are known, so the answer comes at once.
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
   await shot(page, 'ask-voice-answer')
   expect(errors).toEqual([])

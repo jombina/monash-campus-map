@@ -3,6 +3,7 @@ import { locate } from '../../device/position.js'
 import { places, findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 import { parseAskPlaces } from '../../search/parseAskPlaces.js'
+import { parseAskWeather } from '../../search/parseAskWeather.js'
 import { failureMessage } from '../failure.js'
 
 const askable = [...places, CANTEEN]
@@ -12,12 +13,13 @@ const UNCLEAR = "Couldn't tell where to go. Name a room or building."
 // A backend place dict ({placeId, name, ...}) mapped onto a routable place.
 const knownPlace = (p) => (p?.placeId ? findById(String(p.placeId)) ?? null : null)
 
-// Ask only fills in From and To; the user confirms with Find route (routeAsk).
+// When the words name both places Ask routes at once; otherwise it fills in
+// what it found and the user confirms with Find route (routeAsk).
 // Routes always come from GET /route (via planRoute). Outcomes:
 //   { status: 'confirm', from, to, answer }  open the search sheet filled in
 //   { status: 'route' }                      RouteCompare shows, user picks
 //   { status: 'failed', message }            no answer: say why, route nothing
-export function makeAskActions(dispatch, { planRoute, snapStart }) {
+export function makeAskActions(dispatch, { planRoute, snapStart, setWeather }) {
   const resolveStart = async (named) => {
     if (named) return named
     if (snapStart) return snapStart
@@ -42,6 +44,11 @@ export function makeAskActions(dispatch, { planRoute, snapStart }) {
   const runAsk = async ({ text, audio }) => {
     dispatch({ type: 'busy', busy: 'ask' })
     const typed = parseAskPlaces(text ?? '', askable)
+    const said = parseAskWeather(text)
+    if (said) setWeather?.(said)
+    // A known start (named, or the snapped one as in Judge) is enough to route.
+    const start = typed.from ?? snapStart
+    if (start && typed.to) return routeAsk(start, typed.to, {})
     if (typed.to) return confirm(typed.from, typed.to, {})
     let res
     try {
