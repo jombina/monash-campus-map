@@ -10,6 +10,7 @@ import { routeLabels } from './routeLabels.js'
 import { buildingLabels, routeLines } from './toGeoJson.js'
 import { createRouteDeck } from './routeDeck.js'
 import { createDestinationPin, createEventPins, createHereMarker, createStepMarkers } from './markers.js'
+import { eventLabel } from '../state/eventLabel.js'
 import { useRadarOverlay } from './useRadarOverlay.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
@@ -99,7 +100,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     if (from) markers.push(...createHereMarker(map, from, null))
     if (snapPosition && !from) markers.push(...createHereMarker(map, snapPosition))
     if (target) markers.push(...createDestinationPin(map, target, { pulse: true, label: path?.length > 1 && target === to ? null : pinLabel(target) }))
-    if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev)))
+    if (events?.length) markers.push(...createEventPins(map, events, (ev) => eventTapRef.current?.(ev), (ev) => eventLabel(ev)))
 
     // Fit inside the area the overlays leave open (top HUD, bottom sheets).
     const padding = { top: insets.top, bottom: insets.bottom, left: SIDE_PAD, right: SIDE_PAD }

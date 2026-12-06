@@ -472,7 +472,7 @@ export default function App({ mode, onSwitchMode }) {
           to={trip.to}
           runId={trip.runId}
           focusPin={focusPin ?? (panel === null ? trip.focusPin : null)}
-          events={panel === null ? trip.events : NO_EVENTS}
+          events={panel === null || panel === 'route' ? trip.events : NO_EVENTS}
           onEventTap={(ev) => trip.setEventMini(ev)}
           snapPosition={trip.snapPosition}
           radarOn={radarOn}

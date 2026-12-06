@@ -115,10 +115,12 @@ export function createHereMarker(map, point, label) {
 }
 
 // Event pins: separate accent colour (lavender-deep) with a star, tappable.
-export function createEventPins(map, events, onTap) {
+// labelOf(e) -> { text, past } adds a full-colour label above the pin, with
+// a small "Past" chip when the event is over.
+export function createEventPins(map, events, onTap, labelOf) {
   return (events ?? [])
     .filter((e) => e.lat)
-    .map((e) => {
+    .flatMap((e) => {
       const btn = el(
         '',
         '<div style="width:38px;height:38px;border-radius:9999px;background:rgba(255,255,255,.84);backdrop-filter:blur(20px);border:2px solid #fff;box-shadow:0 8px 20px rgba(89,79,122,.28);display:grid;place-items:center"><span class="icon" style="font-size:18px;color:#594F7A">star</span></div>',
@@ -128,8 +130,34 @@ export function createEventPins(map, events, onTap) {
         ev.stopPropagation()
         onTap?.(e)
       })
-      return new maplibregl.Marker({ element: btn }).setLngLat([e.lng, e.lat]).addTo(map)
+      const pin = new maplibregl.Marker({ element: btn }).setLngLat([e.lng, e.lat]).addTo(map)
+      const label = labelOf?.(e)
+      return label ? [pin, eventLabelMarker(map, e, label)] : [pin]
     })
+}
+
+function eventLabelMarker(map, e, { title, detail, past }) {
+  const box = document.createElement('div')
+  Object.assign(box.style, {
+    padding: '4px 10px', borderRadius: '12px', background: '#fff', border: '2px solid #594F7A',
+    boxShadow: '0 6px 16px rgba(89,79,122,.25)', font: '700 12px/16px Inter, sans-serif', color: '#111827',
+    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', pointerEvents: 'none',
+  })
+  box.setAttribute('data-testid', 'event-label')
+  const head = document.createElement('span')
+  Object.assign(head.style, { display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' })
+  head.textContent = title
+  const sub = document.createElement('span')
+  Object.assign(sub.style, { fontWeight: '600', fontSize: '11px', color: '#4B5563', whiteSpace: 'nowrap' })
+  sub.textContent = detail
+  box.append(head, sub)
+  if (past) {
+    const chip = document.createElement('span')
+    chip.textContent = 'Past'
+    Object.assign(chip.style, { padding: '0 6px', borderRadius: '9999px', background: '#EDE9FE', color: '#594F7A', fontSize: '11px' })
+    head.append(chip)
+  }
+  return new maplibregl.Marker({ element: box, anchor: 'bottom', offset: [0, -24] }).setLngLat([e.lng, e.lat]).addTo(map)
 }
 
 function nearest(path, point) {
