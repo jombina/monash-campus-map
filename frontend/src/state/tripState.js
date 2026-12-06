@@ -11,6 +11,7 @@ export const initial = {
   from: null,
   to: null,
   options: null, // { fastest, covered }
+  ends: null, // { fastest: { from, to }, covered: { from, to } }: each option's endpoints
   asked: null, // { from, to } as requested, before the weather picks an entrance
   chosen: null, // 'fastest' | 'covered'
   walking: false, // a card was tapped; 'preview' alone never starts a walk
@@ -56,6 +57,7 @@ export function reducer(state, action) {
         from: action.from,
         to: action.to,
         options: action.options,
+        ends: action.ends ?? null,
         asked: action.asked ?? null,
         walking: false,
         chosen: action.chosen,

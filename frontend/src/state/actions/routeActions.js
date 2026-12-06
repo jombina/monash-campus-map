@@ -1,47 +1,55 @@
 import { getRoute } from '../../api/routeSource.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
-import { withLibraryEntrance } from '../libraryEntrance.js'
+import { optionEnds } from '../libraryEntrance.js'
 import { routableOrigin } from '../routableOrigin.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
 // entry points used by the UI.
 
 export function makeRouteActions(dispatch, weather, snapPosition) {
-  // A walk to the Library uses the Level 1 entrance when Clear (shortest
-  // way) and Level 3 via the bridge in the covered weathers.
+  // Each option routes its own Library end: Fastest to the Level 1
+  // entrance, Covered to Level 3 over the bridge (optionEnds).
+  const fetchOption = async ({ from, to }) => {
+    let res = null
+    try {
+      res = await getRoute(from.id, to.id)
+    } catch {
+      return null
+    }
+    if (typeof res?.source === 'string' && res.source.includes('waypoint') && res.nodes?.length > 1) {
+      return { fastest: graphOption(res, from, to), covered: null, source: 'waypoint-graph' }
+    }
+    return res
+  }
+
   const planRoute = async (fromPlace, toPlace, { panel = 'route' } = {}) => {
-    const from = withLibraryEntrance(fromPlace, weather)
-    const to = withLibraryEntrance(toPlace, weather)
+    const ends = optionEnds(fromPlace, toPlace)
+    const { from, to } = ends.covered
     if (!from || !to) return null
-    if (from.id === to.id) {
+    if (ends.fastest.from.id === ends.fastest.to.id || from.id === to.id) {
       dispatch({ type: 'notice', notice: `You're already at ${toPlace.name}` })
       return null
     }
     dispatch({ type: 'busy', busy: 'route' })
-    let res = null
-    let source = 'api'
-    try {
-      res = await getRoute(from.id, to.id)
-    } catch {
-      res = null
-    }
-    if (typeof res?.source === 'string' && res.source.includes('waypoint') && res.nodes?.length > 1) {
-      res = { fastest: graphOption(res, from, to), covered: null }
-      source = 'waypoint-graph'
-    }
+    const split = ends.fastest.from.id !== from.id || ends.fastest.to.id !== to.id
+    const [fast, cov] = split
+      ? await Promise.all([fetchOption(ends.fastest), fetchOption(ends.covered)])
+      : await fetchOption(ends.covered).then((r) => [r, r])
     // No real geometry for this pair: keep the current map rather than draw a fake line.
-    if (!res?.fastest?.segments?.length) {
+    if (!fast?.fastest?.segments?.length) {
       dispatch({ type: 'fail', notice: "Couldn't draw that walk. Try again." })
       return null
     }
-    const options = { fastest: res.fastest, covered: res.covered ?? null }
+    const options = { fastest: fast.fastest, covered: cov?.covered ?? null }
+    const source = fast.source === 'waypoint-graph' ? 'waypoint-graph' : 'api'
     // Route compare opens with nothing auto-selected: steps start only
     // after the user taps a card ('choose').
     dispatch({
       type: 'route',
       from,
       to,
+      ends,
       options,
       chosen: null,
       source,

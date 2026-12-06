@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useReducer } from 'react'
 import { places } from '../data/places.js'
 import { buildSteps } from './routeSteps.js'
+import { chosenEnds } from './libraryEntrance.js'
 import { initial, reducer, traceChips } from './tripState.js'
 import { loadSaved, saveData } from './savedData.js'
 import { makeAskActions } from './actions/askActions.js'
@@ -84,8 +85,9 @@ export function useTrip({ live = false } = {}) {
     if (!state.options) return null
     const option = state.chosen === 'covered' && state.options.covered ? state.options.covered : state.options.fastest
     if (!option) return null
-    return buildSteps(option, state.from, state.to)
-  }, [state.options, state.chosen, state.from, state.to])
+    const ends = chosenEnds(state)
+    return buildSteps(option, ends.from, ends.to)
+  }, [state])
 
   const tickStep = useCallback(() => {
     if (!stepData || state.stepIndex >= stepData.steps.length - 1) return
@@ -105,12 +107,15 @@ export function useTrip({ live = false } = {}) {
   const { steps, path } = stepData ?? {}
 
   const altPath = useMemo(() => {
-    const other = state.chosen === 'covered' ? state.options?.fastest : state.options?.covered
-    return other ? buildSteps(other, state.from, state.to).path : null
-  }, [state.options, state.chosen, state.from, state.to])
+    const otherKey = state.chosen === 'covered' ? 'fastest' : 'covered'
+    const other = state.options?.[otherKey]
+    const ends = state.ends?.[otherKey] ?? state
+    return other ? buildSteps(other, ends.from, ends.to).path : null
+  }, [state])
 
   return {
     ...state,
+    ...chosenEnds(state),
     weather,
     weatherSweep,
     cycleWeather,
