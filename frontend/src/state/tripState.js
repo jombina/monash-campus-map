@@ -41,6 +41,10 @@ export function reducer(state, action) {
   switch (action.type) {
     case 'panel':
       return { ...state, panel: action.panel, runId: state.panel === action.panel ? state.runId : state.runId + 1 }
+    // A timed close (the Upcoming flash) must not shut a panel the user
+    // opened since, e.g. Compare routes after tapping a class.
+    case 'closePanel':
+      return state.panel === action.panel ? { ...state, panel: null, runId: state.runId + 1 } : state
     case 'busy':
       return { ...state, busy: action.busy, notice: null }
     case 'choose':

@@ -195,7 +195,7 @@ export default function App({ mode, onSwitchMode }) {
       trip.openPanel('upcoming')
       // Unread rows keep it open so the "couldn't be read" notice is seen.
       if (!res.unread?.length) setTimeout(() => {
-        trip.openPanel(null)
+        trip.closePanel('upcoming')
       }, 2000)
     },
     [trip, setClarify],

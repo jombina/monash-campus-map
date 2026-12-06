@@ -57,6 +57,7 @@ export function useTrip({ live = false } = {}) {
   // The one-panel rule: every open/close goes through the reducer's single
   // `panel` field; route/locate/snap results also land here.
   const openPanel = useCallback((panel) => dispatch({ type: 'panel', panel }), [])
+  const closePanel = useCallback((panel) => dispatch({ type: 'closePanel', panel }), [])
 
   const cycleWeather = useCallback(() => {
     setWeather((w) => {
@@ -135,6 +136,7 @@ export function useTrip({ live = false } = {}) {
     choosePlace,
     placeStart,
     openPanel,
+    closePanel,
     runAsk,
     routeAsk,
     planFromTo,
