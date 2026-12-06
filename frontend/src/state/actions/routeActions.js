@@ -2,6 +2,7 @@ import { getRoute } from '../../api/routeSource.js'
 import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 import { withLibraryEntrance } from '../libraryEntrance.js'
+import { routableOrigin } from '../routableOrigin.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
 // entry points used by the UI.
@@ -68,7 +69,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
   }
 
   const planFromTo = async (fromInput, toInput) => {
-    const from = fromInput ?? originFromSnap()
+    const from = routableOrigin(fromInput, originFromSnap) ?? originFromSnap()
     const to = typeof toInput === 'string' ? findPlace(toInput) : toInput
     if (!from || !to) return { ok: false, missing: { from: !from, to: !to } }
     await planRoute(from, to)

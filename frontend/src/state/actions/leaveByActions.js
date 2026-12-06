@@ -1,23 +1,15 @@
-import { route } from '../../api/routeClient.js'
-import { nearestPlace, CANTEEN, findPlace } from '../../data/places.js'
-import { coveredWalkMinutes } from '../leaveBy.js'
+import { findPlace } from '../../data/places.js'
+import { withLibraryEntrance } from '../libraryEntrance.js'
+import { optionMinutes } from '../tripWalk.js'
 
 // Covered walk minutes for the next upcoming class, fetched from GET /route
-// (the same client routeActions uses). One call per destination per session:
+// (the caller passes the route client). One call per origin -> destination
+// (the Library's entrance follows the weather, so it is part of the key):
 // a module-level cache plus an in-flight map so StrictMode's double effect
-// run (or a re-render while it answers) never doubles the fetch. No loops,
-// no dispatch — the state layer reads the answer, it is not trip state.
+// run never doubles the fetch.
 
-const byDest = new Map()
+const byKey = new Map()
 const inFlight = new Map()
-
-// Same origin rule as routeActions: the snapped position's nearest routable
-// place; the Canteen landmark when nothing is snapped yet. The walk is
-// estimated, so only the POI id matters, not the exact coordinates.
-function originFromSnap(snapPosition) {
-  const p = snapPosition ?? CANTEEN
-  return (nearestPlace(p.lat, p.lng) ?? CANTEEN).id
-}
 
 // The next class's routable destination: its placeId when the backend
 // resolved one, else its room/venue in the place list.
@@ -27,26 +19,29 @@ export function nextClassDestination(nextItem) {
   return raw.placeId ?? findPlace(raw.room ?? '')?.id ?? null
 }
 
-export async function fetchCoveredMinutes(nextItem, snapPosition) {
-  const destId = nextClassDestination(nextItem)
-  if (!destId) return null
-  if (byDest.has(destId)) return byDest.get(destId)
+const routedDest = (destId, weather) => withLibraryEntrance({ id: destId }, weather).id
 
-  const fromId = originFromSnap(snapPosition)
-  if (fromId === destId) return null // already there: no walk to time
-  const key = `${fromId} -> ${destId}`
+export const walkKey = (fromId, destId, weather) => `${fromId} -> ${routedDest(destId, weather)}`
+
+export async function fetchCoveredMinutes(nextItem, fromId, weather, getRoute) {
+  const destId = nextClassDestination(nextItem)
+  if (!destId || !fromId) return null
+  const toId = routedDest(destId, weather)
+  if (fromId === toId) return null // already there: no walk to time
+  const key = walkKey(fromId, destId, weather)
+  if (byKey.has(key)) return byKey.get(key)
   if (inFlight.has(key)) return inFlight.get(key)
 
   const load = (async () => {
     let res = null
     try {
-      res = await route(fromId, destId)
+      res = await getRoute(fromId, toId)
     } catch {
       return null
     }
     // Waypoint-graph answers carry no covered option and no metres.
-    const minutes = coveredWalkMinutes(res?.covered ?? res?.fastest)
-    byDest.set(destId, minutes)
+    const minutes = optionMinutes(res?.covered ?? res?.fastest)
+    byKey.set(key, minutes)
     return minutes
   })()
   inFlight.set(key, load)
@@ -56,6 +51,3 @@ export async function fetchCoveredMinutes(nextItem, snapPosition) {
     inFlight.delete(key)
   }
 }
-
-// The minutes cached so far, for reading without fetching.
-export const cachedCoveredMinutes = (destId) => (destId != null && byDest.has(destId) ? byDest.get(destId) : undefined)

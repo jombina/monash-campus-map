@@ -23,7 +23,8 @@ import { failureMessage } from './state/failure.js'
 import { useTrip, traceChips } from './state/useTrip.js'
 import { buildUpcoming, ahead } from './state/upcoming.js'
 import { radarVisible } from './state/radarVisible.js'
-import { nearestPlace } from './data/places.js'
+import { nearestPlace, LIBRARY_L3 } from './data/places.js'
+import { snapStart } from './state/snapStart.js'
 import { itemToPlace } from './search/itemToPlace.js'
 import { metresFromCampus, ON_CAMPUS_M } from './data/campusView.js'
 import { locate } from './device/position.js'
@@ -54,6 +55,8 @@ import { useLeaveBy } from './state/useLeaveBy.js'
 import { SNAP_SAMPLES } from './data/snapSamples.js'
 import { ASK_PROMPTS } from './data/askPrompts.js'
 import { loadSampleFile } from './api/sampleFile.js'
+import { onScreenWalkMinutes, originId } from './state/tripWalk.js'
+import { nextClassDestination } from './state/actions/leaveByActions.js'
 
 // Stable empty list: a fresh [] each render would re-run the map's camera effect.
 const NO_EVENTS = []
@@ -153,12 +156,16 @@ export default function App({ mode, onSwitchMode }) {
   const editClass = (target) => { setEditing(target); trip.openPanel('editClass') }
   const closeEdit = () => { setEditing(null); trip.openPanel('upcoming') }
   // Covered walk minutes for the next class (live mode, one route call).
-  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming: upcomingAhead, snapPosition: trip.snapPosition })
+  const walkFrom = originId(trip)
+  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming: upcomingAhead, fromId: walkFrom, weather: trip.weather })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
   // Next-up card: Demo mode times the walk from the bundled routes.
   // Judge mode opens on a clean map: no next-up card until a timetable is in.
   const nextItem = live || trip.timetable?.length ? upcomingAhead[0] ?? null : null
-  const walkMinutes = live ? leaveWalkMinutes : sampleWalkMinutes(nextItem)
+  // The trip on screen wins, so the card and Route compare show one number.
+  const walkMinutes =
+    onScreenWalkMinutes(nextClassDestination(nextItem), trip) ??
+    (live ? leaveWalkMinutes : sampleWalkMinutes(nextItem, walkFrom, trip.weather))
   const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null, undefined, trip.weather)
 
   // Overlay heights pad the map camera so the route stays in the open area.
@@ -418,12 +425,19 @@ export default function App({ mode, onSwitchMode }) {
     return r
   }, [trip, setLocateBusy])
 
+  // A placed photo says where the user stands and re-routes the open trip
+  // (Judge mode: to the Library) from there.
   const locatePhoto = useCallback(
     async (photo) => {
+      const dest = trip.to ?? (live ? null : LIBRARY_L3)
       trip.openPanel(null)
-      await trip.runSnap(photo)
+      const pos = await trip.runSnap(photo)
+      if (!pos) return
+      const start = snapStart(pos)
+      if (dest) await trip.planFromTo(start, dest)
+      trip.setNotice(start.name)
     },
-    [trip],
+    [trip, live],
   )
 
   // Judge mode's Snap samples go through the same handlers as an upload.

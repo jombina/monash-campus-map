@@ -1,0 +1,15 @@
+import { nearestPlace } from '../data/places.js'
+
+// Pure: a placed photo becomes a named start. The backend describes the spot
+// ("At Auditorium 2"); the app says where the user stands: "Outside Auditorium 2".
+export function snapLabel(pos) {
+  const near = pos?.lat != null ? nearestPlace(pos.lat, pos.lng) : null
+  const raw = String(pos?.description ?? pos?.name ?? near?.name ?? '').replace(/^(at|near|outside)\s+/i, '').trim()
+  return raw ? `Outside ${raw}` : null
+}
+
+// The From a placed photo routes from: its own coordinates, named by snapLabel.
+export function snapStart(pos) {
+  if (!pos) return null
+  return { ...pos, id: undefined, name: snapLabel(pos) ?? 'Your location' }
+}
