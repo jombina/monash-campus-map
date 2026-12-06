@@ -10,11 +10,14 @@ test('User tour: timetable, next class, start the route', () => {
   assert.equal(advanceDelay(USER_TOUR.steps[0], 'timetableAdded'), 0)
 })
 
+test('Judge mode has no tour (the help guide replaces it)', () => {
+  assert.deepEqual(DEMO_TOUR.steps, [])
+})
+
 test('User tour hints wait while another sheet is open', () => {
   const [add, next, start] = USER_TOUR.steps
   assert.equal(visibleStep(add, 'snap'), add)
   assert.equal(visibleStep(next, 'upcoming'), null)
   assert.equal(visibleStep(start, 'route'), start)
   assert.equal(visibleStep(start, 'steps'), null)
-  assert.equal(visibleStep(DEMO_TOUR.steps[0], 'ask'), DEMO_TOUR.steps[0])
 })

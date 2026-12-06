@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { openApp, dismissTips, routeVia, shot, overlaps, pinsInView, setWeather } from './helpers.js'
+import { openApp, dismissTips, routeVia, shot, setWeather } from './helpers.js'
 
-const TARGETS = ['[aria-label="Compare routes"]', 'button[aria-label^="Weather:"]', 'header button[aria-expanded]', 'button[aria-label="Ask voice assistant"]']
 
 // Demo mode works with /route unreachable: every bundled pair is answered
 // from the app itself.
@@ -86,67 +85,34 @@ test('Demo pickers offer only the seven offline places', async ({ page }) => {
   expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
 })
 
-test('Sample week: three classes, each opens its route offline', async ({ page }) => {
+test('Sample week: each class away from Aud 2 opens its route offline', async ({ page }) => {
   const calls = await blockRoute(page)
+  await page.route((u) => new URL(u).pathname === '/timetable', (r) => r.abort())
   await openApp(page)
-  for (const unit of ['FIT1045', 'FIT2004', 'FIT3165']) {
+  await page.getByRole('button', { name: 'Snap timetable or location' }).click()
+  await page.getByRole('button', { name: 'Timetable', exact: true }).click()
+  await page.getByRole('button', { name: /^Sample:/ }).click()
+  await page.getByRole('button', { name: 'Use this photo' }).click()
+  const list = page.getByRole('list', { name: 'Upcoming' })
+  await expect(list).toBeHidden({ timeout: 5000 })
+  for (const unit of ['Study slot', 'FIT1047', 'FIT1050', 'MAT1830']) {
     await page.getByRole('button', { name: 'Close route options' }).click({ force: true }).catch(() => {})
     await page.locator('header button[aria-expanded]').click()
-    const list = page.getByRole('list', { name: 'Upcoming' })
     await expect(list).toBeVisible()
-    for (const u of ['FIT1045', 'FIT2004', 'FIT3165']) await expect(list).toContainText(u)
     await list.getByRole('listitem').filter({ hasText: unit }).first().click({ force: true })
     await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
     await page.waitForTimeout(1500)
-    await shot(page, `demo-class-${unit.toLowerCase()}`)
+    await shot(page, `demo-class-${unit.replace(' ', '-').toLowerCase()}`)
   }
   expect(calls).toEqual([])
 })
 
-test('Guided tour: each hint moves on when the judge does its action', async ({ page }) => {
+test('First visit: help, then a clean map with no tour hints', async ({ page }) => {
   await blockRoute(page)
   await openApp(page, { tour: true })
   await dismissTips(page)
-  const card = page.getByRole('dialog', { name: 'Tip' })
-  const texts = [
-    'Hot at 2pm. Compare: 46 m in the sun vs 0 m covered.',
-    'Clear = fastest way. Hot, rain or haze = least exposed way.',
-    'Open your classes. Tap one to find the room.',
-    'Ask in Manglish, type or speak.',
-  ]
-  const actions = [
-    async () => page.getByRole('button', { name: /Covered/ }).click(),
-    async () => page.getByRole('button', { name: /^Weather:/ }).click(),
-    async () => {
-      await page.locator(TARGETS[2]).click()
-      const list = page.getByRole('list', { name: 'Upcoming' })
-      await expect(list).toBeVisible()
-      await page.waitForTimeout(700)
-      // The open list never hides the hint, and the locate button steps aside.
-      expect(overlaps(await card.boundingBox(), await list.boundingBox())).toBe(false)
-      await expect(page.getByRole('button', { name: /Where am I/ })).toBeHidden()
-      await shot(page, 'demo-tour-3-list')
-      await list.getByRole('listitem').filter({ hasText: 'FIT2004' }).first().click({ force: true })
-    },
-    async () => page.getByRole('button', { name: 'Ask voice assistant' }).click(),
-  ]
-  for (let i = 0; i < texts.length; i++) {
-    await expect(card).toContainText(texts[i])
-    await page.waitForTimeout(600)
-    const sheet = page.getByRole('region', { name: 'Compare routes' })
-    const b = await sheet.boundingBox({ timeout: 1000 }).catch(() => null)
-    if (b) expect(overlaps(await card.boundingBox(), b)).toBe(false)
-    expect(overlaps(await card.boundingBox(), await page.locator(TARGETS[i]).first().boundingBox())).toBe(false)
-    // The next-up card and its answer line stay readable under every hint.
-    const nextUp = page.locator('[data-hud-row] .next-up')
-    if (await nextUp.count()) expect(overlaps(await card.boundingBox(), await nextUp.boundingBox())).toBe(false)
-    await pinsInView(page, card)
-    await shot(page, `demo-tour-${i + 1}`)
-    await actions[i]()
-    if (i < texts.length - 1) await expect(card).toContainText(texts[i + 1], { timeout: 6000 })
-  }
-  await expect(card).toBeHidden({ timeout: 6000 })
-  await page.reload()
   await page.waitForTimeout(2500)
-  await expect(card).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Tip' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toHaveCount(0)
+  await shot(page, 'demo-first-visit')
 })

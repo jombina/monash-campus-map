@@ -20,10 +20,10 @@ export function useTour(tour, { panel = null, onShow, onSkip } = {}) {
   }
 
   useEffect(() => {
-    if (readLocal(seenKey)) return undefined
+    if (!steps.length || readLocal(seenKey)) return undefined
     const t = setTimeout(() => setIndex(0), START_DELAY_MS)
     return () => clearTimeout(t)
-  }, [seenKey])
+  }, [seenKey, steps.length])
 
   useEffect(() => clearTimers, [])
 
