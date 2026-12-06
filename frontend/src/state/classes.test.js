@@ -64,3 +64,12 @@ test('buildUpcoming keeps same-unit same-time classes apart, titled with their t
   assert.deepEqual(rows.map((r) => r.title).sort(), ['FIT1058 · Applied', 'FIT1058 · Workshop'])
   assert.equal(rows.find((r) => r.title.endsWith('Applied')).needsPlace, true)
 })
+
+test('renaming a class changes its title, and survives a rescan', () => {
+  const scanned = withKeys([{ unitCode: 'FIT1O45', type: 'Lecture', day: 'Monday', startTime: '09:00', room: '6307' }])
+  const edits = { [scanned[0].key]: { unitCode: 'FIT1045', type: 'Tutorial' } }
+  const out = applyClassEdits(scanned, edits)
+  assert.equal(classTitle(out[0]), 'FIT1045 · Tutorial')
+  const rescanned = withKeys([{ unitCode: 'FIT1O45', type: 'Lecture', day: 'Monday', startTime: '09:00', room: '6307' }])
+  assert.equal(classTitle(applyClassEdits(rescanned, edits)[0]), 'FIT1045 · Tutorial')
+})

@@ -29,7 +29,7 @@ const sheetFits = async (page) => {
   const vh = page.viewportSize().height
   for (const s of await page.locator('.sheet-panel').all()) {
     const b = await s.boundingBox()
-    expect(b.height).toBeLessThanOrEqual(vh * 0.46)
+    expect(b.height).toBeLessThanOrEqual(vh * 0.63)
     expect(b.y).toBeGreaterThanOrEqual(0)
   }
 }
@@ -90,4 +90,17 @@ test('Unread: Add opens the editor with the read text, delete removes a class', 
   await page.getByRole('button', { name: 'Edit FIT1058 · Workshop' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('list', { name: 'Upcoming' })).not.toContainText('FIT1058 · Workshop')
+})
+
+test('Rename a class: new code and type show on the list, empty code blocks Save', async ({ page }) => {
+  await scan(page)
+  await page.getByRole('button', { name: 'Edit FIT1058 · Workshop' }).click()
+  await page.getByLabel('Unit code').fill('')
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await page.getByLabel('Unit code').fill('FIT1045')
+  await page.getByLabel('Class type').fill('Lecture')
+  await page.getByRole('button', { name: 'Save' }).click()
+  const list = page.getByRole('list', { name: 'Upcoming' })
+  await expect(list).toContainText('FIT1045 · Lecture')
+  await expect(list).not.toContainText('FIT1058 · Workshop')
 })

@@ -6,8 +6,8 @@ import { roomLabel } from '../state/upcoming.js'
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const field = 'w-full min-h-[44px] rounded-full bg-white/90 border border-white px-gutter-md text-body-md font-semibold text-ink placeholder:text-ink-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-periwinkle'
 
-// One class: place, day and times. `isNew` is a class typed in from a row
-// the scan couldn't read, so its unit and type are editable too.
+// One class: unit, type, place, day and times. `isNew` is a class typed in
+// from a row the scan couldn't read.
 export default function ClassEditor({ cls, isNew, onChangePlace, onSave, onDelete, onClose }) {
   const [form, setForm] = useState(() => ({
     unitCode: cls.unitCode ?? '',
@@ -18,10 +18,10 @@ export default function ClassEditor({ cls, isNew, onChangePlace, onSave, onDelet
   }))
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const place = cls.needsPlace ? null : roomLabel(cls)
-  const ready = form.day && /^\d{2}:\d{2}$/.test(form.startTime) && (!isNew || form.unitCode.trim())
+  const ready = form.day && /^\d{2}:\d{2}$/.test(form.startTime) && form.unitCode.trim()
 
   return (
-    <Sheet label="Edit class" className="!max-h-[45dvh]">
+    <Sheet label="Edit class" className="!max-h-[62dvh]">
       <div className="flex items-center justify-between gap-gutter-sm">
         <span className="text-sheet-title font-extrabold text-ink truncate">{isNew ? 'Add class' : classTitle(cls)}</span>
         <button type="button" onClick={onClose} className="btn-spring w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-ink-2" aria-label="Close">
@@ -29,12 +29,10 @@ export default function ClassEditor({ cls, isNew, onChangePlace, onSave, onDelet
         </button>
       </div>
       {cls.text && <p className="text-label-sm font-semibold text-ink-2 break-words">Read: “{cls.text}”</p>}
-      {isNew && (
-        <div className="flex gap-gutter-xs">
+      <div className="flex gap-gutter-xs">
           <input className={field} value={form.unitCode} onChange={set('unitCode')} placeholder="Unit, e.g. FIT1058" aria-label="Unit code" />
           <input className={field} value={form.type} onChange={set('type')} placeholder="Applied" aria-label="Class type" />
-        </div>
-      )}
+      </div>
       <button
         type="button"
         onClick={() => onChangePlace(form)}
