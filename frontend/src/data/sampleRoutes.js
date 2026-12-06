@@ -52,11 +52,12 @@ import r1000776533to1000773265 from './sampleRoutes/mindlink-b4.json' with { typ
 import r1000776533to1000776043 from './sampleRoutes/mindlink-canteen.json' with { type: 'json' }
 import r1000776533to1000774553 from './sampleRoutes/mindlink-library-l1.json' with { type: 'json' }
 import r1000776533to1000774330 from './sampleRoutes/mindlink-library.json' with { type: 'json' }
+import r1000776049to1000776026 from './sampleRoutes/aud2-alc6103.json' with { type: 'json' }
 
 // Routes recorded once from the real GET /route (MazeMap) and bundled, so
 // Demo mode answers them with no network: every ordered pair of the seven
 // offline places, plus the Library Level 1 entrance as an endpoint. Keyed
-// "fromId>toId". A pair the backend answered with no covered way uses the
+// "fromId>toId". Aud 2 -> ALC 6103 is the sample poster's walk. A pair the backend answered with no covered way uses the
 // fastest option for both cards.
 const ROUTES = [
   r1000776137to1000776134,
@@ -113,6 +114,7 @@ const ROUTES = [
   r1000776533to1000776043,
   r1000776533to1000774553,
   r1000776533to1000774330,
+  r1000776049to1000776026,
 ]
 
 const BY_PAIR = new Map(ROUTES.map((r) => [`${r.from.placeId}>${r.to.placeId}`, r]))

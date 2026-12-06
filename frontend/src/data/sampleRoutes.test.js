@@ -33,7 +33,8 @@ test('every ordered pair of the seven places has a bundled route', () => {
     if (a === b) continue
     assert.ok(SAMPLE_PAIRS.some(([f, t]) => f === a.id && t === b.id), `${a.name} -> ${b.name} is bundled`)
   }
-  assert.equal(SAMPLE_PAIRS.length, 54)
+  // 54 pairs among the seven places, plus Aud 2 -> ALC 6103 for the sample poster.
+  assert.equal(SAMPLE_PAIRS.length, 55)
 })
 
 test('the Library entrance follows the weather', () => {
