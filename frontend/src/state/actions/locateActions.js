@@ -39,5 +39,11 @@ export function makeLocateActions(dispatch) {
     return place
   }
 
-  return { locateMe, choosePlace }
+  // A start set by the app itself (Judge mode's sample spot): no toast.
+  const placeStart = (place) => {
+    dispatch({ type: 'locate', position: place })
+    return place
+  }
+
+  return { locateMe, choosePlace, placeStart }
 }

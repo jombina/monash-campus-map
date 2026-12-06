@@ -1,8 +1,6 @@
 // Which inputs have a prepared answer. Mirrors the backend's
-// services/prepared_match.py, so Demo mode agrees with it when offline.
-
-// SHA-256 of the sample timetable screenshot (e2e/fixtures/timetable.png).
-export const SAMPLE_IMAGE_SHA256 = 'd46e4bc052cac37ef816e8ee68dc8ee2b90983ed086035d7c973c9fd4f29cb3e'
+// services/prepared_match.py, so Judge mode agrees with it when offline.
+import { SNAP_SAMPLES } from '../data/snapSamples.js'
 
 export const PREPARED_FROM_ID = '1000776049' // Auditorium 2
 export const PREPARED_TO_ID = '1000774330' // Library
@@ -15,10 +13,17 @@ export function isPreparedQuestion(text) {
   return FROM_AUD2.test(q) && TO_LIBRARY.test(q)
 }
 
-export async function isSampleImage(file) {
+async function sha256Hex(file) {
   // crypto.subtle is missing on plain http; that counts as no match.
-  if (!file || !globalThis.crypto?.subtle) return false
+  if (!file || !globalThis.crypto?.subtle) return null
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-  return hex === SAMPLE_IMAGE_SHA256
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+
+// True when the file is exactly the Snap sample for that option.
+export async function isSample(kind, file) {
+  const hex = await sha256Hex(file)
+  return !!hex && hex === SNAP_SAMPLES[kind]?.sha256
+}
+
+export const isSampleImage = (file) => isSample('timetable', file)

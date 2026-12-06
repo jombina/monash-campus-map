@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isPreparedQuestion, isSampleImage } from './match.js'
+import { isPreparedQuestion, isSampleImage, isSample } from './match.js'
 
 test('Aud 2 to Library questions are prepared', () => {
   assert.ok(isPreparedQuestion('Hujan, from Aud 2 how to go Library tak basah?'))
@@ -15,8 +15,18 @@ test('other questions are not', () => {
 })
 
 test('only the exact sample screenshot matches', async () => {
-  const bytes = await readFile(new URL('../../e2e/fixtures/timetable.png', import.meta.url))
+  const bytes = await readFile(new URL('../../public/samples/timetable.png', import.meta.url))
   assert.equal(await isSampleImage(new Blob([bytes])), true)
   assert.equal(await isSampleImage(new Blob([bytes, 'x'])), false)
   assert.equal(await isSampleImage(null), false)
+})
+
+test('each Snap sample matches only its own option', async () => {
+  const read = (f) => readFile(new URL(`../../public/samples/${f}`, import.meta.url)).then((b) => new Blob([b]))
+  const poster = await read('event-poster.png')
+  const sign = await read('where-i-am.jpg')
+  assert.equal(await isSample('event', poster), true)
+  assert.equal(await isSample('locate', sign), true)
+  assert.equal(await isSample('locate', poster), false)
+  assert.equal(await isSample('timetable', sign), false)
 })

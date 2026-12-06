@@ -41,8 +41,8 @@ export function useTrip({ live = false } = {}) {
   const { sendTimetable, applyTimetable } = makeTimetableActions(dispatch, live)
   const classActions = useMemo(() => makeClassActions(dispatch), [])
   const classes = useMemo(() => applyClassEdits(withKeys(state.timetable), state.classEdits), [state.timetable, state.classEdits])
-  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch)
-  const { locateMe, choosePlace } = makeLocateActions(dispatch)
+  const { ensureEvents, sendEvent, addEventPoster } = makeEventsActions(dispatch, live)
+  const { locateMe, choosePlace, placeStart } = makeLocateActions(dispatch)
 
   // The one-panel rule: every open/close goes through the reducer's single
   // `panel` field; route/locate/snap results also land here.
@@ -66,11 +66,6 @@ export function useTrip({ live = false } = {}) {
     })
   }, [])
 
-  // Show prepared route options (same shape as GET /route) without a fetch.
-  const showRoute = useCallback(
-    (from, to, options) => dispatch({ type: 'route', from, to, options, chosen: null, source: 'sample', trace: [], panel: 'route' }),
-    [],
-  )
   const previewRoute = useCallback((chosen) => dispatch({ type: 'preview', chosen }), [])
 
   useEffect(() => {
@@ -116,7 +111,6 @@ export function useTrip({ live = false } = {}) {
     weatherSweep,
     cycleWeather,
     setWeatherMode,
-    showRoute,
     previewRoute,
     steps,
     path,
@@ -138,6 +132,7 @@ export function useTrip({ live = false } = {}) {
     addEventPoster,
     locateMe,
     choosePlace,
+    placeStart,
     openPanel,
     runAsk,
     routeAsk,

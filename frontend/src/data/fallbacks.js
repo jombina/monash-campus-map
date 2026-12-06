@@ -1,7 +1,14 @@
-// Bundled answers shaped like the backend payloads. The snap and timetable
-// ones answer only the sample screenshot, in Demo mode, with no server
+// Bundled answers shaped like the backend payloads. The snap, timetable and
+// poster ones answer only the Snap samples, in Judge mode, with no server
 // (see prepared/match.js). Routes are bundled in sampleRoutes.js.
 
+import { places } from './places.js'
+import { SAMPLE_POSTER_EVENTS } from './samplePoster.js'
+
+const byId = (id) => places.find((p) => p.id === id)
+
+// What the sample timetable screenshot placed you at: it is a timetable,
+// not a room door, so the prepared answer is the canteen.
 const CANTEEN_SPOT = {
   building: "6A",
   level: 1,
@@ -10,12 +17,20 @@ const CANTEEN_SPOT = {
   description: "Canteen, Building 6A Level 1",
 }
 
-export const preparedSnap = () => ({
-  position: { ...CANTEEN_SPOT, source: "prepared", node: "canteen" },
-  candidates: [{ ...CANTEEN_SPOT }],
+const snapAt = (spot) => ({
+  position: { ...spot, source: "prepared" },
+  candidates: [{ ...spot }],
   trace: [],
   source: "prepared",
 })
+
+export const preparedSnap = () => snapAt({ ...CANTEEN_SPOT, node: "canteen" })
+
+// The Where I am sample: the Auditorium 2 door display.
+export const preparedAud2Snap = () => {
+  const aud2 = byId("1000776049")
+  return snapAt({ name: aud2.name, building: aud2.building, level: aud2.level, lat: aud2.lat, lng: aud2.lng, description: "Outside Auditorium 2 (Building 6A, Level 1)" })
+}
 
 const nextOn = (now, weekday, hour) => {
   const d = new Date(now)
@@ -24,20 +39,41 @@ const nextOn = (now, weekday, hour) => {
   return d.toISOString()
 }
 
+// The sample timetable screenshot, row by row: [unit, class, day, weekday,
+// from, to, room as printed, place id].
+const SAMPLE_WEEK = [
+  ["FIT1045", "Lecture", "Monday", 1, 14, 16, "Auditorium 2", "1000776049"],
+  ["FIT1045", "Study slot", "Monday", 1, 16, 18, "Library L3", "1000774330"],
+  ["FIT1047", "Tutorial", "Tuesday", 2, 8, 10, "6307", "1000776134"],
+  ["FIT1050", "Applied", "Wednesday", 3, 10, 12, "6304", "1000776137"],
+  ["MAT1830", "Lecture", "Thursday", 4, 13, 15, "4108", "1000773265"],
+]
+
 export const preparedTimetable = (now = new Date()) => {
-  const cls = (unitCode, type, room, day, weekday, from, to, lat, lng) => ({
-    unitCode, unitName: type, type, room, day,
-    startTime: `${from}:00`, endTime: `${to}:00`,
-    start: nextOn(now, weekday, from), end: nextOn(now, weekday, to),
-    building: "6A", level: 3, lat, lng, resolved: true,
+  const items = SAMPLE_WEEK.map(([unitCode, type, day, weekday, from, to, room, placeId]) => {
+    const p = byId(placeId)
+    const hh = (h) => String(h).padStart(2, "0")
+    return {
+      unitCode, unitName: type, type, room, day, placeId,
+      startTime: `${hh(from)}:00`, endTime: `${hh(to)}:00`,
+      start: nextOn(now, weekday, from), end: nextOn(now, weekday, to),
+      building: p.building, level: p.level, lat: p.lat, lng: p.lng, resolved: true,
+    }
   })
-  const items = [
-    cls("FIT1045", "Lecture", "6307", "Monday", 1, 11, 13, 3.063802, 101.600332),
-    cls("FIT1050", "Tutorial", "6304", "Tuesday", 2, 14, 16, 3.063775, 101.600251),
-  ]
   const nextClass = items.toSorted((a, b) => a.start.localeCompare(b.start))[0]
-  return { items, nextClass, unresolved: [], trace: [], needsClarification: false, source: "prepared" }
+  return { items, nextClass, unresolved: [], unread: [], trace: [], needsClarification: false, source: "prepared" }
 }
+
+// The sample poster's sessions, placed (same shape as POST /event).
+export const preparedPoster = () => ({
+  items: SAMPLE_POSTER_EVENTS.map((e) => {
+    const p = byId(e.placeId)
+    return { ...e, resolved: true, building: p.building, level: p.level, lat: p.lat, lng: p.lng }
+  }),
+  unresolved: [],
+  trace: [],
+  source: "prepared",
+})
 
 // Demo mode's campus event pins when the events list is empty or unreachable.
 export const fallbackEvents = () => {

@@ -1,6 +1,6 @@
 import { snap } from '../../api/snapClient.js'
-import { preparedSnap } from '../../data/fallbacks.js'
-import { isSampleImage } from '../../prepared/match.js'
+import { preparedSnap, preparedAud2Snap } from '../../data/fallbacks.js'
+import { isSample } from '../../prepared/match.js'
 import { failureMessage } from '../failure.js'
 
 // Snap: photo -> position, with tappable alternatives.
@@ -13,7 +13,7 @@ export function makeSnapActions(dispatch, live) {
     try {
       res = await snap(photoFile)
     } catch {
-      res = !live && (await isSampleImage(photoFile)) ? preparedSnap() : { ok: false }
+      res = live ? { ok: false } : await offlineSnap(photoFile)
     }
     if (res.ok === false) {
       const message = failureMessage(res)
@@ -34,6 +34,8 @@ export function makeSnapActions(dispatch, live) {
       position: pos,
       alternatives: alts,
       trace: res.trace ?? [],
+      // Judge mode says where the photo placed them, so the sample's answer is seen.
+      notice: live ? null : pos.description ?? null,
     })
     return pos
   }
@@ -43,4 +45,11 @@ export function makeSnapActions(dispatch, live) {
   }
 
   return { runSnap, pickAlternative }
+}
+
+// Judge mode with no server: the Snap samples still get their answers.
+async function offlineSnap(photoFile) {
+  if (await isSample('locate', photoFile)) return preparedAud2Snap()
+  if (await isSample('timetable', photoFile)) return preparedSnap()
+  return { ok: false }
 }
