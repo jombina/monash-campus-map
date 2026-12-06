@@ -38,14 +38,17 @@ test('snap rows open their step, other openers start at the chooser', async ({ p
   await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeVisible()
 })
 
-test('where you are opens the camera, weather changes once, ? closes the card', async ({ page }) => {
+test('where you are opens the photo step, weather changes once, ? closes the card', async ({ page }) => {
   await openApp(page)
   const weather = page.getByRole('button', { name: /^Weather:/ })
   const before = await weather.getAttribute('aria-label')
   await help(page).click()
-  const chooser = page.waitForEvent('filechooser')
   await row(page, 'Snap where you are').click()
-  await chooser
+  await expect(card(page)).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Photo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Upload' })).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).first().click()
+  await help(page).click()
   await row(page, 'Change the weather').click()
   await expect(card(page)).toBeHidden()
   await expect(weather).not.toHaveAttribute('aria-label', before)
