@@ -320,6 +320,9 @@
                     <div class="eta" id="nav-eta"></div>
                     <div class="dist" id="nav-dist"></div>
                     <div class="steps" id="nav-steps"></div>
+                    <div id="nav-audio-row">
+                        <button id="nav-audio-btn" style="display:none">🔊 Replay audio</button>
+                    </div>
                 </div>
             </div>
             <div id="room-search-results"></div>
@@ -1140,6 +1143,8 @@
             document.getElementById('nav-steps').innerHTML =
                 steps.map(s => '• ' + s).join('<br>');
 
+            speakRoute(steps);
+
             document.getElementById('nav-results').style.display = 'block';
 
             // show route line on map (dashed, both floor mode and campus mode)
@@ -1166,6 +1171,48 @@
                 .setHTML(`<b>${to.name}</b><br>${to.loc}<br><b style="color:#4ade80">≈ ${mins} min walk</b>`)
                 .addTo(map);
         }
+
+        // ---- audio: speak the route steps once navigation starts ----
+        // Backend ILMU TTS (mp3, disk-cached on the server) first; fall back
+        // to the browser's built-in voice when the API is unreachable.
+        // Set window.CAMPUS_API_BASE (e.g. "https://campus-agent-api.onrender.com")
+        // when the map is served separately from the FastAPI backend.
+        const API_BASE = window.CAMPUS_API_BASE || '';
+        const audioCache = {};
+        let lastSpoken = null;      // route text for the replay button
+        let audioEl = null;
+
+        function speakLocal(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                speechSynthesis.cancel();   // stop any previous announcement
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-MY';
+                u.rate = 0.95;
+                speechSynthesis.speak(u);
+            } catch (e) { /* audio is best-effort, never block the route */ }
+        }
+
+        function speakRoute(steps) {
+            if (!steps.length) return;
+            const text = steps.join('. ').replace(/·/g, ',');
+            lastSpoken = text;
+            document.getElementById('nav-audio-btn').style.display = 'inline-block';
+            if (!audioCache[text]) {
+                audioCache[text] =
+                    `${API_BASE}/api/audio?text=${encodeURIComponent(text)}`;
+            }
+            if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+            audioEl = new Audio(audioCache[text]);
+            audioEl.play().catch(() => speakLocal(text));
+        }
+
+        document.getElementById('nav-audio-btn').addEventListener('click', () => {
+            if (!lastSpoken) return;
+            if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+            audioEl = new Audio(audioCache[lastSpoken]);
+            audioEl.play().catch(() => speakLocal(lastSpoken));
+        });
 
         function drawRouteLine(a, b) {
             if (map.getSource('route')) {
