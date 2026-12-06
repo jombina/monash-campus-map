@@ -3,7 +3,6 @@ import { isUserMode } from './mode.js'
 import { previewFor } from './sampleMoment.js'
 import { staleEntrance } from './libraryEntrance.js'
 import { startSample, startUser } from './actions/modeStartActions.js'
-import { reentrance } from './libraryEntrance.js'
 
 // Runs the mode's opening once per mount, and in both modes keeps the map
 // drawing the option the weather recommends while Route compare is open.
@@ -36,17 +35,4 @@ export function useModeSetup(mode, trip) {
   useEffect(() => {
     if (options && panel === 'route') previewRoute(previewFor(weather))
   }, [weather, options, panel, previewRoute])
-
-  // A weather change re-routes an open comparison to the Library entrance
-  // that weather uses, so the card, the line and the map agree at once.
-  const lastWeather = useRef(weather)
-  useEffect(() => {
-    if (lastWeather.current === weather) return
-    lastWeather.current = weather
-    const { options: open, panel: shown, from, to, planFromTo } = tripRef.current
-    if (!open || shown !== 'route') return
-    const nextFrom = reentrance(from, weather)
-    const nextTo = reentrance(to, weather)
-    if (nextFrom || nextTo) planFromTo(nextFrom ?? from, nextTo ?? to)
-  }, [weather])
 }
