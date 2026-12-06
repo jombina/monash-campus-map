@@ -2,6 +2,7 @@ import { snap } from '../../api/snapClient.js'
 import { preparedSnap, preparedAud2Snap } from '../../data/fallbacks.js'
 import { isSample } from '../../prepared/match.js'
 import { failureMessage } from '../failure.js'
+import { snapLabel } from '../snapStart.js'
 
 // Snap: photo -> position, with tappable alternatives.
 
@@ -35,7 +36,7 @@ export function makeSnapActions(dispatch, live) {
       alternatives: alts,
       trace: res.trace ?? [],
       // Judge mode says where the photo placed them, so the sample's answer is seen.
-      notice: live ? null : pos.description ?? null,
+      notice: live ? null : snapLabel(pos),
     })
     return pos
   }

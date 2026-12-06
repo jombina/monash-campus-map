@@ -17,3 +17,9 @@ test('A07: a placed photo routes from its nearest mapped place, named for the us
   assert.equal(from.id, AUD2)
   assert.equal(from.name, 'Outside Auditorium 2')
 })
+
+test('only real rooms keep the word "room"', () => {
+  assert.equal(snapLabel({ description: 'Outside room Auditorium 2' }), 'Outside Auditorium 2')
+  assert.equal(snapLabel({ description: 'Outside room 6307' }), 'Outside room 6307')
+  assert.equal(snapLabel({ description: 'Near room M6109' }), 'Outside room M6109')
+})

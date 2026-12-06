@@ -4,11 +4,12 @@ import EndField from './EndField.jsx'
 import NoMatch from './NoMatch.jsx'
 import { placeChip } from './format/placeChip.js'
 import { usePlaceSearch } from './usePlaceSearch.js'
+import { snapLabel } from '../state/snapStart.js'
 
 // Search sheet: From / To fields and a short list of mapped places only.
 // Manglish/room-code input is accepted; matching is on the place list.
 export default function PlacePicker({ places, snapPosition, initialFrom = null, initialTo = null, searchAll = false, onGo, onClose }) {
-  const [from, setFrom] = useState(initialFrom ?? (snapPosition ? { name: snapPosition.description ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null))
+  const [from, setFrom] = useState(initialFrom ?? (snapPosition ? { name: snapLabel(snapPosition) ?? 'Your location', sub: `Level ${snapPosition.level ?? 1}` } : null))
   const [to, setTo] = useState(initialTo)
   const [query, setQuery] = useState('')
   // Both ends prefilled (by Ask): nothing to type, so neither row is a text box.
