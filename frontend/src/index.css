@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-periwinkle: #6C8CFF;
+  --color-periwinkle-deep: #3D5CE0;
+  --color-coral: #FF8A7A;
+  --color-coral-ink: #C7392E;
+  --color-lavender: #E6E0FF;
+  --color-mint: #D6F5E8;
+  --color-ink: #111827;
+  --color-ink-2: #6B7280;
+  --color-steel: #3C6090;
+  --color-success: #059669;
+  --color-canvas: #F5F2FF;
+  --font-sans: "Inter", sans-serif;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --text-title-lg: 17px;
+  --text-title-lg--line-height: 22px;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 20px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 18px;
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body { background: linear-gradient(135deg, var(--color-lavender), var(--color-mint)); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+
+.icon {
+  font-family: "Material Symbols Rounded";
+  display: inline-block; width: 1em; height: 1em; line-height: 1; overflow: hidden; white-space: nowrap;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.glass { background: rgba(255,255,255,.74); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,.88); box-shadow: 0 8px 24px rgba(108,140,255,.1); }
+.glass-strong { background: rgba(255,255,255,.84); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1.5px solid rgba(255,255,255,.94); box-shadow: 0 10px 28px rgba(108,140,255,.14); }
+.glass-coral { background: rgba(255,138,122,.92); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1.5px solid rgba(255,255,255,.92); box-shadow: 0 10px 28px rgba(255,138,122,.34); }
+
+@keyframes logoWalk { 0%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-3px) rotate(-6deg)} 50%{transform:translateY(0) rotate(4deg)} 75%{transform:translateY(-2px) rotate(-3deg)} 100%{transform:none} }
+.logo-walk { animation: logoWalk 900ms var(--ease-soft) 200ms 1 both; transform-origin: center bottom; }
+@keyframes coralPulse { 0%{transform:scale(1)} 45%{transform:scale(1.07)} 100%{transform:scale(1)} }
+.coral-pulse { animation: coralPulse 900ms var(--ease-soft) 500ms 1 both; }
+.coral-busy { animation: coralPulse 900ms var(--ease-soft) infinite; }
+@keyframes stopPop { 0%{transform:scale(.72);opacity:0} 65%{transform:scale(1.1);opacity:1} 100%{transform:scale(1)} }
+.stop-pop { animation: stopPop 380ms var(--ease-soft) both; }
+@keyframes sheetUp { 0%{transform:translateY(100%)} 100%{transform:translateY(0)} }
+.sheet-enter { animation: sheetUp 380ms var(--ease-soft) both; }
+@keyframes floatBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+.float-badge { animation: floatBob 3400ms ease-in-out infinite; }
+@keyframes ripple { 0%{transform:scale(.2);opacity:.55} 100%{transform:scale(2.4);opacity:0} }
+.ripple-circle { position:absolute; border-radius:9999px; background:rgba(255,255,255,.48); pointer-events:none; animation: ripple 520ms ease-out forwards; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
+.fade-in { animation: fadeIn 180ms ease-out both; }
+
+.maplibregl-ctrl-attrib { font-size: 9px; background: rgba(255,255,255,.6) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-walk, .coral-pulse, .coral-busy, .stop-pop, .sheet-enter, .float-badge, .fade-in { animation: none !important; }
+}

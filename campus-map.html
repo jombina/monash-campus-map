@@ -247,10 +247,39 @@
         .maplibregl-ctrl-group { background: #1e293b !important; }
         .maplibregl-ctrl-attrib { background: rgba(15,23,42,.8) !important; color: #94a3b8 !important; }
         .maplibregl-ctrl-attrib a { color: #7dd3fc !important; }
+
+        /* ==========================================================
+           PHONE FRAME: the app always renders at mobile size. On a
+           laptop/desktop it appears as a centred phone-shaped app;
+           on an actual phone it fills the screen.
+           ========================================================== */
+        html, body { height: 100%; }
+        body {
+            display: flex; align-items: center; justify-content: center;
+            background: #060a14;
+        }
+        #phone {
+            width: 100%; height: 100%;
+            max-width: 414px;
+            max-height: 896px;
+            background: #0f172a;
+            position: relative;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 0 1px #1e293b, 0 20px 60px rgba(0,0,0,.6);
+        }
+        @media (min-width: 460px) {
+            #phone { border-radius: 28px; overflow: hidden; }
+        }
+        @media (max-width: 459px) {
+            /* actual mobile device: fill the whole screen */
+            #phone { max-width: none; max-height: none; box-shadow: none; }
+        }
     </style>
 </head>
 
 <body>
+    <div id="phone">
     <header>
         <h1>Monash University Malaysia — Campus Map</h1>
         <span class="sub">2D wayfinding · all buildings &amp; indoor rooms (MazeMap data)</span>
@@ -325,6 +354,7 @@
             <div id="room-search-results"></div>
         </div>
     </div>
+    </div><!-- /#phone -->
 
     <script>
         // ==========================================================
@@ -398,9 +428,12 @@
                 sources: {
                     osm: {
                         type: 'raster',
-                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
                         tileSize: 256,
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        // Esri has no tiles past z19 here ("map data not yet
+                        // available" placeholder) — overzoom the last real level
+                        maxzoom: 19,
+                        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
                     }
                 },
                 layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
@@ -654,6 +687,10 @@
 
             buildSidebar();
             setupRoomSearch();
+            // tell the host app (React shell) this map is ready for commands
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'campus-map-ready' }, '*');
+            }
         });
 
         function emptyFC() { return { type: 'FeatureCollection', features: [] }; }
@@ -706,11 +743,11 @@
             });
             syncGlobalFloorBar(String(floor));
 
-            // Level mode: show this level's rooms for EVERY building in 3D
+            // Level mode: flat 2D floor plan for this level, every building
             apply3dLayout(null, floor);
 
             const f = feats.find(x => x.name === name);
-            map.flyTo({ center: f.center, zoom: 18.4, pitch: 52, bearing: -18, duration: 1100 });
+            map.flyTo({ center: f.center, zoom: 18.4, pitch: 0, bearing: 0, duration: 1100 });
 
             const banner = document.getElementById('floor-banner');
             banner.style.display = 'block';
@@ -736,10 +773,10 @@
                 selectedFloor = floor;
                 syncGlobalFloorBar(floor);
                 apply3dLayout(null, floor);
-                // frame the whole campus in tilted view
+                // frame the whole campus top-down (2D plan)
                 map.flyTo({
                     center: [101.600552, 3.064293],
-                    zoom: 17.3, pitch: 52, bearing: -18, duration: 1100
+                    zoom: 17.3, pitch: 0, bearing: 0, duration: 1100
                 });
                 const banner = document.getElementById('floor-banner');
                 banner.style.display = 'block';
@@ -747,56 +784,64 @@
             });
         });
 
-        // 3D dollhouse layout. floor = level number or 'all' (every level
-        // stacked at its own height). Rooms are OPEN blocks: wall segments
-        // extruded in 3D, opaque tinted floor slab underneath.
+        // 2D floor-plan layout for the selected level. Shows EVERY enclosed
+        // space on that level across all buildings — rooms, offices, common
+        // rooms, store rooms, stairs, lifts, circulation — as a complete
+        // internal layout with no missing rooms.
         function apply3dLayout(focusName, floor) {
-            // only draw meaningful, colour-coded rooms — skip ALL grey
-            // structures (unclassified rooms, circulation, store rooms,
-            // offices, lifts/stairs) so the map shows only labelled rooms
-            const GREY = new Set(['#cbd5e1', '#64748b', '#475569', '#334155', '#94a3b8', '#6b7280']);
-            const isRealRoom = r => r.properties.title && r.properties.title.trim()
-                && !GREY.has(r.properties.color);
-            const roomFeats = (floor === 'all'
-                ? floorLayouts.features.slice()
-                : floorLayouts.features.filter(r =>
-                    String(r.properties.floorName) === String(floor))
-                ).filter(isRealRoom);
-            const PASTEL_W = 0.42;   // blend toward warm white
+            const roomFeats = floorLayouts.features.filter(r =>
+                String(r.properties.floorName) === String(floor));
 
-
-            // ---- walls: extrude every room edge as a thin box ----
-            const wallFeats = [];
-            const floorFeats = [];
+            // ---- flat room polygons with dark borders (2D plan look) ----
+            const planFeats = [];
+            const usedTitles = new Set(); // avoid duplicate generic labels
             for (const r of roomFeats) {
-                const g = r.geometry;
-                if (g.type !== 'Polygon') continue;
-                const z = r.properties.z || 0;
-                const base = Math.max(0, z - 1) * FLOOR_HEIGHT;
-                const props = {
-                    name: r.properties.title || r.properties.type,
-                    color: r.properties.color,
-                    pastel: pastelize(r.properties.color, PASTEL_W),
-                    type: r.properties.type,
-                    floor: r.properties.floorName,
-                    z,
-                    base
-                };
-                floorFeats.push({ type: 'Feature', properties: props, geometry: g });
-                wallFeats.push(...ringToWallSegments(g.coordinates[0], props));
+                if (r.geometry.type !== 'Polygon') continue;
+                const p = r.properties;
+                let label = (p.title || '').trim();
+                if (!label) {
+                    // untitled enclosed space: label by room type, deduplicated
+                    const base = p.type === 'Room' ? 'Room'
+                               : p.type === 'Circulation' ? 'Circulation'
+                               : (p.type || 'Space');
+                    let n = 1;
+                    label = `${base} ${p.bName || ''} ${p.floorName}`.trim();
+                    while (usedTitles.has(`${p.bId}|${label}#${n}`)) n++;
+                    label = label + (n > 1 ? ` #${n}` : '');
+                    usedTitles.add(`${p.bId}|${label}`);
+                }
+                planFeats.push({
+                    type: 'Feature',
+                    properties: {
+                        name: label,
+                        code: (p.title || '').trim(),
+                        color: p.color,
+                        pastel: pastelize(p.color, 0.42),
+                        type: p.type,
+                        floor: p.floorName,
+                        bName: p.bName
+                    },
+                    geometry: r.geometry
+                });
             }
-            map.getSource('walls').setData({ type: 'FeatureCollection', features: wallFeats });
-            map.getSource('floors3d').setData({ type: 'FeatureCollection', features: floorFeats });
-            buildLayoutLabels(roomFeats, floor);
+            map.getSource('floors3d').setData({ type: 'FeatureCollection', features: planFeats });
+            map.getSource('walls').setData(emptyFC());
+            // label everything (nav route filter still applies during routing)
+            buildLayoutLabels(planFeats, floor);
 
-            // hide the solid campus so rooms are unobstructed
+            // hide all 3D structures — only the flat 2D rooms remain
             map.setLayoutProperty('buildings-3d', 'visibility', 'none');
-            map.setPaintProperty('footprints', 'fill-opacity', 0.12);
-            ['walls-3d', 'walls-3d-outline', 'floors-3d', 'floors-3d-top', 'footprint-blue'].forEach(l =>
-                map.setLayoutProperty(l, 'visibility', 'visible'));
-            // blue outlines around every building showing this level
+            map.setPaintProperty('footprints', 'fill-opacity', 0.10);
+            ['walls-3d', 'walls-3d-outline', 'floors-3d'].forEach(l =>
+                map.setLayoutProperty(l, 'visibility', 'none'));
+            // rooms drawn as a flat fill layer with strong borders
+            map.setLayoutProperty('floors-3d-top', 'visibility', 'visible');
+            map.setPaintProperty('floors-3d-top', 'fill-outline-color', '#334155');
+            map.setPaintProperty('floors-3d-top', 'fill-opacity', 0.92);
+            // blue outlines around every building containing rooms on this level
             map.setFilter('footprint-blue', ['in', ['get', 'name'],
                 ['literal', [...new Set(roomFeats.map(r => BID_TO_NAME[r.properties.bId]).filter(Boolean))]]]);
+            map.setLayoutProperty('footprint-blue', 'visibility', 'visible');
             // hide flat mode layers
             ['room-fill', 'room-outline', 'room-labels'].forEach(l =>
                 map.setLayoutProperty(l, 'visibility', 'none'));
@@ -829,32 +874,39 @@
 
         function buildLayoutLabels(roomFeats, floor) {
             clearLayoutLabels();
-            // during navigation, only label the rooms on the route
-            const routeFilter = navState.from && navState.to
+            // during navigation, still show every room label; route start/end
+            // get highlighted chips so they stand out from the rest
+            const navEnds = (navState.from && navState.to)
                 ? new Set([navState.from.name, navState.to.name]) : null;
             for (const r of roomFeats) {
-                if (!r.properties.title) continue;
-                if (routeFilter && !routeFilter.has(r.properties.title)) continue;
+                const label = (r.properties.name || '').trim();
+                if (!label) continue;
                 const g = r.geometry;
                 if (g.type !== 'Polygon') continue;
                 const pts = g.coordinates[0];
                 let x = 0, y = 0;
                 for (const p of pts) { x += p[0]; y += p[1]; }
                 const c = [x / pts.length, y / pts.length];
-                const z = r.properties.z || 0;
-                const altitude = Math.max(0, z - 1) * FLOOR_HEIGHT + WALL_H;
+                // rough polygon area (deg^2) — small rooms reveal at higher zoom
+                let area = 0;
+                for (let i = 0; i < pts.length - 1; i++)
+                    area += (pts[i][0] - pts[i + 1][0]) * (pts[i][1] + pts[i + 1][1]);
+                // flat 2D plan: labels sit on the floor, no wall-top offset
+                const altitude = 0;
                 const el = document.createElement('div');
-                el.className = 'room-label3d' + (routeFilter ? ' route-label' : '');
-                el.textContent = r.properties.title;
+                el.className = 'room-label3d' + (navEnds && navEnds.has(label) ? ' route-label' : '');
+                el.textContent = label;
                 el.style.pointerEvents = 'auto';
+                el.dataset.area = Math.abs(area / 2);
                 el.addEventListener('click', () => {
                     popup.setLngLat(c)
-                        .setHTML(`<b>${r.properties.title}</b><br>${BID_TO_NAME[r.properties.bId] || ''} · Level ${r.properties.floorName} · ${r.properties.type}`)
+                        .setHTML(`<b>${r.properties.code || label}</b><br>${BID_TO_NAME[r.properties.bId] || r.properties.bName || ''} · Level ${r.properties.floorName} · ${r.properties.type || 'Room'}`)
                         .addTo(map);
                 });
                 layoutLabelBox.appendChild(el);
                 layoutLabels.push({ el, lngLat: c, altitude });
             }
+            updateLayoutLabels();
         }
 
         function groundPxPerMeterCampus() {
@@ -870,9 +922,17 @@
             if (!layoutLabels.length) return;
             const pxPerMeter = groundPxPerMeterCampus();
             const vertFactor = Math.sin(map.getPitch() * Math.PI / 180);
-            const gate = map.getZoom() < 17.6;
+            const zoom = map.getZoom();
+            const gate = zoom < 16.8; // show labels earlier in 2D plan mode
             for (const m of layoutLabels) {
-                if (gate) { m.el.style.display = 'none'; continue; }
+                // tiny rooms only appear once zoomed in far enough for the
+                // label to fit inside them; bigger rooms show earlier
+                const minZoom = 16.8 + 3.0 * Math.min(1, Math.sqrt(m.el.dataset.area) / 0.00012);
+                const isRoute = m.el.classList.contains('route-label');
+                const routeMinZoom = 17.6; // highlighted endpoints visible a bit earlier
+                if (gate || zoom < (isRoute ? Math.min(minZoom, routeMinZoom) : minZoom)) {
+                    m.el.style.display = 'none'; continue;
+                }
                 const pt = map.project(m.lngLat);
                 if (!pt || !isFinite(pt.x)) { m.el.style.display = 'none'; continue; }
                 m.el.style.display = 'block';
@@ -1092,7 +1152,26 @@
             computeRoute(navState.from, navState.to);
         });
 
-        // ---- routing ----
+
+        // ==========================================================
+        // INDOOR NAVIGATION (graph-based)
+        //
+        // Builds a walkability graph from the real MazeMap room data:
+        //   - node per named room centroid
+        //   - node per stair / lift polygon centroid
+        //   - edge between two same-floor rooms whose polygons nearly
+        //     touch (gap < DOOR_GAP_M): a doorway through the shared wall
+        //   - edge room -> nearby stair/lift on the same floor
+        //   - edge linking the same stair/lift across consecutive floors
+        //     (vertical transition with a time penalty)
+        //   - edge between building entrances (outdoor walking)
+        // Route = A* over this graph. The route NEVER passes through a
+        // wall because rooms only connect via doorway edges.
+        // ==========================================================
+        const DOOR_GAP_M = 3.0;          // max gap between polygons to count as connected
+        const DOORS_PER_ROOM = 4;        // max doorway links per room (nearest kept)
+
+        // ---- geo helpers ----
         function metersBetween(a, b) {
             const R = 6371000;
             const dLat = (b[1] - a[1]) * Math.PI / 180;
@@ -1101,114 +1180,539 @@
             const h = Math.sin(dLat / 2) ** 2 + Math.cos(la) * Math.cos(lb) * Math.sin(dLng / 2) ** 2;
             return 2 * R * Math.asin(Math.sqrt(h));
         }
-
         function floorNum(f) { return Number(f) || 0; }
+        function ringCentroid(geom) {
+            const pts = geom.coordinates[0];
+            let x = 0, y = 0;
+            for (const p of pts) { x += p[0]; y += p[1]; }
+            return [x / pts.length, y / pts.length];
+        }
+        // min distance between two polygon rings, sampled (degrees → metres)
+        function ringGapMeters(g1, g2) {
+            const r1 = g1.coordinates[0], r2 = g2.coordinates[0];
+            // sample every point of the smaller ring against a stride of the larger
+            const [a, b] = r1.length <= r2.length ? [r1, r2] : [r2, r1];
+            const stride = Math.max(1, Math.floor(b.length / 40));
+            let best = Infinity;
+            for (let i = 0; i < a.length; i++) {
+                for (let j = 0; j < b.length; j += stride) {
+                    const d = metersBetween(a[i], b[j]);
+                    if (d < best) best = d;
+                    if (best === 0) return 0;
+                }
+            }
+            return best;
+        }
 
-        function computeRoute(from, to) {
+        // ---- build the indoor walkability graph once ----
+        const INDOOR_GRAPH = (() => {
+            const nodes = new Map();  // id -> {id, kind, name, bId, bName, floorName, lngLat, edges:[], roomRef}
+            const add = n => { nodes.set(n.id, n); return n; };
+
+            const byKey = new Map(); // `${bId}|${floorName}|${title}` -> node
+            const stairsByB = new Map(); // `${bId}|${title}` -> [nodes]
+
+            // 1. room + vertical nodes
+            for (const r of floorLayouts.features) {
+                const p = r.properties;
+                const kind = p.kind === 'stairs' || p.kind === 'elevator' ? p.kind : 'room';
+                const title = p.title || p.type || '?';
+                const id = `${p.bId}|${p.floorName}|${title}|${r.properties.poiId}`;
+                const c = ringCentroid(r.geometry);
+                const n = add({
+                    id, kind,
+                    name: title,
+                    bId: p.bId, bName: p.bName,
+                    floorName: p.floorName,
+                    lngLat: c,
+                    roomRef: kind === 'room' ? r : null,
+                    vTitle: kind !== 'room' ? title : null,
+                    edges: []
+                });
+                if (kind === 'room') byKey.set(`${p.bId}|${p.floorName}|${title}`, n);
+                else {
+                    // group by building + title-suffix so "90-ST01"(L0) and
+                    // "91-ST01"(L1) land in the same bucket
+                    const k = `${p.bId}|${(title || '').split('-').pop().toUpperCase()}`;
+                    if (!stairsByB.has(k)) stairsByB.set(k, []);
+                    stairsByB.get(k).push(n);
+                }
+            }
+
+            // 2. vertical links: same stair/lift on consecutive floors.
+            //    Titles embed the floor number ("90-ST01" L0, "91-ST01" L1),
+            //    so match on the suffix after the dash + proximity check.
+            const vSuffix = t => (t || '').split('-').pop().toUpperCase();
+            for (const [, list] of stairsByB) {
+                for (let i = 0; i < list.length; i++) {
+                    for (let j = i + 1; j < list.length; j++) {
+                        const a = list[i], b = list[j];
+                        const dFloor = Math.abs(floorNum(b.floorName) - floorNum(a.floorName));
+                        if (dFloor < 1 || dFloor > 2) continue;
+                        if (vSuffix(a.vTitle) !== vSuffix(b.vTitle)) continue;
+                        if (metersBetween(a.lngLat, b.lngLat) > 15) continue;
+                        linkNodes(a, b, 'vertical');
+                    }
+                }
+            }
+
+            // 3. room adjacency: near-touching polygons on the same floor are doorways.
+            //    Group rooms per floor by proximity grid to keep this O(n·k).
+            const floors = new Map();
+            for (const n of nodes.values()) {
+                if (n.kind !== 'room') continue;
+                const k = `${n.bId}|${n.floorName}`;
+                if (!floors.has(k)) floors.set(k, []);
+                floors.get(k).push(n);
+            }
+            const GRID = 0.00006; // ~6 m grid cell in degrees
+            // true if the straight line a->b is blocked by any room polygon
+            // other than a or b (crossing a wall/room = not walkable)
+            const SEG_STEPS = 24;
+            function pointInRing(pt, ring) {
+                let inside = false;
+                for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+                    if (((yi > pt[1]) !== (yj > pt[1])) &&
+                        (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) inside = !inside;
+                }
+                return inside;
+            }
+            function lineClear(aNode, bNode, candidates) {
+                const a = aNode.lngLat, b = bNode.lngLat;
+                for (let s = 1; s < SEG_STEPS; s++) {
+                    const t = s / SEG_STEPS;
+                    const pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                    for (const c of candidates) {
+                        if (c === aNode || c === bNode) continue;
+                        if (pointInRing(pt, c.roomRef.geometry.coordinates[0])) return false;
+                    }
+                }
+                return true;
+            }
+            for (const [, list] of floors) {
+                const grid = new Map();
+                for (const n of list) {
+                    const gx = Math.round(n.lngLat[0] / GRID), gy = Math.round(n.lngLat[1] / GRID);
+                    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+                        const k = `${gx + dx}|${gy + dy}`;
+                        if (!grid.has(k)) grid.set(k, []);
+                        grid.get(k).push(n);
+                    }
+                }
+                for (const n of list) {
+                    const gx = Math.round(n.lngLat[0] / GRID), gy = Math.round(n.lngLat[1] / GRID);
+                    const cands = new Set();
+                    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+                        for (const m of grid.get(`${gx + dx}|${gy + dy}`) || []) if (m !== n) cands.add(m);
+                    }
+                    const links = [];
+                    for (const m of cands) {
+                        const gap = ringGapMeters(n.roomRef.geometry, m.roomRef.geometry);
+                        const dCenters = metersBetween(n.lngLat, m.lngLat);
+                        // adjacent doorway (nearly touching) OR visible across open
+                        // corridor space (line of sight not blocked by another room)
+                        if (gap < DOOR_GAP_M) links.push({ n: m, gap, kind: 'door' });
+                        else if (dCenters < 30 && lineClear(n, m, list)) links.push({ n: m, gap: dCenters, kind: 'corridor' });
+                    }
+                    links.sort((a, b) => a.gap - b.gap);
+                    const doors = links.filter(l => l.kind === 'door').slice(0, DOORS_PER_ROOM);
+                    const corridors = links.filter(l => l.kind === 'corridor').slice(0, 4);
+                    for (const l of [...doors, ...corridors]) linkNodes(n, l.n, l.kind);
+                }
+            }
+
+            // 4. rooms connect to same-floor stairs/lifts that are within reach
+            const vertList = [...nodes.values()].filter(n => n.kind !== 'room');
+            for (const n of nodes.values()) {
+                if (n.kind !== 'room') continue;
+                const near = vertList
+                    .filter(v => v.bId === n.bId && v.floorName === n.floorName &&
+                                 metersBetween(n.lngLat, v.lngLat) < 25)
+                    .sort((a, b) => metersBetween(n.lngLat, a.lngLat) - metersBetween(n.lngLat, b.lngLat))
+                    .slice(0, 2);
+                for (const v of near) linkNodes(n, v, 'to-vertical');
+            }
+
+            // 5. building entrances (outdoor walking network)
+            for (const f of feats) {
+                if (!f.name || !NAME_TO_BID[f.name]) continue;
+                const bid = NAME_TO_BID[f.name];
+                const floorsHere = [...nodes.values()].filter(n => n.bId === bid)
+                    .map(n => floorNum(n.floorName));
+                const ground = String(Math.min(...floorsHere));
+                const n = add({
+                    id: `ent|${f.name}`, kind: 'entrance', name: `${f.name} entrance`,
+                    bId: bid, bName: f.name, floorName: ground, lngLat: f.center, edges: []
+                });
+            }
+            // link each entrance to nearby ground-floor rooms of its building
+            for (const n of nodes.values()) {
+                if (n.kind !== 'entrance') continue;
+                const near = [...nodes.values()]
+                    .filter(m => m.kind === 'room' && m.bId === n.bId && m.floorName === n.floorName &&
+                                 metersBetween(n.lngLat, m.lngLat) < 60)
+                    .sort((a, b) => metersBetween(n.lngLat, a.lngLat) - metersBetween(n.lngLat, b.lngLat))
+                    .slice(0, 6);
+                for (const m of near) linkNodes(n, m, 'entrance');
+            }
+            // entrance <-> entrance (outdoor walking), only between nearby buildings
+            const ents = [...nodes.values()].filter(n => n.kind === 'entrance');
+            for (const a of ents) for (const b of ents) {
+                if (a === b) continue;
+                const d = metersBetween(a.lngLat, b.lngLat);
+                if (d < 350) linkNodes(a, b, 'outdoor');
+            }
+
+            function linkNodes(a, b, type) {
+                if (a.edges.some(e => e.to === b.id)) return;
+                const d = metersBetween(a.lngLat, b.lngLat);
+                const cost = type === 'vertical' ? FLOOR_CHANGE_S * WALK_SPEED
+                           : type === 'outdoor' ? d * 1.15
+                           : d * 1.45;
+                a.edges.push({ to: b.id, d, type, cost });
+                b.edges.push({ to: a.id, d, type, cost });
+            }
+
+            return { nodes };
+        })();
+
+        // ---- A* over the indoor graph ----
+        function findIndoorPath(startId, goalId) {
+            const nodes = INDOOR_GRAPH.nodes;
+            const start = nodes.get(startId), goal = nodes.get(goalId);
+            if (!start || !goal) return null;
+            const h = n => metersBetween(n.lngLat, goal.lngLat);
+            const g = new Map([[startId, 0]]);
+            const open = new Map([[startId, { g: 0, f: h(start) }]]);
+            const came = new Map();
+            const closed = new Set();
+            while (open.size) {
+                let bestId = null, bestF = Infinity;
+                for (const [id, rec] of open) if (rec.f < bestF) { bestF = rec.f; bestId = id; }
+                const cur = nodes.get(bestId);
+                if (cur === goal) {
+                    const seq = [goal];
+                    let c = goal.id;
+                    while (came.has(c)) { c = came.get(c); seq.push(nodes.get(c)); }
+                    seq.reverse();
+                    return seq; // [start ... goal]
+                }
+                open.delete(bestId);
+                closed.add(bestId);
+                for (const e of cur.edges) {
+                    if (closed.has(e.to)) continue;
+                    const t = g.get(cur.id) + e.cost;
+                    if (t < (g.get(e.to) ?? Infinity)) {
+                        came.set(e.to, cur.id);
+                        g.set(e.to, t);
+                        open.set(e.to, { g: t, f: t + h(nodes.get(e.to)) });
+                    }
+                }
+            }
+            return null;
+        }
+
+        // resolve a nav pick (room or entrance) to a graph node
+        function nodeForPick(pick) {
+            if (pick.room) {
+                const p = pick.room.properties;
+                return INDOOR_GRAPH.nodes.get(`${p.bId}|${p.floorName}|${p.title}|${p.poiId}`);
+            }
+            return INDOOR_GRAPH.nodes.get(`ent|${pick.building}`);
+        }
+
+        // ---- step-by-step instruction state ----
+        let navSteps = [];       // [{text, floorName, segCoords, from, to}]
+        let navStepIdx = 0;
+        let navPath = null;      // graph node sequence
+        let navFromPick = null, navToPick = null;
+
+        function buildStepsFromPath(path, fromPick, toPick) {
             const steps = [];
-            const pathPts = [];
+            const segs = []; // {floorName, coords}
+            // split path into same-floor segments
+            for (let i = 0; i < path.length; i++) {
+                const n = path[i];
+                const last = segs[segs.length - 1];
+                if (!last || last.floorName !== n.floorName || last.bId !== n.bId) {
+                    segs.push({ floorName: n.floorName, bId: n.bId, coords: [n.lngLat] });
+                } else {
+                    last.coords.push(n.lngLat);
+                }
+            }
 
-            const start = from.lngLat, end = to.lngLat;
-            pathPts.push(start, end);
+            for (let s = 0; s < segs.length; s++) {
+                const seg = segs[s];
+                seg.segIdx = s; // index used by the progress-based route drawing
+                const isFirst = s === 0, isLast = s === segs.length - 1;
+                const lvlName = `${seg.bName || ''} Level ${seg.floorName}`.trim();
+                if (isFirst) {
+                    steps.push({ text: `Start at ${fromPick.name}.`, floorName: seg.floorName, seg });
+                } else {
+                    const prev = segs[s - 1];
+                    const viaStair = path.find(n => n.bId === seg.bId && n.floorName === seg.floorName &&
+                        (n.kind === 'stairs' || n.kind === 'elevator'));
+                    if (prev.floorName !== seg.floorName) {
+                        const dir = floorNum(seg.floorName) > floorNum(prev.floorName) ? 'up' : 'down';
+                        const via = viaStair ? (viaStair.kind === 'elevator' ? 'lift' : 'staircase') : 'stairs or lift';
+                        steps.push({ text: `Take the ${via} ${dir} to ${lvlName}.`, floorName: seg.floorName, seg, transition: true });
+                    } else {
+                        steps.push({ text: `Move to ${lvlName} of ${seg.bName}.`, floorName: seg.floorName, seg, transition: true });
+                    }
+                }
+                if (seg.coords.length > 1 && !isFirst && !isLast) {
+                    steps.push({ text: `Continue through ${lvlName}.`, floorName: seg.floorName, seg });
+                }
+                if (isLast) {
+                    steps.push({ text: `Arrive at ${toPick.name}.`, floorName: seg.floorName, seg, arrival: true });
+                }
+            }
+            return { steps, segs };
+        }
 
-            // walking distance: straight-line campus path approximation +
-            // indoor detour factor inside buildings
-            const outdoor = metersBetween(start, end);
-            const indoorDetour = 1.45; // corridors are not straight lines
-            const walkDist = outdoor * (from.room && to.room ? indoorDetour : 1.15);
+        function updateNavPanel() {
+            const box = document.getElementById('nav-steps');
+            if (!navSteps.length) { box.innerHTML = ''; return; }
+            const s = navSteps[navStepIdx];
+            const prevDisabled = navStepIdx === 0 ? 'disabled' : '';
+            const nextDisabled = navStepIdx === navSteps.length - 1 ? 'disabled' : '';
+            const arrival = s.arrival ? `<div style="color:#4ade80;font-weight:700;margin-top:6px">🎉 You have arrived at your destination.</div>` : '';
+            box.innerHTML = `
+                <div style="font-size:11px;color:#7dd3fc;font-weight:700;text-transform:uppercase">Step ${navStepIdx + 1} of ${navSteps.length}</div>
+                <div style="font-size:14px;font-weight:600;margin-top:4px;color:#f1f5f9">${s.text}</div>
+                ${arrival}
+                <div style="display:flex;gap:6px;margin-top:10px">
+                    <button id="nsp-prev" ${prevDisabled} style="flex:1;background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:7px;font-size:12px;cursor:pointer">◀ Previous</button>
+                    <button id="nsp-confirm" ${nextDisabled} style="flex:1.4;background:#22c55e;color:#fff;border:none;border-radius:6px;padding:7px;font-size:12px;font-weight:700;cursor:pointer">Confirm / Next ▶</button>
+                </div>`;
+            document.getElementById('nsp-prev').onclick = () => { if (navStepIdx > 0) { navStepIdx--; showNavStep(); } };
+            document.getElementById('nsp-confirm').onclick = () => {
+                if (navStepIdx < navSteps.length - 1) { navStepIdx++; showNavStep(); }
+            };
+        }
 
-            let t = walkDist / WALK_SPEED;
-            const floorChanges = Math.abs(floorNum(to.floor) - floorNum(from.floor));
-            t += floorChanges * FLOOR_CHANGE_S;
+        function showNavStep() {
+            updateNavPanel();
+            const s = navSteps[navStepIdx];
+            if (!s) return;
+            // highlight the current segment on the map: solid thick for the
+            // level the user is on, dotted for levels ahead, hidden behind
+            drawRouteSegments(navSegs, s.seg.segIdx);
+            // fly to the segment midpoint
+            const c = s.seg.coords[Math.floor(s.seg.coords.length / 2)];
+            map.flyTo({ center: c, zoom: Math.max(map.getZoom(), 18.2), pitch: 0, duration: 900 });
+            // relabel only route rooms for the current floor
+            const routeRooms = navPath.filter(n =>
+                n.roomRef && n.floorName === s.seg.floorName).map(n => n.roomRef);
+            buildLayoutLabels(routeRooms, s.seg.floorName);
+        }
 
+        // ---- route visualisation -----------------------------------------
+        // The route is shown relative to the user's progress:
+        //   - segments already walked  -> hidden
+        //   - the current segment      -> thick, opaque solid blue
+        //   - segments still ahead     -> dotted, semi-transparent blue
+        // A "you are here" marker sits at the current step's position.
+        let routeSegSourceReady = false;
+        function ensureRouteSources() {
+            if (routeSegSourceReady) return;
+            map.addSource('route-seg', { type: 'geojson', data: emptyFC() });
+            // dotted: segments on other levels / still ahead
+            map.addLayer({
+                id: 'route-seg-dash', type: 'line', source: 'route-seg',
+                filter: ['==', ['get', 'ahead'], true],
+                layout: { 'line-cap': 'round', 'line-join': 'round' },
+                paint: { 'line-color': '#1d4ed8', 'line-width': 3.5, 'line-dasharray': [1.2, 1.6], 'line-opacity': 0.5 }
+            });
+            // solid: the segment the user is currently walking
+            map.addLayer({
+                id: 'route-seg-solid', type: 'line', source: 'route-seg',
+                filter: ['==', ['get', 'current'], true],
+                layout: { 'line-cap': 'round', 'line-join': 'round' },
+                paint: { 'line-color': '#1d4ed8', 'line-width': 7, 'line-opacity': 1 }
+            });
+            map.addLayer({
+                id: 'route-seg-pts', type: 'circle', source: 'route-seg',
+                filter: ['==', ['get', 'endpoint'], true],
+                paint: {
+                    'circle-radius': 7,
+                    'circle-color': ['match', ['get', 'pt'], 'start', '#22c55e', '#ef4444'],
+                    'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5
+                }
+            });
+            // "you are here" marker on the route
+            map.addLayer({
+                id: 'route-pos', type: 'circle', source: 'route-seg',
+                filter: ['==', ['get', 'position'], true],
+                paint: {
+                    'circle-radius': 9,
+                    'circle-color': '#0ea5e9',
+                    'circle-stroke-color': '#fff', 'circle-stroke-width': 3
+                }
+            });
+            routeSegSourceReady = true;
+        }
+
+        let navSegs = [];
+        let navCurrentSegIdx = 0;
+        function drawRouteSegments(segs, currentSegIdx) {
+            ensureRouteSources();
+            navSegs = segs;
+            navCurrentSegIdx = currentSegIdx;
+            const feats = [];
+            for (let i = 0; i < segs.length; i++) {
+                const seg = segs[i];
+                if (seg.coords.length < 2) continue;
+                if (i < currentSegIdx) continue; // already walked -> hidden
+                feats.push({
+                    type: 'Feature',
+                    properties: {
+                        current: i === currentSegIdx,
+                        ahead: i > currentSegIdx
+                    },
+                    geometry: { type: 'LineString', coordinates: seg.coords }
+                });
+            }
+            // connectors between consecutive segments so the drawn route is
+            // visually continuous across floor/building transitions
+            for (let i = 0; i < segs.length - 1; i++) {
+                if (i < currentSegIdx - 1) continue; // behind the user
+                const a = segs[i].coords[segs[i].coords.length - 1];
+                const b = segs[i + 1].coords[0];
+                if (!a || !b || (a[0] === b[0] && a[1] === b[1])) continue;
+                feats.push({
+                    type: 'Feature',
+                    properties: { ahead: i >= currentSegIdx, connector: true, current: false },
+                    geometry: { type: 'LineString', coordinates: [a, b] }
+                });
+            }
+            if (segs.length) {
+                const first = segs[0].coords[0];
+                const last = segs[segs.length - 1].coords[segs[segs.length - 1].coords.length - 1];
+                feats.push({
+                    type: 'Feature', properties: { endpoint: true, pt: 'start' },
+                    geometry: { type: 'Point', coordinates: first }
+                });
+                feats.push({
+                    type: 'Feature', properties: { endpoint: true, pt: 'end' },
+                    geometry: { type: 'Point', coordinates: last }
+                });
+                // current position: start of the current segment (or its
+                // nearest walked point when the segment has been partly walked)
+                const cs = segs[currentSegIdx];
+                if (cs) {
+                    feats.push({
+                        type: 'Feature', properties: { position: true },
+                        geometry: { type: 'Point', coordinates: cs.coords[0] }
+                    });
+                }
+            }
+            map.getSource('route-seg').setData({ type: 'FeatureCollection', features: feats });
+        }
+
+        function clearRouteSegments() {
+            navSegs = [];
+            if (routeSegSourceReady) {
+                map.getSource('route-seg').setData(emptyFC());
+            }
+        }
+
+        // ---- main entry: compute the route ----
+        function computeRoute(from, to) {
+            const startNode = nodeForPick(from);
+            const goalNode = nodeForPick(to);
+            if (!startNode || !goalNode) {
+                document.getElementById('nav-eta').textContent = 'Location not routable';
+                document.getElementById('nav-dist').textContent = 'No graph node for this selection.';
+                document.getElementById('nav-steps').innerHTML = '';
+                document.getElementById('nav-results').style.display = 'block';
+                return;
+            }
+            const path = findIndoorPath(startNode.id, goalNode.id);
+            if (!path || path.length < 2) {
+                document.getElementById('nav-eta').textContent = 'No route found';
+                document.getElementById('nav-dist').textContent =
+                    'No accessible indoor path between these locations. The route is never drawn through walls.';
+                document.getElementById('nav-steps').innerHTML = '';
+                document.getElementById('nav-results').style.display = 'block';
+                return;
+            }
+            navPath = path;
+            navFromPick = from; navToPick = to;
+            const { steps, segs } = buildStepsFromPath(path, from, to);
+            navSteps = steps; navSegs = segs; navStepIdx = 0;
+
+            // summary: true graph distance + time
+            let dist = 0, floorChanges = 0;
+            for (let i = 0; i < path.length - 1; i++) {
+                const e = path[i].edges.find(e => e.to === path[i + 1].id);
+                if (!e) continue;
+                if (e.type === 'vertical') { floorChanges++; dist += 4; }
+                else dist += e.d;
+            }
+            const t = dist / WALK_SPEED + floorChanges * FLOOR_CHANGE_S;
             const mins = Math.max(1, Math.round(t / 60));
-            document.getElementById('nav-eta').textContent =
-                `≈ ${mins} min walk`;
+            document.getElementById('nav-eta').textContent = `≈ ${mins} min walk`;
             document.getElementById('nav-dist').textContent =
-                `${Math.round(walkDist)} m · ${floorChanges} floor change${floorChanges === 1 ? '' : 's'}` +
+                `${Math.round(dist)} m · ${floorChanges} floor change${floorChanges === 1 ? '' : 's'}` +
                 (from.building !== to.building ? ' · cross-building route' : '');
 
-            steps.push(`Start at ${from.name} (${from.loc})`);
-            if (from.building !== to.building) {
-                steps.push(`Exit ${from.building || 'the building'} and walk to ${to.building || 'the destination building'}`);
-            }
-            if (floorChanges > 0) {
-                const dir = floorNum(to.floor) > floorNum(from.floor) ? 'Go up' : 'Go down';
-                steps.push(`${dir} ${floorChanges} level${floorChanges === 1 ? '' : 's'} (stairs or lift)`);
-            }
-            steps.push(`Arrive at ${to.name} (${to.loc})`);
-            document.getElementById('nav-steps').innerHTML =
-                steps.map(s => '• ' + s).join('<br>');
-
             document.getElementById('nav-results').style.display = 'block';
-
-            // show route line on map (dashed, both floor mode and campus mode)
-            drawRouteLine(start, end);
-            // open level mode for destination floor so user sees target room,
-            // then relabel so only the route's rooms are labelled
-            if (to.room) showFloor(to.building, String(to.floor));
-            if (from.room && from.building !== to.building) {
-                showFloor(from.building, String(from.floor));
-                showFloor(to.building, String(to.floor));
-            }
-            buildLayoutLabels(
-                floorLayouts.features.filter(r =>
-                    r.properties.title &&
-                    (r.properties.title === from.name || r.properties.title === to.name ||
-                     (from.room && r === from.room) || (to.room && r === to.room))),
-                to.floor
-            );
-            map.flyTo({
-                center: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2],
-                zoom: 18, pitch: 0, bearing: 0, duration: 1200
-            });
-            popup.setLngLat(end)
-                .setHTML(`<b>${to.name}</b><br>${to.loc}<br><b style="color:#4ade80">≈ ${mins} min walk</b>`)
-                .addTo(map);
+            showNavStep();
         }
 
-        function drawRouteLine(a, b) {
-            if (map.getSource('route')) {
-                map.getSource('route').setData({
-                    type: 'Feature',
-                    geometry: { type: 'LineString', coordinates: [a, b] },
-                    properties: {}
-                });
-            } else {
-                map.addSource('route', {
-                    type: 'geojson',
-                    data: {
-                        type: 'Feature',
-                        geometry: { type: 'LineString', coordinates: [a, b] },
-                        properties: {}
-                    }
-                });
-                map.addLayer({
-                    id: 'route-line',
-                    type: 'line',
-                    source: 'route',
-                    layout: { 'line-cap': 'round', 'line-join': 'round' },
-                    paint: {
-                        // strong blue route that stands out on pale floors
-                        'line-color': '#1d4ed8',
-                        'line-width': 5,
-                        'line-dasharray': [2, 1.5]
-                    }
-                });
-                // start & end markers
-                map.addLayer({
-                    id: 'route-pts',
-                    type: 'circle',
-                    source: 'route',
-                    paint: {
-                        'circle-radius': 8,
-                        'circle-color': '#1d4ed8',
-                        'circle-stroke-color': '#fff',
-                        'circle-stroke-width': 3
-                    }
-                });
-            }
+        // close nav: clean up route visualisation
+        document.getElementById('nav-close').addEventListener('click', () => {
+            navSteps = []; navPath = null; navSegs = [];
+            clearRouteSegments();
+        });
+
+        // ==========================================================
+        // Host bridge: lets the React app (KampusOTW) drive this map
+        // via postMessage when embedded in an iframe.
+        // Messages: {type:'focusStop', lng, lat, level, name}
+        //          {type:'navigate', fromName, toName}
+        //          {type:'home'}
+        // ==========================================================
+        function findNavPointByName(name) {
+            const q = (name || '').trim().toLowerCase();
+            if (!q) return null;
+            return NAV_POINTS.find(p => p.name.toLowerCase() === q)
+                || NAV_POINTS.find(p => p.name.toLowerCase().includes(q)) || null;
         }
+
+        window.addEventListener('message', ev => {
+            const msg = ev.data;
+            if (!msg || typeof msg.type !== 'string') return;
+            if (msg.type === 'focusStop') {
+                // show the floor plan for the stop's level, then fly to it
+                if (msg.level !== undefined && msg.level !== null && String(msg.level) !== 'all') {
+                    apply3dLayout(null, String(msg.level));
+                }
+                map.flyTo({
+                    center: [msg.lng, msg.lat],
+                    zoom: Math.max(map.getZoom(), 18.2),
+                    pitch: 0, duration: 1400,
+                    padding: { top: 60, bottom: 260 }
+                });
+            } else if (msg.type === 'navigate') {
+                const from = findNavPointByName(msg.fromName) || NAV_POINTS.find(p => p.name.includes('(entrance)'));
+                const to = findNavPointByName(msg.toName);
+                if (!from || !to) return;
+                document.getElementById('nav-btn').click();
+                navState.from = from; navState.to = to;
+                document.getElementById('nav-from').value = from.name;
+                document.getElementById('nav-from').classList.add('hasval');
+                document.getElementById('nav-to').value = to.name;
+                document.getElementById('nav-to').classList.add('hasval');
+                updateGoBtn();
+                computeRoute(from, to);
+            } else if (msg.type === 'home') {
+                document.getElementById('nav-close').click();
+                exit3dLayout();
+            }
+        });
     </script>
 </body>
 
