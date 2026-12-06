@@ -67,14 +67,28 @@ def sample_poster_bytes() -> bytes:
     return _SAMPLE_POSTER.read_bytes()
 
 
+# Cloudflare Polish re-encodes the web app's copies of these samples on the
+# live site (PNG, and WebP for browsers that accept it); those bytes count too.
+_SERVED_IMAGE_SHA256 = {"c77643cf93c6ed2f8c1f8677bb58c3046bbdec71c19747bce65c5135943c6a26", "cdd9563bd4dd05ba3fd559160ce35186afbb9c51e9d55bfc1aefd37f75c3e3bc"}
+_SERVED_POSTER_SHA256 = {"9dea3397edaad0e70d29cc987ac1980a04bbe238710e2fa343124203b27e9ba2", "bb9fddbb1b062d2605f075eaf0d6c8c6cc351327c8e77219d7e978e53da45f01"}
+
+
 def is_sample_poster(data: bytes) -> bool:
-    """True when the uploaded poster is exactly the sample event poster."""
-    return bool(data) and hashlib.sha256(data).hexdigest() == SAMPLE_POSTER_SHA256
+    """True when the uploaded poster is the sample event poster, as bundled
+    or as the live site serves it."""
+    if not data:
+        return False
+    h = hashlib.sha256(data).hexdigest()
+    return h == SAMPLE_POSTER_SHA256 or h in _SERVED_POSTER_SHA256
 
 
 def is_sample_image(data: bytes) -> bool:
-    """True when the uploaded photo is exactly the sample timetable image."""
-    return bool(data) and hashlib.sha256(data).hexdigest() == SAMPLE_IMAGE_SHA256
+    """True when the uploaded photo is the sample timetable image, as bundled
+    or as the live site serves it."""
+    if not data:
+        return False
+    h = hashlib.sha256(data).hexdigest()
+    return h == SAMPLE_IMAGE_SHA256 or h in _SERVED_IMAGE_SHA256
 
 
 # The demo question: getting to the Library from Auditorium 2, usually with

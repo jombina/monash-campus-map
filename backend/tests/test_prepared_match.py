@@ -47,3 +47,15 @@ def test_not_prepared_other_rooms_or_questions():
         "Where is the Canteen?") is False
     assert prepared_match.is_prepared_question("") is False
     assert prepared_match.is_prepared_question(None) is False
+
+
+def test_cdn_reencoded_copies_of_the_samples_match(monkeypatch):
+    import hashlib
+    for h in prepared_match._SERVED_IMAGE_SHA256:
+        monkeypatch.setattr(hashlib, "sha256", lambda d, h=h: type("H", (), {"hexdigest": lambda self: h})())
+        assert prepared_match.is_sample_image(b"x") is True
+        assert prepared_match.is_sample_poster(b"x") is False
+    for h in prepared_match._SERVED_POSTER_SHA256:
+        monkeypatch.setattr(hashlib, "sha256", lambda d, h=h: type("H", (), {"hexdigest": lambda self: h})())
+        assert prepared_match.is_sample_poster(b"x") is True
+        assert prepared_match.is_sample_image(b"x") is False
