@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs'
 import { buildSteps } from './routeSteps.js'
 import { parseRoomCode } from './roomCode.js'
 import { joinPath, splitLegs } from './pathLegs.js'
-import { DEMO_PLACES } from '../data/places.js'
+import { DEMO_PLACES, LIBRARY_L1 as LIBRARY_L1_PLACE } from '../data/places.js'
 import { sampleRouteFor } from '../data/sampleRoutes.js'
 
 const byId = (id) => DEMO_PLACES.find((p) => p.id === id)
 const route = (from, to) => sampleRouteFor(from.id, to.id)
 const AUD2 = byId('1000776049')
 const LIBRARY = byId('1000774330')
+const LIBRARY_L1 = LIBRARY_L1_PLACE
 
 const titles = (steps) => steps.map((s) => s.title)
 
@@ -39,47 +40,54 @@ test('room codes parse into building, floor and room', () => {
 
 // ---- the ground-truth walks, walked on site ----
 
-test('Auditorium 2 -> Library (fastest): leave by the lift, cross open, two turns, arrive', () => {
-  const res = route(AUD2, LIBRARY)
-  const { steps } = buildSteps(res.fastest, AUD2, LIBRARY)
-  assert.equal(steps[0].title, 'Leave Auditorium 2 and take the lift down in B6A to Level 0')
-  assert.equal(steps[1].title, 'Cross the open path')
-  assert.match(steps.at(-1).title, /^Arrive at Library/)
-  // The lift at the B6A void is the first movement; no walk after the
-  // entrance line.
-  const ent = steps.findIndex((s) => /entrance is on your/.test(s.title))
-  assert.ok(ent === -1 || /^Arrive at/.test(steps[ent + 1].title))
-  assert.equal(lastWalkFloor(steps), LIBRARY.level)
+test('Auditorium 2 -> Library entrance (fastest): a walk, no lift, across the open path', () => {
+  const res = route(AUD2, LIBRARY_L1)
+  const { steps } = buildSteps(res.fastest, AUD2, LIBRARY_L1)
+  assert.deepEqual(titles(steps), [
+    'Leave Auditorium 2',
+    'Cross the open path',
+    'Turn left, walk 6 m along the B7 Level 1 corridor',
+    'The Library entrance is on your right',
+    'Arrive at Library entrance',
+  ])
+  assert.ok(!steps.some((s) => /lift/.test(s.title)), 'no lift on the street-level walk')
 })
 
 test('Auditorium 2 -> Library (covered): lift up, the B6A corridor, the bridge into B7, arrive', () => {
   const res = route(AUD2, LIBRARY)
   const { steps } = buildSteps(res.covered, AUD2, LIBRARY)
   assert.deepEqual(titles(steps), [
-    'Leave Auditorium 2 and take the lift up in B6A to Level 3',
-    'Turn right, Walk 58 m the B6A Level 3 corridor',
-    'Cross the Level 3 bridge into B7 (Library)',
+    'Leave Auditorium 2 on Level 1 and take the lift up in B6A to reach Level 3',
+    'Walk 35 m along the B6A Level 3 corridor',
+    'Cross the Level 3 bridge into the Library (B7)',
+    'Walk 23 m, the Library entrance is on your left',
     'Arrive at Library',
   ])
 })
 
-test('Library -> Auditorium 2 (fastest): reversed — leave by the lift, two turns, cross open, arrive', () => {
-  const res = route(LIBRARY, AUD2)
-  const { steps } = buildSteps(res.fastest, LIBRARY, AUD2)
-  assert.equal(steps[0].title, 'Leave Library and take the lift down in B7 to Level 1')
-  assert.equal(steps.at(-2).title, 'The Auditorium 2 entrance is on your right')
+test('Library entrance -> Auditorium 2 (fastest): reversed, open walk then the B6A corridor', () => {
+  const res = route(LIBRARY_L1, AUD2)
+  const { steps } = buildSteps(res.fastest, LIBRARY_L1, AUD2)
+  assert.equal(steps[0].title, 'Leave Library entrance')
+  assert.match(steps[1].title, /^Turn left, walk \d+ m in the open$/)
+  assert.match(steps[2].title, /B6A Level 1 corridor/)
   assert.equal(steps.at(-1).title, 'Arrive at Auditorium 2')
-  // The sides swap with the direction: the reverse approach reads right.
   assert.equal(lastWalkFloor(steps), AUD2.level)
 })
 
-test('Library -> Auditorium 2 (covered): reversed — bridge into B6A, lift down, arrive', () => {
+test('Library -> Auditorium 2 (covered): bridge into B6A, the corridor, lift down, arrive', () => {
   const res = route(LIBRARY, AUD2)
   const { steps } = buildSteps(res.covered, LIBRARY, AUD2)
-  assert.equal(steps[1].title, 'Cross the Level 3 bridge into B6A (Auditorium 2)')
-  assert.equal(steps[2].title, 'Take the lift from Level 3 to Level 1 in B6A')
+  assert.equal(steps[1].title, 'Cross the Level 3 bridge into B6A')
+  assert.match(steps[3].title, /^Take the lift down in B6A to Level 1/)
   assert.equal(steps.at(-1).title, 'Arrive at Auditorium 2')
   assert.equal(lastWalkFloor(steps), AUD2.level)
+})
+
+// The same crossing reads the same metres both ways.
+test('the Level 3 bridge measures the same both ways', () => {
+  const m = (a, b) => parseInt(buildSteps(route(a, b).covered, a, b).steps.find((s) => /bridge/.test(s.title)).chip, 10)
+  assert.ok(Math.abs(m(AUD2, LIBRARY) - m(LIBRARY, AUD2)) <= 1)
 })
 
 // ---- the invariants, every ordered Demo pair, fastest and covered ----
@@ -123,7 +131,7 @@ test('every Demo route: entrance line, floors, lifts, names, merged walks, metre
         const hasLiftNode = steps.some((s) => /the lift/.test(s.title))
         if (hasLiftNode) assert.ok(list.some((t) => /the lift/.test(t)), `${tag}: lift step from a real lift node`)
         for (const t of list) {
-          if (/the lift/.test(t)) assert.ok(/Level \d/.test(t), `${tag}: lift step names its floors`)
+          if (/the lift/.test(t)) assert.ok(/Level \d|street level/.test(t), `${tag}: lift step names its floors`)
         }
 
         // No step mentions B9 or MMDAC unless the origin or destination is
