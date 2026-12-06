@@ -181,3 +181,10 @@ def test_aud2_door_display_sample_is_outside_auditorium_2():
     from app.fallbacks.snap import prepared_place_snap
     pos = prepared_place_snap(1000776049)["position"]
     assert pos["description"] == "Outside Auditorium 2 (Building 6A, Level 1)"
+
+
+def test_room_word_only_for_room_codes():
+    from app.services.room_matcher import room_phrase
+    assert room_phrase("Auditorium 2") == "Auditorium 2"
+    assert room_phrase("6307") == "room 6307"
+    assert room_phrase("M6109") == "room M6109"

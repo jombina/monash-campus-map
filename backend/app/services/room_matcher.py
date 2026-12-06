@@ -261,6 +261,11 @@ def landmark_name(node: str, landmark: str = "", level=None) -> str:
     return WP_NODES.get(node, {}).get("desc", node)
 
 
+def room_phrase(title: str) -> str:
+    """"room 6307" for a room code; a named place ("Auditorium 2") stands alone."""
+    return f"room {title}" if re.match(r"[A-Za-z]?\d", title) else title
+
+
 def snap_position(seen: dict):
     """Turn a vision-model sighting {roomId, landmark, level} into candidates."""
     candidates = []
@@ -276,7 +281,7 @@ def snap_position(seen: dict):
                                "building": room["building"], "level": lvl,
                                "lat": room["lat"], "lng": room["lng"],
                                "name": room["title"],
-                               "description": f"Outside room {room['title']}"})
+                               "description": f"Outside {room_phrase(room['title'])}"})
     landmark = str(seen.get("landmark", "")).strip().lower()
     level = seen.get("level")
     if landmark:
@@ -329,7 +334,7 @@ def snap_position(seen: dict):
                                    "building": room["building"], "level": lvl,
                                    "lat": room["lat"], "lng": room["lng"],
                                    "name": room["title"],
-                                   "description": f"Near room {room['title']}"})
+                                   "description": f"Near {room_phrase(room['title'])}"})
     candidates.sort(key=lambda c: -c["confidence"])
     return candidates
 
