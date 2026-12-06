@@ -66,7 +66,7 @@ export const ghostLayer = {
 }
 
 export const floorFilter = (building, floor) => ['all', ['==', ['get', 'building'], building ?? NONE], ['==', ['get', 'floor'], floor ?? -99]]
-export const roomColor = (code) => ['case', ['==', ['get', 'code'], code ?? NONE], TARGET, ['match', ['get', 'kind'], 'elevator', '#D6F5E8', 'stairs', '#D6F5E8', '#F5F2FF']]
+export const roomColor = (code) => ['case', ['==', ['get', 'code'], code ?? NONE], TARGET, ['match', ['get', 'kind'], 'elevator', '#22d3ee', 'stairs', '#475569', '#f5f2ff']]
 
 export const roomLayers = [
   {
@@ -75,11 +75,11 @@ export const roomLayers = [
     source: 'rooms',
     filter: floorFilter(null, null),
     paint: {
-      'fill-color': ['case', ['==', ['get', 'code'], ['literal', NONE]], TARGET, ['match', ['get', 'kind'], 'elevator', '#D6F5E8', 'stairs', '#D6F5E8', '#F5F2FF']],
-      'fill-opacity': 0.95,
+      'fill-color': ['case', ['==', ['get', 'code'], ['literal', NONE]], TARGET, ['match', ['get', 'kind'], 'elevator', '#22d3ee', 'stairs', '#475569', '#f5f2ff']],
+      'fill-opacity': 0.92,
     },
   },
-  { id: 'rooms-line', type: 'line', source: 'rooms', filter: floorFilter(null, null), paint: { 'line-color': '#9AA8E8', 'line-width': 0.8 } },
+  { id: 'rooms-line', type: 'line', source: 'rooms', filter: floorFilter(null, null), paint: { 'line-color': '#334155', 'line-width': 1.2 } },
   {
     id: 'rooms-label',
     type: 'symbol',
@@ -87,7 +87,7 @@ export const roomLayers = [
     minzoom: 17,
     filter: floorFilter(null, null),
     layout: { 'text-field': ['get', 'code'], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-padding': 1, 'symbol-placement': 'point' },
-    paint: { 'text-color': '#3C6090', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.2 },
+    paint: { 'text-color': '#0f172a', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 },
   },
 ]
 
