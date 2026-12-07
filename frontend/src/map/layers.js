@@ -101,7 +101,7 @@ export const originRoomLayers = roomLayers.map((l) => ({
   ...l,
   id: `${l.id}-origin`,
   // Label copies never collide with the destination floor's labels.
-  layout: l.type === 'symbol' ? { ...l.layout, 'text-size': ['interpolate', ['linear'], ['zoom'], 15.8, 8, 18, 10] } : l.layout,
+  layout: l.type === 'symbol' ? { ...l.layout, 'text-size': ['interpolate', ['linear'], ['zoom'], 15.8, 8, 18, 10] } : (l.layout ?? {}),
   paint: l.type === 'symbol'
     ? { ...l.paint, 'text-color': '#334155' }
     : l.type === 'fill'
