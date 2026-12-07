@@ -12,6 +12,17 @@ def test_find_room_exact(client):
     assert body["matchQuality"] == "exact"
 
 
+def test_find_room_m_code_only_room(client):
+    body = client.get("/find-room", params={"code": "6307"}).json()
+    assert body["roomId"] == "6A-3-M6307"
+    assert body["matchQuality"] == "mcode"
+
+
+def test_find_room_plain_code_beats_m_code(client):
+    body = client.get("/find-room", params={"code": "6117"}).json()
+    assert body["roomId"] == "6A-1-6117A"
+
+
 def test_find_room_not_found(client):
     r = client.get("/find-room", params={"code": "zzz-no-such-room-9999"})
     assert r.status_code == 404

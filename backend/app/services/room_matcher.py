@@ -90,6 +90,10 @@ def find_room(code: str):
                 return min(s, 0.89)
             cands.sort(key=rank, reverse=True)
             return cands[0], rank(cands[0]), "digit", _alternates(cands)
+        # Some rooms exist only under their MazeMap M-code: '6307' -> 'M6307'
+        for r in ROOMS:
+            if r["title"].lower() == "m" + digits:
+                return r, 0.9, "mcode", []
 
     # 4. number not in index: nearest numbered room in the same building+level
     if digits:
