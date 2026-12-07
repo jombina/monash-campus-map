@@ -776,3 +776,49 @@ def test_ask_no_route_and_no_reply_still_fails(
     model([{"tools": [("getWeather", {})]}])
     body = client.post("/ask", data={"text": "how to go Library?"}).json()
     assert body["ok"] is False
+
+
+def test_ask_no_route_names_start_first(client, weather, mazemap_paths,
+                                        model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "Library"}),
+                   ("findPlace", {"text": "6304"})]},
+        {"reply": _json_reply("fastest", "5 minutes!")},
+    ])
+    body = client.post("/ask", data={
+        "text": "how do I get from the Library to room 6304"}).json()
+    assert body["reply"].startswith("Library Learning & Commons to 6304.")
+
+
+def test_ask_no_route_reversed_tool_order_keeps_start_first(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "6304"}),
+                   ("findPlace", {"text": "Library"})]},
+        {"reply": _json_reply("fastest", "5 minutes!")},
+    ])
+    body = client.post("/ask", data={
+        "text": "how do I get from the Library to room 6304"}).json()
+    assert body["reply"].startswith("Library Learning & Commons to 6304.")
+
+
+def test_ask_no_route_order_without_from_follows_question(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "6307"}),
+                   ("findPlace", {"text": "Library"})]},
+        {"reply": _json_reply("fastest", "5 minutes!")},
+    ])
+    body = client.post("/ask", data={"text": "Library to 6307?"}).json()
+    assert body["reply"].startswith("Library Learning & Commons to 6307")
+    assert "M6307" not in body["reply"]
+
+
+def test_ask_one_place_no_route_names_it(client, weather, mazemap_paths,
+                                         model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "Library"})]},
+        {"reply": _json_reply("fastest", "2 minutes!")},
+    ])
+    body = client.post("/ask", data={"text": "where is the Library"}).json()
+    assert body["reply"].startswith("Found Library Learning & Commons.")

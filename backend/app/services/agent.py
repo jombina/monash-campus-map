@@ -204,7 +204,7 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
         trace.append({"step": "answer", "source": "route-template", "ms": 0})
     elif _state.get("fastest") is None and _state.get("covered") is None             and _state.get("found"):
         # no route was planned, so the model's minutes or shelter claims are guesses
-        chosen, reply = None, _no_route_reply(_state["found"])
+        chosen, reply = None, _no_route_reply(_state["found"], question)
         trace.append({"step": "answer", "source": "no-route", "ms": 0})
 
     out = _payload(reply=reply, speak=speak, trace=trace, chosen=chosen,
@@ -217,12 +217,57 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
     return out
 
 
-def _no_route_reply(found: list) -> str:
-    names = list(dict.fromkeys(found))
+def _no_route_reply(found: list, question: str = "") -> str:
+    names = _start_first(list(dict.fromkeys(name for name, _ in found)),
+                         found, question)
     if len(names) >= 2:
         return f"{names[0]} to {names[1]}. Tap Find route to see the way."
     return (f"Found {names[0]}. Tell me where you are starting from, "
             "or tap Find route to see the way.")
+
+
+def _start_first(names: list, found: list, question: str) -> list:
+    """Put the start before the destination; tool-call order is arbitrary.
+
+    Uses the model's planRoute from/to when it made one, else where each
+    place sits in the question around the word "from". Unknown keeps order.
+    """
+    if len(names) < 2:
+        return names
+    queries = {}
+    for name, text in found:
+        queries.setdefault(name, set()).update({name.lower(), text.lower()})
+
+    def is_(name, arg):
+        return bool(arg) and str(arg).strip().lower() in queries[name]
+
+    start, dest = _state.get("asked_from"), _state.get("asked_to")
+    for name in names:
+        if is_(name, start):
+            return [name] + [n for n in names if n != name]
+    for name in names:
+        if is_(name, dest):
+            return [n for n in names if n != name] + [name]
+
+    q = question.lower()
+
+    def pos(name):
+        hits = [q.find(t) for t in queries[name] if t and q.find(t) >= 0]
+        return min(hits) if hits else -1
+
+    m = re.search(r"from", q)
+    if m:
+        after = [n for n in names if pos(n) >= m.end()]
+        if after:
+            first = min(after, key=pos)
+            return [first] + [n for n in names if n != first]
+        before = [n for n in names if 0 <= pos(n) < m.start()]
+        if before:
+            return [n for n in names if n not in before] + before
+        return names
+    if all(pos(n) >= 0 for n in names):
+        return sorted(names, key=pos)
+    return names
 
 
 def _parse_answer(content: str | None) -> tuple[str | None, str]:
@@ -271,13 +316,17 @@ def _run_tool(tool_call: dict, trace: list):
         return {"error": str(e)[:200]}
     trace.append({"step": "tool", "model": model, "tool": name,
                   "ms": round((time.time() - t0) * 1000)})
+    if name == "planRoute":
+        _state["asked_from"] = args.get("from")
+        _state["asked_to"] = args.get("to")
     if name == "planRoute" and result:
         _state["fastest"] = result.get("fastest")
         _state["covered"] = result.get("covered")
         _state["from"] = result.get("from")
         _state["to"] = result.get("to")
     if name == "findPlace" and isinstance(result, dict) and result.get("name"):
-        _state.setdefault("found", []).append(result["name"])
+        _state.setdefault("found", []).append(
+            (result["name"], str(args.get("text", ""))))
     if name == "getWeather" and result:
         _state["weather"] = result
     return _compact(name, result)
