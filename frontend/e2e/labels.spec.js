@@ -65,6 +65,7 @@ test('Route labels: Aud 2 -> 6307', async ({ page }) => {
 
 test('No route: no extra labels', async ({ page }) => {
   await openApp(page, { mode: 'user' })
+  await page.waitForFunction(() => window.__naungMap?.getSource('route-labels'))
   const n = await page.evaluate(async () => (await window.__naungMap.getSource('route-labels').getData()).features.length)
   expect(n).toBe(0)
 })
