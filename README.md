@@ -16,7 +16,7 @@ Naung (Malay for "shelter") is a campus map for Monash University Malaysia. It r
 
 ### 1. Weather Shield
 
-Naung reads live MET Malaysia weather and PM2.5, then tints the map and picks the walk: quickest when clear, least open in rain or heat, least exposed in haze. When you Ask, ILMU's chat model checks the live weather too, so its answer matches the mode.
+Naung reads live MET Malaysia weather (Open-Meteo adds heat and PM2.5 readings when its free service allows), or you set the weather yourself. It then tints the map and picks the walk: quickest when clear, least open in rain or heat, least exposed in haze. When you Ask, ILMU's chat model checks the live weather too, so its answer matches the mode.
 
 <img src="docs/images/weather-modes.gif" alt="Map and recommended route change across Rain, Haze, Hot and Clear" width="320">
 
