@@ -6,7 +6,7 @@ Shade for every freshie. Walk to class covered, in rain, heat or haze.
 
 [Try it live](https://naung.onrender.com) · [User evidence](https://drive.google.com/drive/folders/1V8IyU3y8jIvLIARZ2W-NBWmfZw_8nXDL)
 
-**Code:** the web app is on the [`campus-frontend`](https://github.com/jombina/monash-campus-map/tree/campus-frontend) branch and the API on [`campus-backend`](https://github.com/jombina/monash-campus-map/tree/campus-backend). Other branches are earlier work.
+**Code:** the web app is on the [`campus-frontend`](https://github.com/jombina/naung/tree/campus-frontend) branch and the API on [`campus-backend`](https://github.com/jombina/naung/tree/campus-backend). Other branches are earlier work.
 
 Naung (Malay for "shelter") is a campus map for Monash University Malaysia. It reads the live weather and picks the walk that keeps you out of it: quickest when it is clear, least open in rain or heat, least exposed in haze. An assistant built on ILMU understands signs, timetables and rojak questions, and walks you to the room one step at a time.
 
@@ -73,7 +73,7 @@ Type or talk in English, Malay or rojak, like asking a senior. An ILMU agent cal
 ### 1. Clone
 
 ```bash
-git clone https://github.com/jombina/monash-campus-map.git
+git clone https://github.com/jombina/naung.git
 cd monash-campus-map
 ```
 
