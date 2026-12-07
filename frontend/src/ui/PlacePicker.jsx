@@ -63,6 +63,7 @@ export default function PlacePicker({ places, snapPosition, initialFrom = null, 
               key={p.key ?? p.id}
               type="button"
               onClick={() => pick(p)}
+              aria-pressed={(picking === 'from' ? from : to)?.id === p.id}
               className="btn-spring min-h-[44px] rounded-md bg-white/80 px-gutter-md flex items-center justify-between text-left"
             >
               <span className="text-label-md font-semibold text-ink truncate">{p.name}</span>

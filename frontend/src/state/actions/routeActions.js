@@ -38,7 +38,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       : await fetchOption(ends.covered).then((r) => [r, r])
     // No real geometry for this pair: keep the current map rather than draw a fake line.
     if (!fast?.fastest?.segments?.length) {
-      dispatch({ type: 'fail', notice: "Couldn't draw that walk. Try again." })
+      dispatch({ type: 'fail', notice: 'No mapped walk between these two places yet. Pick another start or end.' })
       return null
     }
     const options = { fastest: fast.fastest, covered: cov?.covered ?? null }

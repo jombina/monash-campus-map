@@ -46,7 +46,7 @@ export default function TopBar({ weather, onWeather, onLive, liveOn, count, onCl
         {...press}
         type="button"
         onClick={onClasses}
-        aria-label={count ? `Classes, ${count} items` : 'Add your timetable'}
+        aria-label={count ? `Classes, ${count} ${count === 1 ? 'class' : 'classes'}` : 'Add your timetable'}
         aria-expanded={classesOpen}
         className="btn-spring shrink-0 w-12 h-12 rounded-full bg-lavender/90 border border-white flex items-center justify-center text-periwinkle-deep"
       >
