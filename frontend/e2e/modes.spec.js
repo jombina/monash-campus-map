@@ -9,7 +9,7 @@ const ANSWERS = {
 }
 
 // Clear re-routes to the Level 1 entrance: the answer describes that walk.
-const CLEAR_ANSWER = 'Clear sky, fastest way, 27 m outside'
+const CLEAR_ANSWER = 'Clear sky, fastest way, 5 m outside'
 
 // Counts GPS calls so Demo mode can prove it never asks for the position.
 const countGps = (page) =>
