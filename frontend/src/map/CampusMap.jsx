@@ -13,7 +13,7 @@ import { createDestinationPin, createEventPins, createHereMarker, createStepMark
 import { eventLabel } from '../state/eventLabel.js'
 import { useRadarOverlay } from './useRadarOverlay.js'
 import { currentLegPoints, fitPadding, withStepStates } from './stepFocus.js'
-import { startStepMover } from './stepMover.js'
+import { settleStepMover, startStepMover } from './stepMover.js'
 import { buildingAt } from '../state/pathLegs.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
 
@@ -175,13 +175,15 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     else deckRef.current?.clear()
   }, [ready, path, altPath, steps, stepIndex, arrived, walking])
 
-  // The current step's dot loops start -> end; stops when the walk ends.
+  // The current step's dot loops start -> end; on arrival it settles at the
+  // destination.
   useEffect(() => {
-    if (!ready || !walking || arrived || !steps?.length) return
+    if (!ready || !walking || !steps?.length) return
+    if (arrived) return settleStepMover(mapRef.current, path?.at(-1))
     const cur = steps[Math.min(stepIndex, steps.length - 1)]
     const points = cur?.points?.length ? cur.points : cur?.point ? [cur.point] : null
     return startStepMover(mapRef.current, points)
-  }, [ready, walking, arrived, steps, stepIndex])
+  }, [ready, walking, arrived, steps, stepIndex, path])
 
   // Labels along the route: start, end and nearby rooms on the route's floor.
   useEffect(() => {
