@@ -95,3 +95,21 @@ def test_cache_serves_within_ttl(client, fresh_cache, monkeypatch):
     second = client.get("/weather/now").json()
     assert len(calls) == 1
     assert second == first
+
+
+def test_fallback_cached_briefly(client, fresh_cache, monkeypatch):
+    def boom():
+        raise RuntimeError("timeout")
+    monkeypatch.setattr(weather_route.openmeteo, "weather_now", boom)
+    monkeypatch.setattr(weather_route.metmalaysia, "current_forecast",
+                        lambda: {"condition": "clear"})
+    clock = [1000.0]
+    monkeypatch.setattr(weather_route.time, "time", lambda: clock[0])
+    assert client.get("/weather/now").json()["source"] == "metmalaysia"
+
+    monkeypatch.setattr(weather_route.openmeteo, "weather_now",
+                        lambda: _om_snapshot())
+    clock[0] += 30
+    assert client.get("/weather/now").json()["source"] == "metmalaysia"
+    clock[0] += weather_route.FALLBACK_TTL_S
+    assert client.get("/weather/now").json()["source"] == "open-meteo"

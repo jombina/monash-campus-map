@@ -20,7 +20,7 @@ AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 LAT = 3.0640
 LNG = 101.6000
 
-TIMEOUT_S = 5
+TIMEOUT_S = 8
 
 MINUTES_AHEAD = 120
 
