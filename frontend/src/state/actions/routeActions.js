@@ -39,7 +39,7 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
         return picked.every(Boolean) ? joinedOption(...picked) : null
       }),
     )
-    const joined = joins.filter(Boolean).reduce((a, b) => (b.openMetres < a.openMetres ? b : a), null)
+    const joined = joins.filter(Boolean).reduce((a, b) => (!a || b.openMetres < a.openMetres ? b : a), null)
     const best = covered ?? fastest
     return joined && joined.openMetres < (best?.openMetres ?? Infinity) ? joined : covered
   }
