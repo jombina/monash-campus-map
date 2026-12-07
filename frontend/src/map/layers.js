@@ -93,6 +93,22 @@ export const roomLayers = [
   },
 ]
 
+// Second copy of the room layers for the ORIGIN floor: with a route, both
+// ends of the walk show their internal layout, not just the destination.
+// These sit under the destination copy; the origin filter swaps in
+// CampusMap.jsx.
+export const originRoomLayers = roomLayers.map((l) => ({
+  ...l,
+  id: `${l.id}-origin`,
+  // Label copies never collide with the destination floor's labels.
+  layout: l.type === 'symbol' ? { ...l.layout, 'text-size': ['interpolate', ['linear'], ['zoom'], 15.8, 8, 18, 10] } : l.layout,
+  paint: l.type === 'symbol'
+    ? { ...l.paint, 'text-color': '#334155' }
+    : l.type === 'fill'
+      ? { ...l.paint, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15.8, 0, 16.6, 0.75] }
+      : { ...l.paint, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.8, 0, 16.6, 0.8] },
+}))
+
 const lineLayout = { 'line-cap': 'round', 'line-join': 'round' }
 
 // The option not picked, drawn faintly under the chosen route.

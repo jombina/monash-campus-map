@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import campusBuildings from '../data/campusBuildings.json'
 import { BASEMAP_STYLE, CAMPUS_CENTER } from '../data/campusView.js'
-import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, roomColor, roomLayers, routeLayers, routePaint, solidFilter, stepMoverLayers } from './layers.js'
+import { altRouteLayer, buildingLabelLayer, buildingLayers, floorFilter, ghostFilter, ghostLayer, glowFilter, originRoomLayers, roomColor, roomLayers, routeLayers, routePaint, solidFilter, stepMoverLayers } from './layers.js'
 import { routePalette } from './weatherPalette.js'
 import { applyAtmosphere } from './atmosphere.js'
 import { addRouteLabelLayers, setRouteLabels } from './routeLabelLayer.js'
@@ -60,6 +60,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       instance.addSource('route', { type: 'geojson', data: routeLines([]) })
       instance.addSource('route-alt', { type: 'geojson', data: routeLines([]) })
       roomLayers.forEach((l) => instance.addLayer(l))
+      originRoomLayers.forEach((l) => instance.addLayer(l))
       buildingLayers.forEach((l) => instance.addLayer(l))
       instance.addLayer(ghostLayer)
       instance.addLayer(altRouteLayer)
@@ -108,6 +109,16 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       : floorFilter(target?.building, target?.level)
     for (const id of ['rooms-fill', 'rooms-line', 'rooms-label']) map.setFilter(id, onFloor)
     map.setPaintProperty('rooms-fill', 'fill-color', roomColor(target?.name))
+    // The origin floor shows its layout too (fainter copy), so both ends of
+    // the walk read as indoor space; while walking the current step's floor
+    // already leads, so the origin copy follows the route start.
+    const originPt = path?.[0] ?? null
+    const originBuilding = originPt ? buildingAt(originPt.lng, originPt.lat, originPt.floor) : null
+    const originFloor = originPt?.floor ?? from?.level
+    const originOnFloor = originBuilding && originFloor != null
+      ? floorFilter(originBuilding, originFloor)
+      : floorFilter(from?.building, from?.level)
+    for (const id of ['rooms-fill-origin', 'rooms-line-origin', 'rooms-label-origin']) map.setFilter(id, originOnFloor)
 
     if (path?.length > 1 && steps?.length) {
       markers.push(...createStepMarkers(map, steps, path, stepIndex, arrived))
