@@ -58,12 +58,13 @@ def test_asr_iphone_m4a_passes_metadata(client, with_key, monkeypatch):
 
 def test_asr_no_language_param_sent(client, with_key, monkeypatch):
     """English/Malay/Mandarin mixing: ILMU gets only the file, no language field."""
-    import requests
-
     import app.clients.ilmu_asr as ia
+    import app.clients.ilmu_keys as ik
     calls = {}
 
     class Resp:
+        status_code = 200
+
         def raise_for_status(self):
             pass
 
@@ -74,8 +75,7 @@ def test_asr_no_language_param_sent(client, with_key, monkeypatch):
         calls.update(url=url, files=files, data=data)
         return Resp()
 
-    monkeypatch.setattr(ia.requests, "post", fake_post)
-    monkeypatch.setenv("ILMU_API_KEY", "k")
+    monkeypatch.setattr(ik.requests, "post", fake_post)
     ia.transcribe(WAV_BYTES, filename="clip.webm", content_type="audio/webm")
     assert calls["files"]["file"][0] == "clip.webm"
     assert "language" not in (calls["data"] or {})

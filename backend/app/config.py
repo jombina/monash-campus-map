@@ -13,6 +13,8 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 API_KEY = os.environ.get("ILMU_API_KEY", "")
+# Teammate key used when the first one runs out of credit or is refused.
+API_KEY_2 = os.environ.get("ILMU_API_KEY_2", "")
 BASE_URL = os.environ.get("ILMU_BASE_URL", "https://api.ilmu.ai/v1")
 
 VISION_MODEL = "ilmu-vision-v1.3"
@@ -32,8 +34,12 @@ MAZEMAP_CAMPUS_ID = 415
 MAZEMAP_TIMEOUT_S = 10
 
 
+def api_keys() -> list[str]:
+    return [k for k in (API_KEY, API_KEY_2) if k]
+
+
 def has_api_key() -> bool:
-    return bool(API_KEY)
+    return bool(api_keys())
 
 
 # Usage log (User mode). Read at call time so tests and deploys can switch

@@ -19,9 +19,10 @@ def client():
 @pytest.fixture
 def fake_key(monkeypatch):
     """Provide a fake API key so client code paths are reachable."""
-    monkeypatch.setenv("ILMU_API_KEY", "test-key")
-    # reset cached clients so they pick up the env var
-    import app.clients.ilmu_chat as ic
-    ic._client = None
+    from app import config
+    import app.clients.ilmu_keys as ik
+    monkeypatch.setattr(config, "API_KEY", "test-key")
+    monkeypatch.setattr(config, "API_KEY_2", "")
+    ik._clients.clear()
     yield
-    ic._client = None
+    ik._clients.clear()

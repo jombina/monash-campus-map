@@ -4,31 +4,25 @@ import json
 import re
 import time
 
-import openai
-
 from app import config
+from app.clients import ilmu_keys
 
-_client = None
 
-
-def _get_client():
-    global _client
-    if _client is None:
-        if not config.has_api_key():
-            raise RuntimeError("ILMU_API_KEY not configured")
-        _client = openai.OpenAI(api_key=config.API_KEY, base_url=config.BASE_URL)
-    return _client
+def _create(**kw):
+    if not config.has_api_key():
+        raise RuntimeError("ILMU_API_KEY not configured")
+    return ilmu_keys.chat_create(**kw)
 
 
 def chat(prompt: str, max_tokens: int = 2000, trace: list | None = None,
          step: str = "chat") -> str:
     """Run a text prompt through the chat model, return the raw reply."""
     t0 = time.time()
-    r = _get_client().chat.completions.create(
+    r = _create(
         model=config.CHAT_MODEL,
         messages=[{"role": "user", "content": prompt}],
         max_tokens=max_tokens,
-        timeout=timeout or config.CHAT_TIMEOUT_S,
+        timeout=config.CHAT_TIMEOUT_S,
     )
     raw = r.choices[0].message.content
     if trace is not None:
@@ -48,12 +42,12 @@ def chat_with_tools(tools: list | None, messages: list,
     {"role": "tool", "tool_call_id", "content"}. `tools=None` forces a plain
     text answer (no more tool calls). Raises on transport/API errors.
     """
-    r = _get_client().chat.completions.create(
+    r = _create(
         model=config.CHAT_MODEL,
         messages=messages,
         tools=tools,
         max_tokens=max_tokens,
-        timeout=config.CHAT_TIMEOUT_S,
+        timeout=timeout or config.CHAT_TIMEOUT_S,
     )
     msg = r.choices[0].message
     out = {"role": "assistant", "content": msg.content, "tool_calls": []}
@@ -79,7 +73,7 @@ def chat_vision(prompt: str, image_b64: str, max_tokens: int = 2000,
              "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
         ],
     }]
-    r = _get_client().chat.completions.create(
+    r = _create(
         model=config.VISION_MODEL, messages=messages,
         max_tokens=max_tokens, timeout=config.CHAT_TIMEOUT_S)
     raw = r.choices[0].message.content

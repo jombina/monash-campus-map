@@ -1,8 +1,7 @@
 """ILMU embeddings (BGE-M3) and rerank (bge-reranker) calls."""
 
-import requests
-
 from app import config
+from app.clients import ilmu_keys
 
 
 def embed(texts):
@@ -11,10 +10,9 @@ def embed(texts):
         raise RuntimeError("ILMU_API_KEY not configured")
     if isinstance(texts, str):
         texts = [texts]
-    resp = requests.post(
+    resp = ilmu_keys.post(
         f"{config.BASE_URL}/embeddings",
-        headers={"Authorization": f"Bearer {config.API_KEY}",
-                 "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         json={"model": config.EMBED_MODEL, "input": texts},
         timeout=config.EMBED_TIMEOUT_S,
     )
@@ -42,10 +40,9 @@ def rerank(query: str, documents: list, top_n: int | None = None,
     }
     if top_n is not None:
         payload["top_n"] = top_n
-    resp = requests.post(
+    resp = ilmu_keys.post(
         f"{config.BASE_URL}/rerank",
-        headers={"Authorization": f"Bearer {config.API_KEY}",
-                 "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         json=payload,
         timeout=config.EMBED_TIMEOUT_S,
     )

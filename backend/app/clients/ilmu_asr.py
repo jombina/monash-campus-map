@@ -1,8 +1,7 @@
 """ILMU ASR (speech-to-text) call."""
 
-import requests
-
 from app import config
+from app.clients import ilmu_keys
 
 
 def transcribe(audio_bytes: bytes, filename: str = "audio.webm",
@@ -10,9 +9,8 @@ def transcribe(audio_bytes: bytes, filename: str = "audio.webm",
     """Transcribe audio bytes; return the text. Raises on HTTP errors."""
     if not config.has_api_key():
         raise RuntimeError("ILMU_API_KEY not configured")
-    resp = requests.post(
+    resp = ilmu_keys.post(
         f"{config.BASE_URL}/audio/transcriptions",
-        headers={"Authorization": f"Bearer {config.API_KEY}"},
         files={"file": (filename, audio_bytes, content_type)},
         data={"model": config.ASR_MODEL},
         timeout=config.AUDIO_TIMEOUT_S,

@@ -1,8 +1,7 @@
 """ILMU TTS (text-to-speech) call."""
 
-import requests
-
 from app import config
+from app.clients import ilmu_keys
 
 
 def synthesize(text: str, voice: str = "voice_1", language: str = "en",
@@ -18,10 +17,9 @@ def synthesize(text: str, voice: str = "voice_1", language: str = "en",
         "speed": speed,
         "response_format": response_format,
     }
-    resp = requests.post(
+    resp = ilmu_keys.post(
         f"{config.BASE_URL}/audio/speech",
-        headers={"Authorization": f"Bearer {config.API_KEY}",
-                 "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         json=payload,
         timeout=config.AUDIO_TIMEOUT_S,
     )
