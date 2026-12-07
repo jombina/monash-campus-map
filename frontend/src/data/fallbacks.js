@@ -32,9 +32,17 @@ export const preparedAud2Snap = () => {
   return snapAt({ name: aud2.name, building: aud2.building, level: aud2.level, lat: aud2.lat, lng: aud2.lng, description: "Outside Auditorium 2 (Building 6A, Level 1)" })
 }
 
-const nextOn = (now, weekday, hour) => {
+// The class's next date: today while it has not ended yet, else next week.
+const classDay = (now, weekday, endHour) => {
   const d = new Date(now)
-  d.setDate(d.getDate() + ((weekday - d.getDay() + 7) % 7 || 7))
+  const ahead = (weekday - d.getDay() + 7) % 7
+  const endedToday = ahead === 0 && d.getHours() >= endHour
+  d.setDate(d.getDate() + (endedToday ? 7 : ahead))
+  return d
+}
+
+const at = (day, hour) => {
+  const d = new Date(day)
   d.setHours(hour, 0, 0, 0)
   return d.toISOString()
 }
@@ -56,7 +64,7 @@ export const preparedTimetable = (now = new Date()) => {
     return {
       unitCode, unitName: type, type, room, day, placeId,
       startTime: `${hh(from)}:00`, endTime: `${hh(to)}:00`,
-      start: nextOn(now, weekday, from), end: nextOn(now, weekday, to),
+      start: at(classDay(now, weekday, to), from), end: at(classDay(now, weekday, to), to),
       building: p.building, level: p.level, lat: p.lat, lng: p.lng, resolved: true,
     }
   })
