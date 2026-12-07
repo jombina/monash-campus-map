@@ -3,7 +3,7 @@ import { openApp, shot } from './helpers.js'
 
 // A failed call says so; only the prepared inputs answer offline, in Demo mode.
 const SAMPLE = 'public/samples/timetable.png'
-const UNREACHABLE = "Couldn't reach the server, try again"
+const UNREACHABLE = 'The server is waking up, this can take up to a minute. Try again shortly.'
 // The longest shape the backend sends: a sentence plus 120 characters of detail.
 const LONG = `ILMU is unreachable, so I can't answer that right now. (${'HTTPSConnectionPool_'.repeat(6)})`
 const OTHER = { name: 'other.png', mimeType: 'image/png', buffer: Buffer.from('not the sample') }
@@ -79,8 +79,8 @@ test('Demo offline: named places still route, another question does not', async 
   await typeAsk(page, 'Any food nearby?')
   await expect(page.getByTestId('ask-notice')).toHaveText(UNREACHABLE)
   await page.getByLabel('Ask a question').fill('Aud 2 to Library?')
+  // Both places named: routes at once, no Find route step.
   await page.getByRole('button', { name: 'Send question' }).click()
-  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
 })
 

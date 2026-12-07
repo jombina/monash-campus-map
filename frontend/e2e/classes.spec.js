@@ -82,7 +82,7 @@ test('Unread: Add opens the editor with the read text, delete removes a class', 
   await expect(page.getByLabel('Unit code')).toHaveValue('FIT1047')
   await sheetFits(page)
   await shot(page, 'classes-add-unread')
-  await page.getByLabel('Day').selectOption('Friday')
+  await page.getByLabel('Day', { exact: true }).selectOption('Friday')
   await page.getByLabel('Start time').fill('14:00')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByTestId('unread-notice')).toContainText("1 class couldn't be read")
