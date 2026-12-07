@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coveredWaypoint, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from './coveredWaypoint.js'
+import { coveredWaypoint, leastOpenLeg, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from './coveredWaypoint.js'
 import { places, LIBRARY_L3 } from '../data/places.js'
 
 const GUARD = { id: '1001888937', name: 'Guard House', sub: 'Outdoor', building: null, lat: 3.064866, lng: 101.600948, level: 1 }
@@ -41,4 +41,12 @@ test('Guard House to and from B6 goes in through B3 and over the Level 3 bridge'
     assert.equal(coveredWaypoint(guard, ROOM_6307), B3_LEVEL3_BRIDGE_END)
     assert.equal(coveredWaypoint(ROOM_6307, guard), B3_LEVEL3_BRIDGE_END)
   }
+})
+
+test('each leg keeps the option with fewer open metres', () => {
+  const out = { segments: [seg([[0, 0], [1, 0]], 72, 0, false)], openMetres: 72 }
+  const inside = { segments: [seg([[0, 0], [1, 0]], 90, 3, true)], openMetres: 0 }
+  assert.equal(leastOpenLeg({ fastest: out, covered: inside }), inside)
+  assert.equal(leastOpenLeg({ fastest: inside, covered: null }), inside)
+  assert.equal(leastOpenLeg(null), null)
 })

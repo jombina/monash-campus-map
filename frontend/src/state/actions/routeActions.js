@@ -3,7 +3,7 @@ import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 import { optionEnds } from '../libraryEntrance.js'
 import { routableOrigin } from '../routableOrigin.js'
-import { coveredWaypoint, joinedOption } from '../coveredWaypoint.js'
+import { coveredWaypoint, joinedOption, leastOpenLeg } from '../coveredWaypoint.js'
 import { sampleRouteFor } from '../../data/sampleRoutes.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
@@ -32,8 +32,10 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     const via = coveredWaypoint(from, to)
     if (!via || sampleRouteFor(from.id, to.id)) return covered
     const [a, b] = await Promise.all([fetchOption({ from, to: via }), fetchOption({ from: via, to })])
-    if (!a?.fastest?.segments?.length || !b?.fastest?.segments?.length) return covered
-    const joined = joinedOption(a.fastest, b.fastest)
+    const legA = leastOpenLeg(a)
+    const legB = leastOpenLeg(b)
+    if (!legA || !legB) return covered
+    const joined = joinedOption(legA, legB)
     const best = covered ?? fastest
     return joined.openMetres < (best?.openMetres ?? Infinity) ? joined : covered
   }

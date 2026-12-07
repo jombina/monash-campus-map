@@ -40,6 +40,13 @@ export function joinLegs(first, second) {
   return [...a, ...b]
 }
 
+// A leg's option with the fewest open metres: a leg's own Fastest can drop
+// to the ground and walk outside where its Covered stays indoors.
+export function leastOpenLeg(res) {
+  const ok = [res?.covered, res?.fastest].filter((o) => o?.segments?.length)
+  return ok.reduce((a, b) => (b.openMetres < a.openMetres ? b : a), ok[0] ?? null)
+}
+
 const round1 = (m) => Math.round(m * 10) / 10
 
 // One covered option from two /route fastest options, summed like the
