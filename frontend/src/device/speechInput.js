@@ -51,7 +51,14 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
         Promise.resolve(recording?.stop() ?? null).then((audio) => resolve({ ...outcome, audio }))
       }
     }
-    const ended = () => finish(denied ? 'denied' : heard.trim() ? null : 'silent')
+    // Safari stops recognition at once when the recorder holds the mic. With
+    // no words yet, keep recording: Done or the timeout sends the clip to
+    // speech to text instead.
+    const ended = () => {
+      if (denied) return finish('denied')
+      if (heard.trim()) return finish()
+      if (!recording) finish('silent')
+    }
     // stop(send): cancel drops the question, send asks with what was heard.
     active = { stop: (send = false) => finish(send ? null : 'stopped') }
 
