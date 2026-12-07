@@ -7,6 +7,9 @@ import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 // locate sheet ("Where are you now?") opens instead. The photo fallback is
 // run by the caller through the existing snap flow.
 
+// An outdoor spot has no block to name, so the toast names the spot.
+const nearLabel = (p) => (p.building && p.building !== 'Outdoor' ? p.building : p.name)
+
 export function makeLocateActions(dispatch) {
   const locateMe = async () => {
     dispatch({ type: 'busy', busy: 'locate' })
@@ -23,7 +26,7 @@ export function makeLocateActions(dispatch) {
           level: near.level,
           building: near.building,
         },
-        notice: `You're near ${near.building ?? near.name}`,
+        notice: `You're near ${nearLabel(near)}`,
       })
       return { status: 'placed', place: near }
     }
@@ -35,7 +38,7 @@ export function makeLocateActions(dispatch) {
   // Manual pick from the locate sheet doubles as the snapped position so the
   // route flows treat it like any other origin.
   const choosePlace = (place) => {
-    dispatch({ type: 'locate', position: place, notice: `You're near ${place.building ?? place.name}` })
+    dispatch({ type: 'locate', position: place, notice: `You're near ${nearLabel(place)}` })
     return place
   }
 
