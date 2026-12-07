@@ -372,14 +372,14 @@ def test_ask_answer_cached_no_new_chat_calls(client, weather, mazemap_paths,
     assert r2.json()["reply"] == r1.json()["reply"]
 
 
-def test_ask_max_three_chat_calls(client, weather, mazemap_paths, model,
+def test_ask_max_twenty_chat_calls(client, weather, mazemap_paths, model,
                                   embeddings, tts):
-    """The model keeps requesting tools — the loop still stops at 3 calls
+    """The model keeps requesting tools — the loop still stops at 20 calls
     (and with no reply produced, the answer is an honest ok=false)."""
-    m = model([{"tools": [("getWeather", {})]}] * 5)
+    m = model([{"tools": [("getWeather", {})]}] * 25)
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
-    assert m.calls == 3
+    assert m.calls == 20
     body = r.json()
     assert body.get("ok") is False
 

@@ -35,7 +35,7 @@ from app.services import answer_cache, place_finder
 
 # ILMU credit budget per /ask request: at most 3 chat completions — 2 rounds
 # of tool calls, then the model must answer.
-_MAX_CHAT_CALLS = 3
+_MAX_CHAT_CALLS = 20
 _MAX_TOKENS = 300
 
 # Route plan and weather captured from the tool rounds of the current run,
