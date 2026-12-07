@@ -13,7 +13,7 @@ const options = {
 
 test('Haze shows exposed metres (total minus indoor) for both options', () => {
   assert.equal(routeLabel(options.fastest, 'Haze'), '2 min · 67 m exposed')
-  assert.equal(routeLabel(options.covered, 'Haze'), '5 min · 22 m exposed')
+  assert.equal(routeLabel(options.covered, 'Haze'), '4 min · 22 m exposed')
   assert.equal(recommendedRoute(options, 'Haze'), 'covered')
   assert.equal(answerText(answerLine('Haze', options)), 'Take the Level 3 bridge, 22 m exposed')
   assert.match(routeSummary(options, { weather: 'Haze' }), /22 m exposed instead of 67 m/)

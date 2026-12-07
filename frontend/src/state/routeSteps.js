@@ -7,6 +7,7 @@ import { joinPath, walkPlan, metresBetween, buildingAt } from './pathLegs.js'
 import { withBridge, entranceSide } from './routeGeometry.js'
 import { stepUnits } from './stepPlan.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
+import { applyStepWording } from './stepWording.js'
 
 export { withBridge }
 
@@ -136,7 +137,7 @@ export function buildSteps(option, fromPlace, toPlace) {
     else if (side) steps.push(step(icon, capital(entrance), null, 'lavender', end, []))
     steps.push(step(icon, `Arrive at ${name}`, placeSub(to.sub) ?? null, 'lavender', end, [end]))
   }
-  return { steps, path }
+  return { steps: applyStepWording(steps, option.stepWording), path }
 }
 
 // A graph-style /route response (waypoint fallback) becomes one option.

@@ -53,14 +53,15 @@ test('Auditorium 2 -> Library entrance (fastest): a walk, no lift, across the op
   assert.ok(!steps.some((s) => /lift/.test(s.title)), 'no lift on the street-level walk')
 })
 
-test('Auditorium 2 -> Library (covered): lift up, the B6A corridor, the bridge into B7, arrive', () => {
+test('Auditorium 2 -> Library (covered): lift up, the B6A corridor, the bridge into B9, left twice, arrive', () => {
   const res = route(AUD2, LIBRARY)
   const { steps } = buildSteps(res.covered, AUD2, LIBRARY)
   assert.deepEqual(titles(steps), [
     'Leave Auditorium 2 on Level 1 and take the lift up in B6A to reach Level 3',
     'Walk 35 m along the B6A Level 3 corridor',
-    'Cross the Level 3 bridge into the Library (B7)',
-    'Walk 23 m, the Library entrance is on your left',
+    'Cross the Level 3 bridge into Building 9',
+    'Turn left, then left again between 9307 and 9308',
+    'Walk 26 m, the Library entrance is on your left',
     'Arrive at Library',
   ])
 })
