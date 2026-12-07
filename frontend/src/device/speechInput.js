@@ -14,6 +14,9 @@ export const canListen = () => !!Recognition()
 
 let active = null
 
+// Quiet time after a final result before the question is sent.
+const PAUSE_MS = 2000
+
 // onPartial(text) fires with the joined interim transcript on every result,
 // so the UI can show the words while they are still being spoken.
 export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
@@ -28,10 +31,12 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
     let recording = null
     let rec = null
     let timer = null
+    let pause = null
     const finish = (error = null) => {
       if (done) return
       done = true
       clearTimeout(timer)
+      clearTimeout(pause)
       active = null
       try {
         rec?.abort()
@@ -54,6 +59,7 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
       const current = new R()
       rec = current
       current.lang = 'en-MY'
+      current.continuous = true
       current.interimResults = true
       current.maxAlternatives = 1
       current.onresult = (e) => {
@@ -64,7 +70,11 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
         }
         heard = text
         onPartial(text.trim())
-        if (e.results[e.results.length - 1]?.isFinal) finish()
+        // Safari marks the first words final at once, so a final result only
+        // starts a short pause; the question ends on Done, the pause, or the
+        // overall timeout.
+        clearTimeout(pause)
+        if (e.results[e.results.length - 1]?.isFinal) pause = setTimeout(() => finish(), PAUSE_MS)
       }
       current.onerror = (e) => {
         const notAllowed = e?.error === 'not-allowed' || e?.error === 'service-not-allowed'

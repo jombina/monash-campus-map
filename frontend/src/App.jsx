@@ -248,7 +248,7 @@ export default function App({ mode, onSwitchMode }) {
     talkTo('tap')
     setAskPhase('listening')
     const run = ++askRunRef.current
-    listenOnce(9000, setHeard).then(async ({ text: browserText, error, audio }) => {
+    listenOnce(15000, setHeard).then(async ({ text: browserText, error, audio }) => {
       let text = browserText
       let asrFailure = ''
       if (audio) {
