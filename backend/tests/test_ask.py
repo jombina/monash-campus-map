@@ -699,3 +699,44 @@ def test_metmalaysia_failure_raises(monkeypatch):
     monkeypatch.setattr(mm.requests, "get", fake_get)
     with pytest.raises(RuntimeError):
         mm.current_forecast()
+
+
+# --- one tool per round: the final round still asks for planRoute ---
+
+def _one_tool_per_round_script():
+    return [
+        {"tools": [("getWeather", {})]},
+        {"tools": [("findPlace", {"text": "Library"})]},
+        {"tools": [("planRoute", {"from": "Auditorium 2", "to": "Library"})]},
+    ]
+
+
+def test_ask_final_round_tool_call_answers_from_route_rain(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    m = model(_one_tool_per_round_script())
+    r = client.post("/ask", data={"text": "Hujan, how to go Library tak basah?"})
+    body = r.json()
+    assert body.get("ok") is not False
+    assert m.calls == 3
+    assert body["chosen"] == "covered"
+    assert body["options"]["covered"]["segments"]
+    assert body["reply"].startswith("Hujan now. Take the covered way to")
+    assert _get_trace(body, "answer")["source"] == "route-template"
+
+
+def test_ask_final_round_tool_call_answers_from_route_clear(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    weather["set"](FORECAST_CLEAR)
+    model(_one_tool_per_round_script())
+    body = client.post("/ask", data={"text": "how to go Library?"}).json()
+    assert body["chosen"] == "fastest"
+    assert body["reply"].startswith("Take the fastest way to")
+
+
+def test_ask_no_route_and_no_reply_still_fails(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    model([{"tools": [("getWeather", {})]},
+           {"tools": [("getWeather", {})]},
+           {"tools": [("getWeather", {})]}])
+    body = client.post("/ask", data={"text": "how to go Library?"}).json()
+    assert body["ok"] is False

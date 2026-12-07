@@ -31,7 +31,7 @@ import time
 
 from app import config
 from app.clients import ilmu_chat, metmalaysia
-from app.services import answer_cache, place_finder
+from app.services import answer_cache, place_finder, route_answer
 
 # ILMU credit budget per /ask request: at most 3 chat completions — 2 rounds
 # of tool calls, then the model must answer.
@@ -165,8 +165,10 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
             continue
 
         if last_round:
-            # tool calls on the final round: answer with whatever text the
-            # model produced — never a fourth chat call.
+            # tool calls on the final round: run them (no fourth chat call),
+            # then answer from the route state below.
+            for tc in msg["tool_calls"]:
+                _run_tool(tc, trace)
             chosen, reply = _parse_answer(msg["content"])
             break
 
@@ -179,7 +181,12 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
             })
 
     if not reply:
-        raise RuntimeError("model returned no reply text")
+        built = route_answer.build(_state.get("weather"), _state.get("fastest"),
+                                   _state.get("covered"), _state.get("to"))
+        if built is None:
+            raise RuntimeError("model returned no reply text")
+        chosen, reply = built
+        trace.append({"step": "answer", "source": "route-template", "ms": 0})
 
     out = _payload(reply=reply, speak=speak, trace=trace, chosen=chosen,
                    fastest=_state.get("fastest"),
