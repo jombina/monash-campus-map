@@ -4,7 +4,9 @@
 
 Shade for every freshie. Walk to class covered, in rain, heat or haze.
 
-[Try it live](https://naung.onrender.com) · [User evidence](https://drive.google.com/drive/folders/1V8IyU3y8jIvLIARZ2W-NBWmfZw_8nXDL)
+[Try it live](https://naung.onrender.com) · [Watch the video](https://drive.google.com/file/d/1h9oM3DFn-5eDngUvgFbc22CcfMuUEKoc/view?usp=drivesdk) · [User evidence](https://drive.google.com/drive/folders/1V8IyU3y8jIvLIARZ2W-NBWmfZw_8nXDL)
+
+**First visit:** the API runs on a free server that sleeps when idle, so the first Ask or weather answer can take up to a minute. If it seems stuck, wait a moment and try again.
 
 **Code:** the web app is on the [`campus-frontend`](https://github.com/jombina/naung/tree/campus-frontend) branch and the API on [`campus-backend`](https://github.com/jombina/naung/tree/campus-backend). Other branches are earlier work.
 
