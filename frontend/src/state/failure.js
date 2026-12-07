@@ -3,3 +3,6 @@
 export const UNREACHABLE = "Couldn't reach the server, try again"
 
 export const failureMessage = (res) => res?.message || UNREACHABLE
+export const TIMED_OUT = "That took too long, try again"
+
+export const thrownFailure = (err) => (err?.name === 'TimeoutError' ? { ok: false, message: TIMED_OUT } : { ok: false })

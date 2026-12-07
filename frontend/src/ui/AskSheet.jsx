@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Sheet from './Sheet.jsx'
 import { routeLabel } from './format/routeLabel.js'
+import { afterSlowWait } from '../state/slowWait.js'
 
 // Ask sheet: listening (waveform), thinking (agent step chips from trace,
 // 150ms apart), answer card + one-tap Manglish question chips.
@@ -11,7 +12,17 @@ import { routeLabel } from './format/routeLabel.js'
 export default function AskSheet({ phase, heard, notice, answer, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
+  const [slow, setSlow] = useState(false)
   const micPhase = phase
+
+  useEffect(() => {
+    if (phase !== 'thinking') return undefined
+    const cancel = afterSlowWait(() => setSlow(true))
+    return () => {
+      cancel()
+      setSlow(false)
+    }
+  }, [phase])
 
   // Chips appear one by one, 150ms apart, while the agent thinks.
   useEffect(() => {
@@ -95,6 +106,11 @@ export default function AskSheet({ phase, heard, notice, answer, chips, suggesti
       {phase === 'thinking' && (
         <>
           <p className="text-label-md font-semibold text-ink-2">Checking campus route...</p>
+          {slow && (
+            <p data-testid="ask-still-thinking" className="text-label-sm font-semibold text-ink-2">
+              Still thinking...
+            </p>
+          )}
           <div className="flex items-center gap-gutter-xs flex-wrap">
             {(chips ?? []).slice(0, visibleChips).map((c, i) => (
               <span key={c} className={`agent-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full ${i % 3 === 2 ? 'bg-mint' : 'bg-lavender'} text-ink text-label-md font-semibold`} style={{ animationDelay: `${150 * i}ms` }}>

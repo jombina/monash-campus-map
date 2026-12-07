@@ -4,7 +4,7 @@ import { places, findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { metresFromCampus, ON_CAMPUS_M } from '../../data/campusView.js'
 import { parseAskPlaces } from '../../search/parseAskPlaces.js'
 import { parseAskWeather } from '../../search/parseAskWeather.js'
-import { failureMessage } from '../failure.js'
+import { failureMessage, thrownFailure } from '../failure.js'
 
 const askable = [...places, CANTEEN]
 const findById = (id) => askable.find((p) => p.id === id)
@@ -53,8 +53,8 @@ export function makeAskActions(dispatch, { planRoute, snapStart, setWeather }) {
     let res
     try {
       res = await ask({ text, audio })
-    } catch {
-      res = { ok: false }
+    } catch (err) {
+      res = thrownFailure(err)
     }
     if (res.ok === false) {
       // A start read from the words is still worth filling in.

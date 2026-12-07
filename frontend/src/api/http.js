@@ -1,9 +1,18 @@
 // Shared fetch helpers for the endpoint clients. No UI code lives in api/.
 
-const BASE = import.meta.env.VITE_API_BASE || ""
+const BASE = import.meta.env?.VITE_API_BASE || ""
 
 // ILMU credit is limited: every endpoint call is one try — any failure throws
 // immediately and the caller says so. No retries.
+// Our own wait ran out (the server may still be working), as opposed to a
+// network failure.
+export class TimeoutError extends Error {
+  constructor() {
+    super("timeout")
+    this.name = "TimeoutError"
+  }
+}
+
 export async function postForm(path, form, timeoutMs = 20000) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
@@ -11,6 +20,9 @@ export async function postForm(path, form, timeoutMs = 20000) {
     const res = await fetch(BASE + path, { method: "POST", body: form, signal: ctrl.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.json()
+  } catch (err) {
+    if (ctrl.signal.aborted) throw new TimeoutError()
+    throw err
   } finally {
     clearTimeout(timer)
   }
