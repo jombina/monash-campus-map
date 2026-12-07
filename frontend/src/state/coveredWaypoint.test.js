@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coveredWaypoint, leastOpenLeg, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from './coveredWaypoint.js'
+import { coveredWaypoint, coveredStops, leastOpenLeg, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END, B3_GUARD_DOOR } from './coveredWaypoint.js'
 import { places, LIBRARY_L3, nearestPlace } from '../data/places.js'
 
 const GUARD = { id: '1001888937', name: 'Guard House', sub: 'Outdoor', building: null, lat: 3.064866, lng: 101.600948, level: 1 }
@@ -57,4 +57,10 @@ test('GPS at the Guard House maps to the Guard House, so Covered goes via B3', (
   assert.equal(coveredWaypoint(here, ROOM_6307), B3_LEVEL3_BRIDGE_END)
   // "Where am I" relabels sub as "Level 1"; the start must stay outdoor.
   assert.equal(coveredWaypoint({ ...here, sub: 'Level 1', lat: 3.06487, lng: 101.60094 }, ROOM_6307), B3_LEVEL3_BRIDGE_END)
+})
+
+test('Covered tries the Guard House door first from the Guard House, last when ending there', () => {
+  assert.deepEqual(coveredStops(GUARD, ROOM_6307), [[B3_LEVEL3_BRIDGE_END], [B3_GUARD_DOOR, B3_LEVEL3_BRIDGE_END]])
+  assert.deepEqual(coveredStops(ROOM_6307, GUARD), [[B3_LEVEL3_BRIDGE_END], [B3_LEVEL3_BRIDGE_END, B3_GUARD_DOOR]])
+  assert.deepEqual(coveredStops(FIELD, LIBRARY_L3), [])
 })

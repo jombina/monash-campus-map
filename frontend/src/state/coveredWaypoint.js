@@ -6,21 +6,34 @@ import { metresBetween } from './pathLegs.js'
 // a B3 Level 3 room at the B3 end of that bridge; MazeMap routes both legs.
 export const B3_LEVEL3_BRIDGE_END = { id: '1000772090', name: 'Room M3311', lat: 3.064113, lng: 101.601098, level: 3, building: 'B3' }
 
+// B3 Level 1 room by the Guard House: MazeMap reaches it indoors, so a
+// Covered walk can step into B3 here instead of walking B3's open side.
+export const B3_GUARD_DOOR = { id: '1000771778', name: 'Room 3101', lat: 3.064816, lng: 101.601057, level: 1, building: 'B3' }
+
 const NEAR_B3_M = 120
 
 // Curated places say sub 'Outdoor' with no building; search rows say
 // building 'Outdoor' (sub 'Outdoor · Level 1'). Both are outdoor spots.
 const outdoor = (p) => !!p && (p.building === 'Outdoor' || (!p.building && String(p.sub ?? '').startsWith('Outdoor')))
 
+const nearB3 = (p) => outdoor(p) && metresBetween(p, B3_LEVEL3_BRIDGE_END) <= NEAR_B3_M
+
 // The waypoint when one end is an outdoor spot by B3 and the other end is
 // not in B3 itself; otherwise null (the trip routes by itself).
 export function coveredWaypoint(from, to) {
   const via = B3_LEVEL3_BRIDGE_END
-  const nearB3 = (p) => outdoor(p) && metresBetween(p, via) <= NEAR_B3_M
   if (!nearB3(from) && !nearB3(to)) return null
   if (from?.building === 'B3' || to?.building === 'B3') return null
   if (outdoor(from) && outdoor(to)) return null
   return via
+}
+
+// Stop lists to try between the two ends: the bridge end alone, or the
+// Guard House door first (last when the outdoor end is the destination).
+export function coveredStops(from, to) {
+  const via = coveredWaypoint(from, to)
+  if (!via) return []
+  return [[via], nearB3(from) ? [B3_GUARD_DOOR, via] : [via, B3_GUARD_DOOR]]
 }
 
 const samePoint = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6
@@ -49,10 +62,10 @@ export function leastOpenLeg(res) {
 
 const round1 = (m) => Math.round(m * 10) / 10
 
-// One covered option from two /route fastest options, summed like the
+// One covered option from consecutive leg options, summed like the
 // backend summarises a walk.
-export function joinedOption(legA, legB) {
-  const segments = joinLegs(legA.segments, legB.segments)
+export function joinedOption(...legs) {
+  const segments = legs.slice(1).reduce((acc, leg) => joinLegs(acc, leg.segments), legs[0].segments)
   const sum = (pick) => segments.reduce((t, s) => t + (pick(s) ? s.metres : 0), 0)
   const seconds = segments.reduce((t, s) => t + (s.seconds ?? 0), 0)
   return {

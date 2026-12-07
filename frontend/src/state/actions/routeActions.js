@@ -3,7 +3,7 @@ import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 import { optionEnds } from '../libraryEntrance.js'
 import { routableOrigin } from '../routableOrigin.js'
-import { coveredWaypoint, joinedOption, leastOpenLeg } from '../coveredWaypoint.js'
+import { coveredStops, joinedOption, leastOpenLeg } from '../coveredWaypoint.js'
 import { sampleRouteFor } from '../../data/sampleRoutes.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
@@ -26,18 +26,22 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
   }
 
   // Covered from an outdoor spot by B3 goes in through B3 and over the
-  // Level 3 bridge: two MazeMap legs through the waypoint, kept only when
-  // they leave fewer metres in the open than the option already there.
+  // Level 3 bridge: MazeMap legs through each stop list, the driest kept
+  // only when it leaves fewer metres in the open than the option there.
   const viaCovered = async ({ from, to }, fastest, covered) => {
-    const via = coveredWaypoint(from, to)
-    if (!via || sampleRouteFor(from.id, to.id)) return covered
-    const [a, b] = await Promise.all([fetchOption({ from, to: via }), fetchOption({ from: via, to })])
-    const legA = leastOpenLeg(a)
-    const legB = leastOpenLeg(b)
-    if (!legA || !legB) return covered
-    const joined = joinedOption(legA, legB)
+    const plans = coveredStops(from, to)
+    if (!plans.length || sampleRouteFor(from.id, to.id)) return covered
+    const joins = await Promise.all(
+      plans.map(async (stops) => {
+        const points = [from, ...stops, to]
+        const legs = await Promise.all(points.slice(1).map((p, i) => fetchOption({ from: points[i], to: p })))
+        const picked = legs.map(leastOpenLeg)
+        return picked.every(Boolean) ? joinedOption(...picked) : null
+      }),
+    )
+    const joined = joins.filter(Boolean).reduce((a, b) => (b.openMetres < a.openMetres ? b : a), null)
     const best = covered ?? fastest
-    return joined.openMetres < (best?.openMetres ?? Infinity) ? joined : covered
+    return joined && joined.openMetres < (best?.openMetres ?? Infinity) ? joined : covered
   }
 
   const planRoute = async (fromPlace, toPlace, { panel = 'route' } = {}) => {
