@@ -3,6 +3,8 @@ import { findPlace, nearestPlace, CANTEEN } from '../../data/places.js'
 import { graphOption } from '../routeSteps.js'
 import { optionEnds } from '../libraryEntrance.js'
 import { routableOrigin } from '../routableOrigin.js'
+import { coveredWaypoint, joinedOption } from '../coveredWaypoint.js'
+import { sampleRouteFor } from '../../data/sampleRoutes.js'
 
 // Routing orchestration: GET /route between two place ids, plus the planFromTo / planToClass
 // entry points used by the UI.
@@ -23,6 +25,19 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
     return res
   }
 
+  // Covered from an outdoor spot by B3 goes in through B3 and over the
+  // Level 3 bridge: two MazeMap legs through the waypoint, kept only when
+  // they leave fewer metres in the open than the option already there.
+  const viaCovered = async ({ from, to }, fastest, covered) => {
+    const via = coveredWaypoint(from, to)
+    if (!via || sampleRouteFor(from.id, to.id)) return covered
+    const [a, b] = await Promise.all([fetchOption({ from, to: via }), fetchOption({ from: via, to })])
+    if (!a?.fastest?.segments?.length || !b?.fastest?.segments?.length) return covered
+    const joined = joinedOption(a.fastest, b.fastest)
+    const best = covered ?? fastest
+    return joined.openMetres < (best?.openMetres ?? Infinity) ? joined : covered
+  }
+
   const planRoute = async (fromPlace, toPlace, { panel = 'route' } = {}) => {
     const ends = optionEnds(fromPlace, toPlace)
     const { from, to } = ends.covered
@@ -41,7 +56,8 @@ export function makeRouteActions(dispatch, weather, snapPosition) {
       dispatch({ type: 'fail', notice: 'No mapped walk between these two places yet. Pick another start or end.' })
       return null
     }
-    const options = { fastest: fast.fastest, covered: cov?.covered ?? null }
+    const covered = await viaCovered(ends.covered, fast.fastest, cov?.covered ?? null)
+    const options = { fastest: fast.fastest, covered }
     const source = fast.source === 'waypoint-graph' ? 'waypoint-graph' : 'api'
     // Route compare opens with nothing auto-selected: steps start only
     // after the user taps a card ('choose').

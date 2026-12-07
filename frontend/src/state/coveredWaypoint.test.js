@@ -1,0 +1,34 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { coveredWaypoint, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from './coveredWaypoint.js'
+import { places, LIBRARY_L3 } from '../data/places.js'
+
+const GUARD = { id: '1001888937', name: 'Guard House', sub: 'Outdoor', building: null, lat: 3.064866, lng: 101.600948, level: 1 }
+const FIELD = places.find((p) => p.name === 'Sports Field')
+const B3 = { id: 'x', name: 'Room 3327', building: 'B3', lat: 3.064232, lng: 101.601141, level: 3 }
+
+test('an outdoor start or end by B3 goes through the B3 Level 3 bridge end', () => {
+  assert.equal(coveredWaypoint(GUARD, LIBRARY_L3), B3_LEVEL3_BRIDGE_END)
+  assert.equal(coveredWaypoint(LIBRARY_L3, GUARD), B3_LEVEL3_BRIDGE_END)
+})
+
+test('no waypoint far from B3, inside B3, or between two outdoor spots', () => {
+  assert.equal(coveredWaypoint(FIELD, LIBRARY_L3), null)
+  assert.equal(coveredWaypoint(GUARD, B3), null)
+  assert.equal(coveredWaypoint(GUARD, FIELD), null)
+  assert.equal(coveredWaypoint(LIBRARY_L3, B3), null)
+})
+
+const seg = (coords, metres, floor, indoor) => ({ coords, metres, seconds: metres, floor, indoor })
+
+test('the out-and-back to the waypoint door is dropped and metres are summed', () => {
+  const a = [seg([[0, 0], [1, 0]], 50, 0, false), seg([[1, 0], [2, 0]], 10, 3, true), seg([[2, 0], [3, 0]], 4, 3, true)]
+  const b = [seg([[3, 0], [2, 0]], 4, 3, true), seg([[2, 0], [2, 1]], 30, 3, true)]
+  assert.equal(joinLegs(a, b).length, 3)
+  const o = joinedOption({ segments: a }, { segments: b })
+  assert.equal(o.type, 'covered')
+  assert.equal(o.totalMetres, 90)
+  assert.equal(o.openMetres, 50)
+  assert.equal(o.indoorMetres, 40)
+  assert.deepEqual(o.floors, [0, 3])
+})
