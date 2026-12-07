@@ -22,7 +22,7 @@ Naung reads live MET Malaysia weather and PM2.5, then tints the map and picks th
 
 ### 2. Two Ways, One Glance
 
-Fastest and Covered routes side by side, with minutes and metres in the open. Auditorium 2 to the Library: 5 m open, or 0 m through the Level 3 bridge. ILMU's search models find your destination even from loose names or partial codes like "lib" or "6307".
+Fastest and Covered routes side by side, with minutes and metres in the open. Auditorium 2 to the Library: 5 m open, or 0 m through the Level 3 bridge. ILMU's search models find your destination even from loose names or partial codes like "lib", and classrooms by the code on the door, like "6307" or "2101".
 
 <img src="docs/images/compare-routes.gif" alt="Fastest and Covered routes from Auditorium 2 to the Library" width="320">
 
@@ -62,7 +62,7 @@ Screenshot an event poster from Instagram and upload it. The event lands in your
 
 ### 7. Tanya Naung
 
-Type or talk in English, Malay or rojak, like asking a senior. An ILMU agent calls route, search and weather tools, answers, and draws the walk. ILMU's speech model turns your voice into text, and ILMU's chat model plans the answer and picks the right tools.
+Type or talk in English, Malay or rojak, like asking a senior. An ILMU agent calls route, search and weather tools and fills in where you are going. Tap Find route and the walks are drawn. ILMU's speech model turns your voice into text, and ILMU's chat model plans the answer and picks the right tools.
 
 <img src="docs/images/ask.gif" alt="Asking 'Hujan, how to go 6307' and getting the route" width="320">
 
@@ -74,7 +74,7 @@ Type or talk in English, Malay or rojak, like asking a senior. An ILMU agent cal
 
 ```bash
 git clone https://github.com/jombina/naung.git
-cd monash-campus-map
+cd naung
 ```
 
 The frontend lives on branch `campus-frontend`, the backend on `campus-backend`.
@@ -119,7 +119,7 @@ To map another MazeMap campus, set `MAZEMAP_CAMPUS_ID` in `backend/app/config.py
 
 | ILMU model | Where | What it does |
 |---|---|---|
-| `ilmu-v3.1` | Ask agent | Chat with tool calling: route, place search, weather. Up to 20 rounds per question. |
+| `ilmu-v3.1` | Ask agent | Chat with tool calling: route, place search, weather. Up to 20 chat calls per question. A second key takes over if the first runs out. |
 | `ilmu-vision-v1.3` | Snap | Reads room signs, timetables and event posters. |
 | `ilmu-asr-v4.2` | Ask (voice) | Turns spoken questions into text, Safari on iPhone included. |
 | `bge-m3` + `bge-reranker` | Search | Finds rooms from loose names and partial codes. |
@@ -133,7 +133,7 @@ Every AI feature has a prepared fallback, so the walk still finishes if a call f
 Hujan, how to go 6307 from Aud 2?
 ```
 
-The agent checks the weather (rain), finds room 6307, asks the route tool for the walk with the fewest open metres, and returns the steps with the line drawn on the map.
+The agent checks the weather (rain), finds Auditorium 2 and room 6307, and replies with the two places. Tap Find route and the walk with the fewest open metres is recommended on the map.
 
 ## Architecture
 
@@ -144,7 +144,7 @@ flowchart LR
   B --> I[ILMU<br/>chat, vision, ASR, TTS, embed]
   B --> M[MazeMap<br/>indoor rooms and routes]
   B --> W[MET Malaysia<br/>data.gov.my]
-  F --> R[RainViewer radar<br/>OpenFreeMap tiles]
+  F --> R[RainViewer radar<br/>Esri base map]
 ```
 
 ## Reference
@@ -177,6 +177,6 @@ flowchart LR
 | MET Malaysia via data.gov.my | Live weather |
 | Open-Meteo | Forecasts |
 | RainViewer | Rain radar |
-| OpenStreetMap / OpenFreeMap | Base map |
+| Esri / OpenStreetMap | Base map |
 
 Team Brick Red Precipitate, ILMUcode Jom Bina 2026.
