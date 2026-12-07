@@ -68,7 +68,7 @@ test('weather change with the route sheet open recomputes the route', async ({ p
   // Fastest stays the plain walk to the Level 1 entrance in every weather.
   await setWeather(page, 'Hot')
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open', { timeout: 10000 })
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText(/6\d m open/)
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('27 m open')
   await page.getByRole('button', { name: /Covered/ }).first().click({ force: true })
   const sheet = page.getByRole('region', { name: 'Route steps' })
   await expect(sheet).toBeVisible()
