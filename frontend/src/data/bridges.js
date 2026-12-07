@@ -1,7 +1,10 @@
 // The only real bridges on campus, with their real level. Level 1 has none.
 // Route text names a bridge only from this list, never from MazeMap or
 // covered-way data alone (those tag roofed walkways as "bridges" too).
-export const KNOWN_BRIDGES = [{ id: 'bridge-b6a-b7-l3', level: 3, label: 'Level 3 bridge' }]
+export const KNOWN_BRIDGES = [
+  { id: 'bridge-b6a-b7-l3', level: 3, label: 'Level 3 bridge' },
+  { id: 'link-deck-b5a-b6b-l3', level: 3, label: 'Level 3 Link Deck', joins: ['B6B', 'B5A'], line: [[101.60055, 3.06321], [101.60064, 3.06327]] },
+]
 
 export const knownBridge = (via) => {
   const id = typeof via === 'string' ? null : via?.id
