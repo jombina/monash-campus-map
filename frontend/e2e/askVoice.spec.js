@@ -185,7 +185,7 @@ const installRecorder = (page) =>
       stop() {
         this.state = 'inactive'
         setTimeout(() => {
-          this.ondataavailable?.({ data: new Blob(['sound']) })
+          this.ondataavailable?.({ data: new Blob(['s'.repeat(2048)]) }) // over the app's 1 KB empty-clip floor
           this.onstop?.()
         }, 50)
       }

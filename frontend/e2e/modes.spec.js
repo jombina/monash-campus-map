@@ -5,11 +5,14 @@ import { openApp, setWeather, routeVia, shot } from './helpers.js'
 const ANSWERS = {
   Hot: 'Take the Level 3 bridge, 0 m in the sun',
   Rain: 'Take the Level 3 bridge, 0 m in the rain',
-  Haze: 'Take the Level 3 bridge, 0 m in the haze',
+  // Haze counts the roofed, open-sided bridge as exposed.
+  Haze: 'Take the Level 3 bridge, 22 m exposed',
 }
 
 // Clear re-routes to the Level 1 entrance: the answer describes that walk.
 const CLEAR_ANSWER = 'Clear sky, fastest way, 5 m outside'
+// User mode's recorded Clear reply goes to the Level 1 entrance: 26.6 m open.
+const USER_CLEAR_ANSWER = 'Clear sky, fastest way, 27 m outside'
 
 // Counts GPS calls so Demo mode can prove it never asks for the position.
 const countGps = (page) =>
@@ -56,14 +59,14 @@ test('Demo mode: hot moment, bridge route, each weather re-routes with its own a
   await expect(page.getByRole('button', { name: /^Weather: Hot/ })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: ANSWERS.Hot })).toBeVisible()
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText(/4\d m open/)
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')
   await shot(page, 'modes-demo-hot')
   for (const w of ['Clear', 'Rain', 'Haze', 'Hot']) {
     await setWeather(page, w)
     const answer = w === 'Clear' ? CLEAR_ANSWER : ANSWERS[w]
     await expect(page.getByRole('status').filter({ hasText: answer })).toBeVisible()
-    const recommended = w === 'Clear' ? /Fastest/ : /Covered/
-    await expect(page.getByRole('button', { name: recommended })).toContainText('Recommended')
+    const recommended = w === 'Clear' ? /Fastest/ : w === 'Haze' ? /Mostly indoor/ : /Covered/
+    await expect(page.getByRole('button', { name: recommended })).toContainText(w === 'Clear' ? 'Quickest' : w === 'Haze' ? 'Least exposed' : 'Least open')
     await page.waitForTimeout(1800)
     await shot(page, `modes-demo-${w.toLowerCase()}`)
   }
@@ -100,7 +103,7 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   // Same weather visuals as Demo mode, driven here by the manual override.
   for (const w of ['Haze', 'Hot', 'Clear', 'Rain']) {
     await setWeather(page, w)
-    const answer = w === 'Clear' ? CLEAR_ANSWER : ANSWERS[w]
+    const answer = w === 'Clear' ? USER_CLEAR_ANSWER : ANSWERS[w]
     await expect(page.getByRole('status').filter({ hasText: answer })).toBeVisible()
     await page.waitForTimeout(1800)
     await shot(page, `modes-user-${w.toLowerCase()}`)
