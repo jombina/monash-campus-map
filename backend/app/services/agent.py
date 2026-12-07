@@ -202,6 +202,10 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
             raise RuntimeError("model returned no reply text")
         chosen, reply = built
         trace.append({"step": "answer", "source": "route-template", "ms": 0})
+    elif _state.get("fastest") is None and _state.get("covered") is None             and _state.get("found"):
+        # no route was planned, so the model's minutes or shelter claims are guesses
+        chosen, reply = None, _no_route_reply(_state["found"])
+        trace.append({"step": "answer", "source": "no-route", "ms": 0})
 
     out = _payload(reply=reply, speak=speak, trace=trace, chosen=chosen,
                    fastest=_state.get("fastest"),
@@ -211,6 +215,14 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
                    to_place=_state.get("to"))
     answer_cache.put(question, out)
     return out
+
+
+def _no_route_reply(found: list) -> str:
+    names = list(dict.fromkeys(found))
+    if len(names) >= 2:
+        return f"{names[0]} to {names[1]}. Tap Find route to see the way."
+    return (f"Found {names[0]}. Tell me where you are starting from, "
+            "or tap Find route to see the way.")
 
 
 def _parse_answer(content: str | None) -> tuple[str | None, str]:
@@ -264,6 +276,8 @@ def _run_tool(tool_call: dict, trace: list):
         _state["covered"] = result.get("covered")
         _state["from"] = result.get("from")
         _state["to"] = result.get("to")
+    if name == "findPlace" and isinstance(result, dict) and result.get("name"):
+        _state.setdefault("found", []).append(result["name"])
     if name == "getWeather" and result:
         _state["weather"] = result
     return _compact(name, result)

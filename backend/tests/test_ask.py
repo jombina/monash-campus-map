@@ -534,7 +534,32 @@ def test_ask_mazemap_failure_model_answers_without_route(client, weather,
     body = r.json()
     assert "fallback" not in body
     assert body["options"] is None
-    assert body["reply"] == REPLY_COVERED
+    # no route was planned, so the model's route claims are not shown
+    assert "tap Find route" in body["reply"]
+
+
+def test_ask_no_route_reply_is_fixed_sentence(client, weather, mazemap_paths,
+                                              model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "Auditorium 2"}),
+                   ("findPlace", {"text": "6304"})]},
+        {"reply": _json_reply("fastest", "4 minutes, already sheltered!")},
+    ])
+    body = client.post("/ask", data={"text": "how to go 6304 from Aud 2"}).json()
+    assert body["reply"] == "Auditorium 2 to 6304. Tap Find route to see the way."
+    assert body["chosen"] is None
+    assert body["options"] is None
+
+
+def test_ask_one_place_no_route_asks_for_start(client, weather, mazemap_paths,
+                                               model, embeddings, tts):
+    model([
+        {"tools": [("findPlace", {"text": "6304"})]},
+        {"reply": _json_reply("fastest", "3 minutes, stay dry!")},
+    ])
+    body = client.post("/ask", data={"text": "how to go 6304"}).json()
+    assert body["reply"].startswith("Found 6304. Tell me where you are starting")
+    assert "minute" not in body["reply"]
 
 
 def test_ask_requires_input(client):
