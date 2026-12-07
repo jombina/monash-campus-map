@@ -9,6 +9,7 @@ titles, so they match what the Monash Study app and door signs show.
 """
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,10 +56,30 @@ def entry(p):
         return f"Toilet ({toilet.split(' - ')[-1]}) {code}" if CODE.match(code) else f"Toilet ({toilet.split(' - ')[-1]})", ALIASES['Toilet']
     name = readable(title)
     words = [ALIASES[k] for k in [name, *types] if k in ALIASES]
+    code = sign_code(p, types)
+    if code:
+        # A shared title ("Active Learning Classroom") needs the code to stay one
+        # row per room; a unique one ("Plenary") just becomes findable by it.
+        words.append(code)
+        if SHARED[title] > 1:
+            name = f'{name} {code}'
     return name, ' '.join(words + (['cafe food'] if 'Kiosk' in title else []))
 
 
+TEACHING = {'Teaching Space', 'Formal Teaching', 'Wet Lab', 'Dry Lab', 'Computer Lab', 'Lecture Theatre'}
+
+
+def sign_code(p, types):
+    # Some classrooms carry a generic MazeMap title; their door-sign code only
+    # lives in the identifier, KL006A036307 -> 6307.
+    if not TEACHING.intersection(types) or re.search(r'\d{4}', p.get('title') or ''):
+        return None
+    m = re.search(r'(\d{4}[A-Z]?)$', p.get('identifier') or '')
+    return m[1] if m else None
+
+
 pois = json.loads((ROOT.parent / 'pois_all.json').read_text(encoding='utf-8'))['pois']
+SHARED = Counter((p.get('title') or '').strip() for p in pois if not p.get('deleted'))
 rows = {}
 for p in pois:
     found = None if p.get('deleted') or not p.get('point') else entry(p)
