@@ -55,4 +55,6 @@ test('GPS at the Guard House maps to the Guard House, so Covered goes via B3', (
   const here = nearestPlace(3.06487, 101.60094)
   assert.equal(here.name, 'Guard House')
   assert.equal(coveredWaypoint(here, ROOM_6307), B3_LEVEL3_BRIDGE_END)
+  // "Where am I" relabels sub as "Level 1"; the start must stay outdoor.
+  assert.equal(coveredWaypoint({ ...here, sub: 'Level 1', lat: 3.06487, lng: 101.60094 }, ROOM_6307), B3_LEVEL3_BRIDGE_END)
 })
