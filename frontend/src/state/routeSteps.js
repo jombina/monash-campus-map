@@ -10,8 +10,13 @@ import { stepUnits } from './stepPlan.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
 import { applyStepWording } from './stepWording.js'
 import { tagBridges, bridgeOn } from './bridgeOnPath.js'
+import { SAMPLE_PAIRS } from '../data/sampleRoutes.js'
 
 export { withBridge }
+
+// Prepared trips keep the wording they were checked with.
+const PREPARED = new Set(SAMPLE_PAIRS.map(([f, t]) => `${f}>${t}`))
+const prepared = (from, to) => PREPARED.has(`${from?.id}>${to?.id}`)
 
 // How a building is named where a step walks into it.
 const INTO_NAME = { B7: 'the Library (B7)' }
@@ -70,7 +75,7 @@ export function buildSteps(option, fromPlace, toPlace) {
   // over it only names B9 when it starts or ends there.
   const through = new Set(['B9'].filter((b) => ![from?.building, to?.building].includes(b)))
   const shown = (b) => (b && /^B\d/.test(b) && !through.has(b) ? b : null)
-  const units = stepUnits(walkPlan(path, { through }), { shown, to })
+  const units = stepUnits(walkPlan(path, { through, even: !prepared(from, to) }), { shown, to })
   const fromName = placeName(from?.name) ?? 'your spot'
 
   const steps = []

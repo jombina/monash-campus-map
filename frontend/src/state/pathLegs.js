@@ -244,7 +244,10 @@ function moverOnLine(a, b) {
 function moveKind(path, s, e) {
   for (let k = s + 1; k <= e; k++) if (path[k].ride) return 'lift'
   if (GROUND(path[s].floor) === GROUND(path[e].floor)) return 'level'
-  return moverOnLine(path[s], path[e]) ?? 'ramp'
+  // MazeMap can put the floor change at the foot of the flight, with the
+  // flight itself as the first stretch walked on the new floor.
+  const flight = (a, b) => (a && b && a.floor === b.floor ? moverOnLine(a, b) : null)
+  return moverOnLine(path[s], path[e]) ?? flight(path[e], path[e + 1]) ?? flight(path[s - 1], path[s]) ?? 'ramp'
 }
 
 // The covered crossing in a run: the deck points (covered, not indoor)
@@ -274,7 +277,26 @@ function markCrossing(run, through) {
 // next one and take its attributes; a fold never crosses a crossing edge, so
 // the crossing keeps its exact metres. `carry` is the metres of the floor
 // change just before the run, walked as part of its first leg.
-function runLegs(run, carry, through) {
+// With `even`, the run is cut in one fixed direction (west end first, then
+// south) and the legs turned back to the walking direction, so a path
+// walked either way splits at the same points. Prepared trips keep their
+// checked wording and are cut as walked.
+function runLegs(run, carry, through, even) {
+  const [a, b] = [run[0], run.at(-1)]
+  const backwards = a.lng > b.lng || (a.lng === b.lng && a.lat > b.lat)
+  if (!even || !backwards) return cutRun(run, carry, through)
+  const end = run.at(-1).at
+  // A point's flags describe the stretch ending at it, so turned around
+  // they move one point along.
+  const flags = (p) => ({ indoor: p.indoor, covered: p.covered })
+  const turn = (pts) => pts.map((p, i) => ({ ...p, ...flags(pts[i + 1] ?? p), at: end - p.at })).reverse()
+  const legs = cutRun(turn(run), 0, through).reverse()
+  for (const leg of legs) leg.points = leg.points.map((p) => ({ ...p, at: end - p.at })).reverse()
+  if (legs[0]) legs[0].metres += carry
+  return legs
+}
+
+function cutRun(run, carry, through) {
   const span = markCrossing(run, through)
   run.forEach((p, i) => { p.crossing = span[i] })
   const pts = smoothKinks(run)
@@ -325,14 +347,14 @@ function runLegs(run, carry, through) {
 // that is not a street-level step is a move ({ kind: lift | stairs | ramp,
 // from, to, at }), with the shaft points (lift ride segments, or the floor
 // drops a step or two apart) inside it.
-export function walkPlan(path, { through = new Set(['B9']) } = {}) {
+export function walkPlan(path, { through = new Set(['B9']), even = false } = {}) {
   if (!path || path.length < 2) return []
   const items = []
   let runStart = 0
   let carry = 0
   let i = 1
   const flush = (end) => {
-    if (end > runStart) items.push(...runLegs(path.slice(runStart, end + 1), carry, through))
+    if (end > runStart) items.push(...runLegs(path.slice(runStart, end + 1), carry, through, even))
     else if (items.at(-1)) items.at(-1).metres += carry
     carry = 0
   }
