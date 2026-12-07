@@ -26,14 +26,16 @@ export function makeEventsActions(dispatch, live) {
   // server); any other failure is reported as one.
   const sendEvent = async (payload) => {
     dispatch({ type: 'busy', busy: 'event' })
+    let res
     try {
-      const res = await createEvent(payload)
+      res = await createEvent(payload)
       // The backend still marks its sample event with fallback: true.
-      return res.fallback ? { ok: false, message: NO_POSTER } : res
+      if (res.fallback) res = { ok: false, message: NO_POSTER }
     } catch {
-      if (!live && (await isSample('event', payload.photo))) return preparedPoster()
-      return { ok: false, message: UNREACHABLE }
+      res = { ok: false, message: UNREACHABLE }
     }
+    if (!live && res.ok === false && (await isSample('event', payload.photo))) return preparedPoster()
+    return res
   }
 
   // Poster photo -> placed events added to the map, tagged as the user's

@@ -17,9 +17,9 @@ export function makeTimetableActions(dispatch, live) {
     try {
       res = await timetable(payload)
     } catch {
-      if (!live && (await isSampleImage(payload.photo))) return preparedTimetable()
       res = { ok: false }
     }
+    if (!live && res.ok === false && (await isSampleImage(payload.photo))) return preparedTimetable()
     if (res.ok === false) return fail(failureMessage(res))
     return live && !res.items?.length && !res.unread?.length ? fail(UNREADABLE) : res
   }

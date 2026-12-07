@@ -14,8 +14,9 @@ export function makeSnapActions(dispatch, live) {
     try {
       res = await snap(photoFile)
     } catch {
-      res = live ? { ok: false } : await offlineSnap(photoFile)
+      res = { ok: false }
     }
+    if (!live && res.ok === false) res = await offlineSnap(photoFile)
     if (res.ok === false) {
       const message = failureMessage(res)
       dispatch({ type: 'fail', notice: live ? `${message.replace(/\.$/, '')}. Pick where you are.` : message })
