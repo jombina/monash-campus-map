@@ -76,7 +76,7 @@ export async function addSampleWeek(page) {
   await page.getByRole('button', { name: 'Timetable', exact: true }).click()
   await page.getByRole('button', { name: /^Sample:/ }).click()
   await page.getByRole('button', { name: 'Use this photo' }).click()
-  await expect(page.getByRole('button', { name: /^Classes, \d+ items/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Classes, \d+ class(es)?$/ })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Upcoming' })).toBeHidden({ timeout: 5000 })
 }
 
@@ -93,7 +93,7 @@ export async function addLibraryClass(page) {
   await page.getByRole('button', { name: 'Paste' }).click()
   await page.getByLabel('Timetable text').fill('FIT2004 Library')
   await page.getByRole('button', { name: 'Read timetable' }).click()
-  await expect(page.getByRole('button', { name: /^Classes, \d+ items/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Classes, \d+ class(es)?$/ })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Upcoming' })).toBeHidden({ timeout: 5000 })
 }
 

@@ -25,7 +25,7 @@ test('User mode: own timetable survives a reload, no sample items', async ({ pag
   await page.reload()
   await page.waitForTimeout(2500)
   await expect(page.getByRole('region', { name: "What's in the photo?" })).toBeHidden()
-  await page.getByRole('button', { name: /^Classes, 1 items/ }).click()
+  await page.getByRole('button', { name: 'Classes, 1 class' }).click()
   const list = page.getByRole('list', { name: 'Upcoming' })
   await expect(list).toContainText('FIT9999')
   await expect(list).not.toContainText('AI Study Jam')
@@ -47,7 +47,7 @@ test('A failed route says so', async ({ page }) => {
   await paste(page, 'FIT9999')
   await page.waitForTimeout(2500)
   await page.getByRole('button', { name: /^Next up:/ }).click()
-  await expect(page.getByText("Couldn't draw that walk. Try again.")).toBeVisible()
+  await expect(page.getByText('No mapped walk between these two places yet. Pick another start or end.')).toBeVisible()
 })
 
 test('User mode: three hints appear, stay clear and are logged', async ({ page }) => {
