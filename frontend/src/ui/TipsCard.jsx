@@ -1,7 +1,7 @@
 import Sheet from './Sheet.jsx'
 import { TIPS, runTip } from '../state/tips.js'
 
-const ROW = 'btn-spring min-h-[48px] shrink-0 rounded-md bg-white/80 px-gutter-sm py-gutter-xs flex items-center gap-gutter-sm text-left disabled:opacity-50'
+const ROW = 'btn-spring min-h-[44px] shrink-0 rounded-md bg-white/80 px-gutter-sm py-0.5 flex items-center gap-gutter-sm text-left disabled:opacity-50'
 
 // "What you can do": every row starts a numbered walkthrough that
 // spotlights the real controls.

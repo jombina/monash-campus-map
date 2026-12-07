@@ -52,8 +52,12 @@ export default function PlacePicker({ places, snapPosition, initialFrom = null, 
       </div>
 
       <div className="flex flex-col gap-gutter-xs" role="group" aria-label="Pick from or to">
-        <EndField label="From" icon={<span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />} place={from} {...field('from')} />
-        <EndField label="To" icon={<span className="icon text-[18px] text-periwinkle shrink-0" aria-hidden="true">search</span>} place={to} {...field('to')} />
+        <div data-guide="search-from" className="flex flex-col">
+          <EndField label="From" icon={<span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />} place={from} {...field('from')} />
+        </div>
+        <div data-guide="search-to" className="flex flex-col">
+          <EndField label="To" icon={<span className="icon text-[18px] text-periwinkle shrink-0" aria-hidden="true">search</span>} place={to} {...field('to')} />
+        </div>
       </div>
 
       {picking && (
@@ -78,6 +82,7 @@ export default function PlacePicker({ places, snapPosition, initialFrom = null, 
         type="button"
         disabled={!from || !to}
         onClick={go}
+        data-guide="find-route"
         className="btn-spring min-h-[44px] rounded-full bg-periwinkle-deep text-white inline-flex items-center justify-center gap-gutter-icon font-label text-label-md disabled:opacity-40"
       >
         <span className="icon text-[20px]" aria-hidden="true">directions</span>

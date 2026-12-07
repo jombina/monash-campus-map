@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test'
-import { openApp, dismissTips, shot, overlaps, routeVia } from './helpers.js'
+import { openApp, dismissTips, shot, overlaps, routeVia, addLibraryClass } from './helpers.js'
 
 const card = (page) => page.getByRole('region', { name: 'What you can do' })
 const help = (page) => page.getByRole('button', { name: 'Show tips' })
 const row = (page, name) => card(page).getByRole('button', { name: new RegExp(`^${name}`) })
 const coach = (page) => page.getByRole('dialog', { name: 'Guide step' })
-const ROWS = ['Search a route', 'Snap your timetable', 'Snap where you are', 'Snap an event poster', 'Ask in rojak', 'Change the weather']
+const ROWS = ['Search a route', 'Tap a class, the way is drawn', 'Snap your timetable', 'Snap where you are', 'Snap an event poster', 'Ask in rojak', 'Change the weather']
 const snapBtn = (page) => page.getByRole('button', { name: 'Snap timetable or location' })
 const tile = (page, name) => page.getByRole('button', { name, exact: true })
 
@@ -159,9 +159,43 @@ test('? closes the card again', async ({ page }) => {
   await expect(card(page)).toBeHidden()
 })
 
-test('search row opens From and To', async ({ page }) => {
+test('search guide: magnifier, From, To, Find route, each numbered', async ({ page }) => {
   await openApp(page)
   await help(page).click()
   await row(page, 'Search a route').click()
-  await expect(page.getByRole('button', { name: 'Find route' })).toBeVisible()
+  await expect(card(page)).toBeHidden()
+  const mag = page.getByRole('button', { name: 'Search campus' })
+  await checkStep(page, 1, 'magnifier', mag)
+  await shot(page, 'guide-search-1')
+  await mag.click()
+  await checkStep(page, 2, 'From', page.locator('[data-guide="search-from"]'))
+  await shot(page, 'guide-search-2')
+  await coach(page).getByRole('button', { name: 'Next' }).click()
+  await checkStep(page, 3, 'To', page.locator('[data-guide="search-to"]'))
+  await coach(page).getByRole('button', { name: 'Next' }).click()
+  await checkStep(page, 4, 'Find route', page.locator('[data-guide="find-route"]'))
+  await coach(page).getByRole('button', { name: 'Done' }).click()
+  await expect(coach(page)).toBeHidden()
+})
+
+test('class guide: calendar, a class, then the way is drawn', async ({ page }) => {
+  await openApp(page)
+  await addLibraryClass(page)
+  await help(page).click()
+  await row(page, 'Tap a class').click()
+  await expect(card(page)).toBeHidden()
+  const cal = page.getByRole('button', { name: /^Classes,/ })
+  await checkStep(page, 1, 'calendar', cal)
+  await shot(page, 'guide-classes-1')
+  await cal.click()
+  const first = page.getByRole('list', { name: 'Upcoming' }).getByRole('listitem').first()
+  await checkStep(page, 2, 'Tap a class', first)
+  await shot(page, 'guide-classes-2')
+  await coach(page).getByRole('button', { name: 'Next' }).click()
+  await expect(coach(page)).toContainText('3.')
+  await expect(coach(page)).toContainText('the way is drawn')
+  await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible()
+  await shot(page, 'guide-classes-3')
+  await coach(page).getByRole('button', { name: 'Done' }).click()
+  await expect(coach(page)).toBeHidden()
 })

@@ -124,8 +124,10 @@ export default function App({ mode, onSwitchMode }) {
       closeAll: () => trip.openPanel(null),
       openSnap: tips.openSnap,
       openAsk: () => guideApi.current.startAsk?.(),
+      openSearch: () => guideApi.current.tapSearch?.(),
+      openClasses: () => guideApi.current.tapClasses?.(),
     },
-    acts: { weather: () => guideApi.current.tapWeather?.() },
+    acts: { weather: () => guideApi.current.tapWeather?.(), pickClass: () => guideApi.current.pickClass?.() },
     onStart: closeTour,
   })
   // The tour card waits while the tips card or a guide is on screen.
@@ -359,12 +361,16 @@ export default function App({ mode, onSwitchMode }) {
     tour.signal('weatherChanged')
   }
   useEffect(() => {
-    guideApi.current = { startAsk, tapWeather }
+    guideApi.current = { startAsk, tapWeather, tapSearch, tapClasses, pickClass }
   })
   const tapClasses = () => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))
   const tapSearch = () => {
     setAskFill(null)
     setPanel('search')
+  }
+  const pickClass = () => {
+    const first = upcoming.find((it) => it.kind === 'class' && !it.needsPlace) ?? upcoming.find((it) => !it.needsPlace)
+    if (first) routeFromUpcoming(first)
   }
   const startGuide = (id) => {
     tips.close()
@@ -639,7 +645,7 @@ export default function App({ mode, onSwitchMode }) {
                 <TipsCard
                   key="tips"
                   busy={trip.busy}
-                  handlers={{ guide: startGuide, search: tapSearch }}
+                  handlers={{ guide: startGuide }}
                   onClose={tips.close}
                 />
               )}

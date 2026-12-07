@@ -4,7 +4,7 @@ import { GUIDES, guideSteps, stepText } from './guides.js'
 import { coachSide, coachOffset } from './guideLayout.js'
 
 test('step counts match the brief', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(GUIDES).map(([k, v]) => [k, v.length])), { timetable: 3, locate: 3, event: 3, ask: 2, weather: 2 })
+  assert.deepEqual(Object.fromEntries(Object.entries(GUIDES).map(([k, v]) => [k, v.length])), { search: 4, classes: 3, timetable: 3, locate: 3, event: 3, ask: 2, weather: 2 })
 })
 
 test('every step has one short line and a target', () => {

@@ -14,7 +14,25 @@ const snapGuide = (tile, option, screen) => [
   { text: SOURCE_LINE, target: PHOTO, screen },
 ]
 
+const CLASSES = ['button[aria-label^="Classes,"]', 'button[aria-label="Add your timetable"]']
+
 export const GUIDES = {
+  search: [
+    { text: 'Tap the magnifier.', target: 'button[aria-label="Search campus"]', screen: 'closed' },
+    { text: 'Pick where you are in From.', target: '[data-guide="search-from"]', screen: 'search' },
+    { text: 'Pick where you are going in To.', target: '[data-guide="search-to"]', screen: 'search' },
+    { text: 'Tap Find route.', target: '[data-guide="find-route"]', screen: 'search' },
+  ],
+  classes: [
+    { text: 'Tap the calendar.', target: CLASSES, screen: 'closed' },
+    { text: 'Tap a class. No typing.', target: '[aria-label="Upcoming"] [role="listitem"]', screen: 'classes', act: 'pickClass' },
+    {
+      text: 'One tap, the way is drawn.',
+      target: ['[aria-label="Compare routes"]', '[aria-label="Search from and to"]', 'header'],
+      screen: null,
+      tap: false,
+    },
+  ],
   timetable: snapGuide('timetable', 'Timetable', 'snap:timetable'),
   locate: snapGuide('locate', 'Where I am', 'snap:locate'),
   event: snapGuide('event', 'Event poster', 'snap:event'),
