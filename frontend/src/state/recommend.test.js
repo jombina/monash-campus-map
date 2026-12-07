@@ -62,3 +62,10 @@ test('a Covered option identical to Fastest is not its own option', async () => 
   const diff = { fastest: { ...r, openMetres: 80 }, covered: { ...r, minutes: 5 } }
   assert.equal(distinctCovered(diff, 'Rain'), diff.covered)
 })
+
+test('option names per weather: Covered is "Mostly indoor" only in Haze', async () => {
+  const { optionTitle } = await import('./recommend.js')
+  for (const w of ['Clear', 'Rain', 'Hot']) assert.equal(optionTitle('covered', w), 'Covered')
+  assert.equal(optionTitle('covered', 'Haze'), 'Mostly indoor')
+  for (const w of ['Clear', 'Rain', 'Hot', 'Haze']) assert.equal(optionTitle('fastest', w), 'Fastest')
+})

@@ -28,7 +28,7 @@ export function recommendedRoute(options, weather) {
 
 const HEADLINE = {
   Rain: 'Hujan? Ikut sini.',
-  Haze: 'Haze today, stay covered.',
+  Haze: 'Haze today, stay mostly indoors.',
   Hot: 'Panas! Stay in the shade.',
 }
 
@@ -38,3 +38,8 @@ export function compareHeadline(options, weather) {
   if (weather === 'Clear') return 'Two ways to go'
   return recommendedRoute(options, weather) === 'covered' ? HEADLINE[weather] ?? HEADLINE.Hot : 'Fastest is best today.'
 }
+
+// Card name per weather: in Haze the covered way still has open-sided roofed
+// stretches, so it is only "Mostly indoor".
+export const optionTitle = (kind, weather) =>
+  kind === 'covered' ? (weather === 'Haze' ? 'Mostly indoor' : 'Covered') : 'Fastest'

@@ -4,7 +4,7 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 import { placeName } from './format/placeName.js'
-import { compareHeadline, distinctCovered, exposure, exposureWord, recommendedRoute } from '../state/recommend.js'
+import { compareHeadline, distinctCovered, exposure, exposureWord, optionTitle, recommendedRoute } from '../state/recommend.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
@@ -71,8 +71,8 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
 }
 
 const CARD = {
-  covered: { icon: 'umbrella', iconCls: 'bg-periwinkle-deep text-white', title: 'Covered' },
-  fastest: { icon: 'directions_walk', iconCls: 'bg-coral/25 text-coral-ink', title: 'Fastest' },
+  covered: { icon: 'umbrella', iconCls: 'bg-periwinkle-deep text-white' },
+  fastest: { icon: 'directions_walk', iconCls: 'bg-coral/25 text-coral-ink' },
 }
 
 function RouteCard({ kind, option, countFrom, weather, selected, badge, warn, onChoose }) {
@@ -92,7 +92,7 @@ function RouteCard({ kind, option, countFrom, weather, selected, badge, warn, on
       </span>
       <span className="min-w-0 flex-1 flex flex-col">
         <span className="flex items-center gap-gutter-xs">
-          <span className="text-label-md font-bold text-ink-2">{c.title}</span>
+          <span className="text-label-md font-bold text-ink-2">{optionTitle(kind, weather)}</span>
           {badge && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success">{badge}</span>}
         </span>
         <span className="text-sheet-title font-extrabold text-ink tabular-nums whitespace-nowrap">
