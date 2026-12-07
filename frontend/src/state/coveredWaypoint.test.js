@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { coveredWaypoint, leastOpenLeg, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from './coveredWaypoint.js'
-import { places, LIBRARY_L3 } from '../data/places.js'
+import { places, LIBRARY_L3, nearestPlace } from '../data/places.js'
 
 const GUARD = { id: '1001888937', name: 'Guard House', sub: 'Outdoor', building: null, lat: 3.064866, lng: 101.600948, level: 1 }
 // The Guard House as place search returns it (a poiIndex row).
@@ -49,4 +49,10 @@ test('each leg keeps the option with fewer open metres', () => {
   assert.equal(leastOpenLeg({ fastest: out, covered: inside }), inside)
   assert.equal(leastOpenLeg({ fastest: inside, covered: null }), inside)
   assert.equal(leastOpenLeg(null), null)
+})
+
+test('GPS at the Guard House maps to the Guard House, so Covered goes via B3', () => {
+  const here = nearestPlace(3.06487, 101.60094)
+  assert.equal(here.name, 'Guard House')
+  assert.equal(coveredWaypoint(here, ROOM_6307), B3_LEVEL3_BRIDGE_END)
 })

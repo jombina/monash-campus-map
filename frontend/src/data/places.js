@@ -16,6 +16,7 @@ export const places = [
   { id: "1001888933", name: "Sports Field", sub: "Outdoor", lat: 3.064707, lng: 101.599799, level: 1, building: null },
   { id: "1001888932", name: "Multi-Purpose Court", sub: "Outdoor", lat: 3.064374, lng: 101.599539, level: 1, building: null },
   { id: "1222980", name: "Western Car Park", sub: "Outdoor", lat: 3.064122, lng: 101.598288, level: 1, building: null },
+  { id: "1001888937", name: "Guard House", sub: "Outdoor", lat: 3.064866, lng: 101.600948, level: 1, building: null },
   { id: "1222981", name: "Northern Car Park", sub: "Outdoor", lat: 3.063996, lng: 101.601504, level: 1, building: null },
 ]
 
