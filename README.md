@@ -151,12 +151,12 @@ flowchart LR
 
 ### Weather modes
 
-| Mode | Trigger | Recommended walk |
-|---|---|---|
-| Clear | Default | Quickest |
-| Rain | Live rain | Least open metres |
-| Hot | Feels like 33 °C or more | Least open metres |
-| Haze | PM2.5 55 or more | Least exposed (open plus roofed open-sided) |
+| Mode | Trigger | Recommended walk | Tag on the card |
+|---|---|---|---|
+| Clear | Default | The quickest walk | Quickest |
+| Rain | Live rain | The most covered walk: fewest metres under open sky | Least open |
+| Hot | Feels like 33 °C or more | The most covered walk: fewest metres under open sky | Least open |
+| Haze | PM2.5 55 or more | The most indoor walk: fewest metres in outside air, counting roofed walkways with open sides | Least exposed |
 
 ### Stack
 
