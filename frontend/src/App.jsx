@@ -361,6 +361,11 @@ export default function App({ mode, onSwitchMode }) {
   useEffect(() => {
     guideApi.current = { startAsk, tapWeather }
   })
+  const tapClasses = () => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))
+  const tapSearch = () => {
+    setAskFill(null)
+    setPanel('search')
+  }
   const startGuide = (id) => {
     tips.close()
     guide.start(id)
@@ -520,9 +525,9 @@ export default function App({ mode, onSwitchMode }) {
           onLive={canGoLive ? goLive : null}
           liveOn={live && !!liveData}
           count={upcomingAhead.length}
-          onClasses={() => (upcoming.length ? trip.openPanel(panel === 'upcoming' ? null : 'upcoming') : trip.openPanel('snap'))}
+          onClasses={tapClasses}
           classesOpen={panel === 'upcoming'}
-          onSearch={() => { setAskFill(null); setPanel('search') }}
+          onSearch={tapSearch}
         />
         {panel !== 'upcoming' && (
           <div data-hud-row className="flex items-start gap-gutter-sm">
@@ -634,7 +639,7 @@ export default function App({ mode, onSwitchMode }) {
                 <TipsCard
                   key="tips"
                   busy={trip.busy}
-                  handlers={{ guide: startGuide }}
+                  handlers={{ guide: startGuide, search: tapSearch }}
                   onClose={tips.close}
                 />
               )}

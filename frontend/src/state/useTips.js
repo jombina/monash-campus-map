@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { readLocal, writeLocal } from '../device/storage.js'
+import { readLocal, writeLocal, removeLocal } from '../device/storage.js'
 
 export const TIPS_SEEN_KEY = 'naung.tipsSeen'
+// Each mode choice starts with the "?" highlighted again.
+export const resetTipsHint = () => removeLocal(TIPS_SEEN_KEY)
 const FIRST_OPEN_MS = 1800
 // Panels the first-visit highlight may appear over.
 const CALM_PANELS = [null, 'route', 'snap']

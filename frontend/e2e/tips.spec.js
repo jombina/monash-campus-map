@@ -5,7 +5,7 @@ const card = (page) => page.getByRole('region', { name: 'What you can do' })
 const help = (page) => page.getByRole('button', { name: 'Show tips' })
 const row = (page, name) => card(page).getByRole('button', { name: new RegExp(`^${name}`) })
 const coach = (page) => page.getByRole('dialog', { name: 'Guide step' })
-const ROWS = ['Snap your timetable', 'Snap where you are', 'Snap an event poster', 'Ask in rojak', 'Change the weather']
+const ROWS = ['Search a route', 'Snap your timetable', 'Snap where you are', 'Snap an event poster', 'Ask in rojak', 'Change the weather']
 const snapBtn = (page) => page.getByRole('button', { name: 'Snap timetable or location' })
 const tile = (page, name) => page.getByRole('button', { name, exact: true })
 
@@ -157,4 +157,11 @@ test('? closes the card again', async ({ page }) => {
   await expect(card(page)).toBeVisible()
   await help(page).click()
   await expect(card(page)).toBeHidden()
+})
+
+test('search row opens From and To', async ({ page }) => {
+  await openApp(page)
+  await help(page).click()
+  await row(page, 'Search a route').click()
+  await expect(page.getByRole('button', { name: 'Find route' })).toBeVisible()
 })
