@@ -15,9 +15,9 @@ function startsLine(start, now) {
   return `Starts ${prefix}${timeLabel(start)}`
 }
 
-export function nextUpLines(item, walkMinutes, weatherData, now = new Date(), weather = 'Clear') {
+export function nextUpLines(item, walkMinutes, weatherData, now = new Date()) {
   if (!item) return null
-  const place = nextUpPlace(placeOf(item), weather)
+  const place = nextUpPlace(placeOf(item))
   const title = [item.shortTitle ?? item.title, placeName(place) ?? place].filter(Boolean).join(' · ')
   if (item.kind !== 'class' || !isLeaveDue(item.start, now)) return { title, when: startsLine(item.start, now), urgent: false }
   const urgent = rainWithinWalk(weatherData, walkMinutes)

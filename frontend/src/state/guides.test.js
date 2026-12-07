@@ -2,8 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GUIDES, guideSteps, stepText } from './guides.js'
 import { coachSide, coachOffset } from './guideLayout.js'
-import { reentrance } from './libraryEntrance.js'
-import { LIBRARY_L1, LIBRARY_L3 } from '../data/places.js'
 
 test('step counts match the brief', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(GUIDES).map(([k, v]) => [k, v.length])), { timetable: 3, locate: 3, event: 3, ask: 2, weather: 2 })
@@ -36,9 +34,3 @@ test('coach card takes the roomier side', () => {
   assert.ok(coachOffset({ top: 700, bottom: 760 }, 844).bottom >= 844 - 700)
 })
 
-test('Library entrance follows the weather, other places stay', () => {
-  assert.equal(reentrance(LIBRARY_L3, 'Clear')?.id, LIBRARY_L1.id)
-  assert.equal(reentrance(LIBRARY_L1, 'Hot')?.id, LIBRARY_L3.id)
-  assert.equal(reentrance(LIBRARY_L3, 'Hot'), null)
-  assert.equal(reentrance({ id: 'x' }, 'Hot'), null)
-})

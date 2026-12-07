@@ -61,12 +61,13 @@ for (const [from, to] of pairs) {
 test('weather change with the route sheet open recomputes the route', async ({ page }) => {
   const errors = await openApp(page)
   await addLibraryClass(page)
-  // Clear: the next-class card routes to the Library Level 1 entrance.
+  // Clear: the next-class card routes to the Library, as in every weather.
   await setWeather(page, 'Clear')
   await page.getByRole('button', { name: /^Next up:/ }).click()
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible({ timeout: 30000 })
-  await expect(compare).toContainText('Library entrance')
+  await expect(compare).toContainText('Library')
+  await expect(compare).not.toContainText('Library entrance')
   await page.waitForTimeout(800)
 
   // Hot: the sheet recomputes at once. Covered is the Level 3 bridge (0 m);

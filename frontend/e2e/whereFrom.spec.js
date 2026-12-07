@@ -43,14 +43,14 @@ test('A05: From "Your location" finds a route from the nearest place', async ({ 
   await shot(page, 'A05-your-location-route')
 })
 
-test('A06: Clear -> Rain on an open Library trip re-routes to Level 3, 0 m open', async ({ page }) => {
+test('A06: Clear -> Rain on an open Library trip keeps the Library, Covered 0 m open', async ({ page }) => {
   const asked = await mockRoute(page)
   await openApp(page, { mode: 'user' })
   await page.getByRole('button', { name: 'Close' }).first().click({ force: true })
   await setWeather(page, 'Clear')
   await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
-  await expect(compare).toContainText('Library entrance')
+  await expect(compare).not.toContainText('Library entrance')
   await setWeather(page, 'Rain')
   await expect(compare).not.toContainText('Library entrance', { timeout: 3000 })
   await expect(compare).toContainText('0 m open')

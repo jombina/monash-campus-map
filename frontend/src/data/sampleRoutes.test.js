@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DEMO_PLACES, LIBRARY_L1, CANTEEN } from './places.js'
-import { libraryEntrance } from '../state/libraryEntrance.js'
 import { buildSteps } from '../state/routeSteps.js'
 import { answerLine } from '../state/answerLine.js'
 import { sampleRouteFor, SAMPLE_PAIRS } from './sampleRoutes.js'
@@ -35,11 +34,6 @@ test('every ordered pair of the seven places has a bundled route', () => {
   }
   // 54 pairs among the seven places, plus Aud 2 -> ALC 6103 for the sample poster.
   assert.equal(SAMPLE_PAIRS.length, 55)
-})
-
-test('the Library entrance follows the weather', () => {
-  assert.equal(libraryEntrance('Clear').id, LIBRARY_L1.id)
-  for (const w of ['Hot', 'Rain', 'Haze']) assert.equal(libraryEntrance(w).name, 'Library')
 })
 
 test('every pair resolves offline in every weather: route, steps, answer', () => {

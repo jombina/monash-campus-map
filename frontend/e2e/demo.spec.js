@@ -53,18 +53,17 @@ test('bundled route canteen-6307 works offline and never says the room number', 
   expect(errors.filter((e) => !e.includes('net::'))).toEqual([])
 })
 
-test('Clear routes to the Library Level 1 entrance, Rain back to Level 3', async ({ page }) => {
+test('the Library is the same destination in Clear and Rain', async ({ page }) => {
   const calls = await blockRoute(page)
   const errors = await openApp(page)
   await setWeather(page, 'Clear')
   await routeVia(page, 'Mind Link', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible()
-  await expect(compare).toContainText('Library entrance')
-  await expect(compare).not.toContainText('Library entrance · L1 · Library')
+  await expect(compare).toContainText('Library')
+  await expect(compare).not.toContainText('Library entrance')
   await page.waitForTimeout(1800)
   await shot(page, 'demo-route-library-l1-clear')
-  // The same walk in Rain arrives on Level 3 via the bridge.
   await setWeather(page, 'Rain')
   await routeVia(page, 'Mind Link', 'Library')
   await expect(compare).toContainText('Library')

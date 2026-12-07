@@ -27,16 +27,15 @@ test('A01: origin is trip From, then snap, then Canteen', () => {
   assert.equal(originId({}), CANTEEN.id)
 })
 
-test('A01: leave-by cache is keyed on origin and weather entrance, not destination only', async () => {
+test('A01: leave-by cache is keyed on origin and destination, the same in every weather', async () => {
   const calls = []
   const fake = async (from, to) => {
     calls.push(`${from}>${to}`)
     return { covered: { minutes: from === AUD2 ? 5 : 3 } }
   }
-  assert.equal(await fetchCoveredMinutes(libClass, CANTEEN.id, 'Rain', fake), 3)
-  assert.equal(await fetchCoveredMinutes(libClass, AUD2, 'Rain', fake), 5)
-  assert.equal(await fetchCoveredMinutes(libClass, AUD2, 'Rain', fake), 5)
-  await fetchCoveredMinutes(libClass, AUD2, 'Clear', fake)
-  assert.deepEqual(calls, [`${CANTEEN.id}>${LIBRARY_L3.id}`, `${AUD2}>${LIBRARY_L3.id}`, `${AUD2}>${LIBRARY_L1.id}`])
-  assert.notEqual(walkKey(AUD2, LIBRARY_L3.id, 'Rain'), walkKey(AUD2, LIBRARY_L3.id, 'Clear'))
+  assert.equal(await fetchCoveredMinutes(libClass, CANTEEN.id, fake), 3)
+  assert.equal(await fetchCoveredMinutes(libClass, AUD2, fake), 5)
+  assert.equal(await fetchCoveredMinutes(libClass, AUD2, fake), 5)
+  assert.deepEqual(calls, [`${CANTEEN.id}>${LIBRARY_L3.id}`, `${AUD2}>${LIBRARY_L3.id}`])
+  assert.equal(walkKey(AUD2, LIBRARY_L3.id), `${AUD2} -> ${LIBRARY_L3.id}`)
 })

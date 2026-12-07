@@ -47,7 +47,6 @@ import HelpHint from './ui/HelpHint.jsx'
 import HelpedPrompt from './ui/HelpedPrompt.jsx'
 import { isUserMode } from './state/mode.js'
 import { DEMO_PLACES } from './data/places.js'
-import { withLibraryEntrance } from './state/libraryEntrance.js'
 import { answerLine } from './state/answerLine.js'
 import { useModeSetup } from './state/useModeSetup.js'
 import { useModeWeather } from './state/modeLiveWeather.js'
@@ -159,7 +158,7 @@ export default function App({ mode, onSwitchMode }) {
   const closeEdit = () => { setEditing(null); trip.openPanel('upcoming') }
   // Covered walk minutes for the next class (live mode, one route call).
   const walkFrom = originId(trip)
-  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming: upcomingAhead, fromId: walkFrom, weather: trip.weather })
+  const leaveWalkMinutes = useLeaveBy({ enabled: live, upcoming: upcomingAhead, fromId: walkFrom })
   const setPanel = useCallback((next) => trip.openPanel(next), [trip])
   // Next-up card: Demo mode times the walk from the bundled routes.
   // Judge mode opens on a clean map: no next-up card until a timetable is in.
@@ -167,8 +166,8 @@ export default function App({ mode, onSwitchMode }) {
   // The trip on screen wins, so the card and Route compare show one number.
   const walkMinutes =
     onScreenWalkMinutes(nextClassDestination(nextItem), trip) ??
-    (live ? leaveWalkMinutes : sampleWalkMinutes(nextItem, walkFrom, trip.weather))
-  const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null, undefined, trip.weather)
+    (live ? leaveWalkMinutes : sampleWalkMinutes(nextItem, walkFrom))
+  const nextLines = nextUpLines(nextItem, walkMinutes, live ? liveData : null)
 
   // Overlay heights pad the map camera so the route stays in the open area.
   const hudRef = useRef(null)
@@ -497,7 +496,7 @@ export default function App({ mode, onSwitchMode }) {
           runId={trip.runId}
           // The pin follows the route's endpoint when the weather moves the
           // Library entrance.
-          focusPin={withLibraryEntrance(focusPin, trip.weather) ?? (panel === null ? trip.focusPin : null)}
+          focusPin={focusPin ?? (panel === null ? trip.focusPin : null)}
           events={panel === null || panel === 'route' ? trip.events : NO_EVENTS}
           onEventTap={(ev) => trip.setEventMini(ev)}
           snapPosition={trip.snapPosition}
@@ -678,7 +677,7 @@ export default function App({ mode, onSwitchMode }) {
                     options={trip.options}
                     chosen={trip.chosen}
                     weather={trip.weather}
-                    destination={trip.to}
+                    destination={trip.ends?.covered?.to ?? trip.to}
                     onChoose={(kind) => {
                       tour.signal('routeChosen')
                       trip.chooseRoute(kind)

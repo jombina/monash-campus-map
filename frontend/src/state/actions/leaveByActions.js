@@ -1,5 +1,4 @@
 import { findPlace } from '../../data/places.js'
-import { withLibraryEntrance } from '../libraryEntrance.js'
 import { optionMinutes } from '../tripWalk.js'
 
 // Covered walk minutes for the next upcoming class, fetched from GET /route
@@ -19,16 +18,14 @@ export function nextClassDestination(nextItem) {
   return raw.placeId ?? findPlace(raw.room ?? '')?.id ?? null
 }
 
-const routedDest = (destId, weather) => withLibraryEntrance({ id: destId }, weather).id
+export const walkKey = (fromId, destId) => `${fromId} -> ${destId}`
 
-export const walkKey = (fromId, destId, weather) => `${fromId} -> ${routedDest(destId, weather)}`
-
-export async function fetchCoveredMinutes(nextItem, fromId, weather, getRoute) {
+export async function fetchCoveredMinutes(nextItem, fromId, getRoute) {
   const destId = nextClassDestination(nextItem)
   if (!destId || !fromId) return null
-  const toId = routedDest(destId, weather)
+  const toId = destId
   if (fromId === toId) return null // already there: no walk to time
-  const key = walkKey(fromId, destId, weather)
+  const key = walkKey(fromId, destId)
   if (byKey.has(key)) return byKey.get(key)
   if (inFlight.has(key)) return inFlight.get(key)
 
