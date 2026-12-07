@@ -4,7 +4,7 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 import { placeName } from './format/placeName.js'
-import { compareHeadline, distinctCovered, exposure, exposureWord, optionTitle, recommendedRoute } from '../state/recommend.js'
+import { compareHeadline, distinctCovered, exposure, exposureWord, optionTitle, recommendTag, recommendedRoute } from '../state/recommend.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
@@ -48,7 +48,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
             countFrom={exposure(fastest, weather)}
             weather={weather}
             selected={chosen === 'covered'}
-            badge={pick === 'covered' ? 'Recommended' : null}
+            badge={pick === 'covered' ? recommendTag(weather) : null}
             onChoose={onChoose}
           />
         )}
@@ -58,7 +58,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           countFrom={exposure(fastest, weather)}
           weather={weather}
           selected={chosen === 'fastest'}
-          badge={pick === 'fastest' ? 'Recommended' : null}
+          badge={pick === 'fastest' ? recommendTag(weather) : null}
           warn={rainy}
           onChoose={onChoose}
         />

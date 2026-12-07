@@ -11,6 +11,11 @@ export const exposure = (o, weather) =>
 // The word next to exposure(): Haze counts roofed-but-outdoor metres too.
 export const exposureWord = (weather) => (weather === 'Haze' ? 'exposed' : 'open')
 
+// The Recommended tag says why, by weather. A Fastest pick in Rain, Hot or
+// Haze is still the least open / exposed option, so the word holds.
+const PICK_TAG = { Haze: 'Least exposed', Rain: 'Least open', Hot: 'Least open', Clear: 'Quickest' }
+export const recommendTag = (weather) => PICK_TAG[weather] ?? PICK_TAG.Hot
+
 // Covered only counts as its own option when it differs from Fastest.
 export function distinctCovered(options, weather) {
   const { fastest, covered } = options ?? {}

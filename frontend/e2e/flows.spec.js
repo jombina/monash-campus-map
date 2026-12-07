@@ -143,14 +143,14 @@ test('Weather: Clear / Rain / Haze change the recommendation; radar only in rain
   await page.getByRole('button', { name: /Find route/ }).click()
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible({ timeout: 30000 })
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('Recommended')
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('Fastest')
   await shot(page, 'weather-clear')
   expect(radar.length).toBe(0)
   for (const w of ['Rain', 'Haze', 'Hot']) {
     await setWeather(page, w)
     await page.waitForTimeout(2500)
     await shot(page, `weather-${w.toLowerCase()}`)
-    await expect(page.getByRole('button', { name: /Covered/ })).toContainText('Recommended')
+    await expect(page.getByRole('button', { name: /Covered/ })).toContainText(w === 'Haze' ? 'Least exposed' : 'Least open')
     if (w === 'Rain') expect(radar.length).toBeGreaterThan(0)
   }
   expect(errors).toEqual([])

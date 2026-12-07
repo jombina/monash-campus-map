@@ -56,7 +56,7 @@ test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest 5 m', async 
   await setWeather(page, 'Rain')
   await routeVia(page, 'Auditorium 2', 'Library')
   const compare = page.getByRole('region', { name: 'Compare routes' })
-  await expect(compare).toContainText('Recommended', { timeout: 30000 })
+  await expect(compare).toContainText('Least open', { timeout: 30000 })
   await page.waitForTimeout(2000)
   await expect(page.getByRole('button', { name: /Covered/ })).toContainText('0 m open')
   await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('5 m open')

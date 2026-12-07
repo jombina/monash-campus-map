@@ -69,3 +69,11 @@ test('option names per weather: Covered is "Mostly indoor" only in Haze', async 
   assert.equal(optionTitle('covered', 'Haze'), 'Mostly indoor')
   for (const w of ['Clear', 'Rain', 'Hot', 'Haze']) assert.equal(optionTitle('fastest', w), 'Fastest')
 })
+
+test('the Recommended tag says why, per weather', async () => {
+  const { recommendTag } = await import('./recommend.js')
+  assert.equal(recommendTag('Haze'), 'Least exposed')
+  assert.equal(recommendTag('Rain'), 'Least open')
+  assert.equal(recommendTag('Hot'), 'Least open')
+  assert.equal(recommendTag('Clear'), 'Quickest')
+})
