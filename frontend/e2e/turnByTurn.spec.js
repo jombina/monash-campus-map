@@ -27,8 +27,8 @@ for (const [from, to] of pairs) {
 
       const sheet = page.getByRole('region', { name: 'Route steps' })
       await expect(sheet).toBeVisible({ timeout: 15000 })
-      const rows = sheet.getByRole('list', { name: 'Walking steps' }).getByRole('listitem')
-      const count = await rows.count()
+      // The sheet shows one step at a time: "Step 1 of N".
+      const count = Number(/Step 1 of (\d+)/.exec(await sheet.innerText())?.[1] ?? 0)
       // A route over 5 m is never only Leave + Arrive.
       if (Number(total) > 5) expect(count).toBeGreaterThanOrEqual(3)
       expect(count).toBeGreaterThanOrEqual(2)
@@ -41,7 +41,12 @@ for (const [from, to] of pairs) {
       expect(box.y + box.height).toBeLessThanOrEqual(height)
 
       if (from === 'Auditorium 2' && to === 'Library' && weather === 'Hot') {
-        await expect(sheet).toContainText('Cross the Level 3 bridge')
+        const titles = []
+        for (let i = 1; i < count; i++) {
+          titles.push(await sheet.locator('.step-title').innerText())
+          await page.getByRole('button', { name: `Confirm step ${i} done` }).click()
+        }
+        expect(titles.join(' / ')).toContain('Cross the Level 3 bridge')
         await shot(page, 'turn-by-turn-bridge')
       }
       expect(errors).toEqual([])
