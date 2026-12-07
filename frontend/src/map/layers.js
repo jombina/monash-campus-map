@@ -76,18 +76,20 @@ export const roomLayers = [
     filter: floorFilter(null, null),
     paint: {
       'fill-color': ['case', ['==', ['get', 'code'], ['literal', NONE]], TARGET, ['match', ['get', 'kind'], 'elevator', '#22d3ee', 'stairs', '#475569', '#f5f2ff']],
-      'fill-opacity': 0.92,
+      // Fade the plan in over a modest zoom band so the level layout is
+      // readable well before the camera is right on top of the building.
+      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15.8, 0, 16.6, 0.92],
     },
   },
-  { id: 'rooms-line', type: 'line', source: 'rooms', filter: floorFilter(null, null), paint: { 'line-color': '#334155', 'line-width': 1.2 } },
+  { id: 'rooms-line', type: 'line', source: 'rooms', filter: floorFilter(null, null), paint: { 'line-color': '#334155', 'line-width': 1.2, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.8, 0, 16.6, 1] } },
   {
     id: 'rooms-label',
     type: 'symbol',
     source: 'rooms',
-    minzoom: 17,
+    minzoom: 15.8,
     filter: floorFilter(null, null),
-    layout: { 'text-field': ['get', 'code'], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-padding': 1, 'symbol-placement': 'point' },
-    paint: { 'text-color': '#0f172a', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 },
+    layout: { 'text-field': ['get', 'code'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15.8, 8, 18, 11], 'text-padding': 1, 'symbol-placement': 'point' },
+    paint: { 'text-color': '#0f172a', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 16.8, 1] },
   },
 ]
 
