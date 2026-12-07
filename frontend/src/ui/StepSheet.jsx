@@ -13,10 +13,10 @@ const CHIP_BG = {
 // a step (tick) pops the next one and hides the previous; the back arrow
 // returns to the prior step. Keeping a single row leaves the map open.
 export default function StepSheet({ steps, stepIndex, onTick, onRewind, destination, onDone, option }) {
-  const voice = useSpeakStep()
   const last = steps.length - 1
   const arrived = stepIndex >= last
   const step = steps[Math.min(stepIndex, last)]
+  const voice = useSpeakStep(step.title)
 
   return (
     <Sheet label="Route steps">
@@ -56,12 +56,12 @@ export default function StepSheet({ steps, stepIndex, onTick, onRewind, destinat
             {voice.available && (
               <button
                 type="button"
-                onClick={() => voice.toggle(step.title)}
-                aria-label={voice.speaking ? 'Stop reading step' : 'Read step aloud'}
-                aria-pressed={voice.speaking}
-                className={`btn-spring w-11 h-11 rounded-full bg-white border flex items-center justify-center ${voice.speaking ? 'border-periwinkle-deep text-periwinkle-deep' : 'border-periwinkle text-periwinkle-deep'}`}
+                onClick={voice.toggle}
+                aria-label={voice.on ? 'Turn step audio off' : 'Turn step audio on: every step is read aloud automatically'}
+                aria-pressed={voice.on}
+                className={`btn-spring w-11 h-11 rounded-full bg-white border flex items-center justify-center ${voice.on ? 'bg-periwinkle-deep border-periwinkle-deep text-white' : 'border-periwinkle text-periwinkle-deep'}`}
               >
-                <span className="icon text-[20px]" aria-hidden="true">{voice.speaking ? 'stop' : 'volume_up'}</span>
+                <span className="icon text-[20px]" aria-hidden="true">{voice.on ? 'volume_up' : 'volume_off'}</span>
               </button>
             )}
             <button
