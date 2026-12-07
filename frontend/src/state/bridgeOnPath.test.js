@@ -19,3 +19,11 @@ test('a bridge stretch becomes a roofed crossing', () => {
   assert.equal(t.covered, true)
   assert.equal(t.indoor, false)
 })
+
+test('the B5-B4 Level 5 bridge is found both ways, only on Level 5', () => {
+  const p = { lng: 101.6009281, lat: 3.0639652, floor: 5, indoor: true, covered: false }
+  const q = { lng: 101.6010672, lat: 3.0639648, floor: 5, indoor: true, covered: false }
+  assert.equal(bridgeAt(p, q)?.id, 'bridge-b5-b4-l5')
+  assert.equal(bridgeAt(q, p)?.id, 'bridge-b5-b4-l5')
+  assert.equal(bridgeAt({ ...p, floor: 1 }, { ...q, floor: 1 }), null)
+})
