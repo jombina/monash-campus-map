@@ -65,6 +65,8 @@ export function reducer(state, action) {
         stepIndex: 0,
         trace: action.trace,
         notice: null,
+        // An open event card would cover the new route the map fits to.
+        eventMini: null,
         runId: state.runId + 1 }
       // Route compare is a panel; steps only start after a card is chosen.
       if (action.panel === false) return s

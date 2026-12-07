@@ -12,3 +12,9 @@ test('closePanel keeps a panel opened since, such as Compare routes', () => {
   const s = { panel: 'route', runId: 3 }
   assert.equal(reducer(s, { type: 'closePanel', panel: 'upcoming' }), s)
 })
+
+test('a found route closes the event card so the map can show the route', () => {
+  const next = reducer({ eventMini: { eventName: 'AI Study Jam' }, runId: 1 }, { type: 'route', from: {}, to: {}, options: [] })
+  assert.equal(next.eventMini, null)
+  assert.equal(next.panel, 'route')
+})
