@@ -1,3 +1,4 @@
+import { knownBridge } from '../../data/bridges.js'
 import { placeName } from './placeName.js'
 import { exposure, exposureWord, recommendedRoute } from '../../state/recommend.js'
 
@@ -10,8 +11,8 @@ export const routeLabel = (option, weather = 'Clear') =>
 
 const EXPOSURE = { Rain: 'in the rain', Haze: 'exposed', Hot: 'in the sun', Clear: 'in the open' }
 
-// "Level 3 bridge" from "B6A–B7 Level 3 bridge"; any other covered way stays generic.
-const viaName = (via) => /Level \d+ bridge/.exec(typeof via === 'string' ? via : via?.name ?? '')?.[0] ?? 'covered way'
+// A known bridge by name; any other covered way stays generic.
+export const viaName = (via) => knownBridge(via)?.label ?? 'covered way'
 
 // Spoken/written reply built from the real /route numbers.
 export function routeSummary(options, { to, weather = 'Clear' } = {}) {

@@ -1,3 +1,4 @@
+import { knownBridge } from '../data/bridges.js'
 // Pure: turn a /route option (fastest or covered) into numbered
 // turn-by-turn walk steps built from the real path shape, and a flat path
 // with per-step geometry for the map. Legs come from pathLegs.js, their
@@ -112,7 +113,9 @@ export function buildSteps(option, fromPlace, toPlace) {
 
     if (u.kind === 'crossing') {
       const into = u.into ?? next?.building ?? null
-      const title = `Cross the Level ${u.floor} bridge${into ? ` into ${intoName(into)}` : ''}`
+      const bridge = knownBridge(option.via)
+      const what = bridge && bridge.level === Number(u.floor) ? `Cross the ${bridge.label}` : 'Take the covered walkway'
+      const title = `${what}${into ? ` into ${intoName(into)}` : ''}`
       push(step('roofing', title, metres(u.metres), 'mint', u.points[0], u.points, true), u)
       continue
     }

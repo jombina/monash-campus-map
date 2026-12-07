@@ -46,3 +46,9 @@ test('fastest wins in rain and heat when covered saves no open metres, and every
     assert.equal(compareHeadline(options, w), 'Fastest is best today.')
   }
 })
+
+test('a Level 1 covered way is never called a bridge', () => {
+  const options = { fastest: opt(200, 25, 175), covered: { ...opt(210, 73, 137), via: { id: 'bridge-b5-b4-l1', name: 'B5-B4 Level 1 bridge' } } }
+  assert.equal(answerLine('Hot', options).before, 'Take the covered way, ')
+  assert.doesNotMatch(routeSummary(options, { weather: 'Hot' }), /bridge/)
+})

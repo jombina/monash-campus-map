@@ -4,7 +4,7 @@ import { answerLine, answerText } from './answerLine.js'
 
 const options = {
   fastest: { openMetres: 120 },
-  covered: { openMetres: 0, via: 'Level 3 bridge' },
+  covered: { openMetres: 0, via: { id: 'bridge-b6a-b7-l3', name: 'B6A–B7 Level 3 bridge' } },
 }
 
 test('the banner describes the selected option', () => {
