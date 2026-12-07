@@ -5,7 +5,8 @@
 // general wording. "{m}" in a title is that step's walk metres: the built
 // chips for a merge, the cut line's length for a split.
 //
-// Rule kinds, each indexed into the built steps:
+// Rules apply in order, each indexed into the steps as the rules before it
+// left them. Rule kinds:
 //   { at, title, icon }              retitle one step (icon optional)
 //   { at, count, title }             merge `count` steps into one
 //   { at, split: [{ title, until }, { title }] }
@@ -45,12 +46,9 @@ function applyRule(out, rule) {
   out.splice(rule.at, group.length, walkStep(group[0], rule.title, points, group.reduce((sum, g) => sum + chipMetres(g), 0), rule.icon))
 }
 
-// Later positions first, so earlier indices still name the built steps.
-const position = (r) => (r.lift ? r.after + 0.5 : r.at)
-
 export function applyStepWording(steps, wording) {
   if (!wording || steps.length !== wording.steps) return steps
   const out = [...steps]
-  for (const rule of [...wording.rules].sort((a, b) => position(b) - position(a))) applyRule(out, rule)
+  for (const rule of wording.rules) applyRule(out, rule)
   return out
 }

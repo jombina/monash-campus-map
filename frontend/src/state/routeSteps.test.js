@@ -61,8 +61,8 @@ test('Auditorium 2 -> Library (covered): leave, lift up, the B6A corridor, the b
     'Take the B6A lift up to Level 3',
     'Walk 35 m along the B6A Level 3 corridor',
     'Cross the Level 3 bridge into Building 9',
-    'Turn left, then left again between 9307 and 9308',
-    'Walk 26 m, the Library entrance is on your left',
+    'Turn left, then left again by 9307 and 9308',
+    'Walk 5 m, the Library entrance is on your left',
     'Arrive at Library',
   ])
 })
@@ -81,8 +81,8 @@ test('Library -> Auditorium 2 (covered): bridge into B6A, the corridor, lift dow
   const res = route(LIBRARY, AUD2)
   const { steps } = buildSteps(res.covered, LIBRARY, AUD2)
   assert.deepEqual(titles(steps), [
-    'Leave Library, walk 26 m to the Library entrance',
-    'Turn right, then right again between 9308 and 9307',
+    'Leave Library entrance, walk 5 m',
+    'Turn right, then right again by 9308 and 9307',
     'Cross the Level 3 bridge into B6A',
     'Turn right, walk 32 m along the B6A Level 3 corridor',
     'Take the B6A lift down to Level 1',
