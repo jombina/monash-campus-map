@@ -108,7 +108,7 @@ test('User mode: GPS start, empty timetable prompts Snap, usage events logged', 
   await page.getByRole('button', { name: /Covered|Fastest/ }).first().click({ force: true })
   const steps = page.getByRole('region', { name: 'Route steps' })
   for (let i = 0; i < 24 && !(await steps.innerText()).includes("You're here"); i++) {
-    await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
+    await page.getByRole('button', { name: /Confirm step \d+ done/ }).click({ force: true })
     await page.waitForTimeout(250)
   }
   const helped = page.getByRole('group', { name: 'Did this help?' })

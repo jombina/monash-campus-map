@@ -33,15 +33,15 @@ for (const [from, to, name, mode] of PAIRS) {
     await expect(steps).toContainText('Step 1 of')
     await page.waitForTimeout(1800)
     await shot(page, `route-${name}-steps`)
-    await page.getByRole('button', { name: /Mark step 1 done/ }).click({ force: true })
+    await page.getByRole('button', { name: /Confirm step 1 done/ }).click({ force: true })
     await expect(steps).toContainText('Step 2 of')
-    await page.getByRole('button', { name: 'Rewind to last step' }).click({ force: true })
+    await page.getByRole('button', { name: 'Back to previous step' }).click({ force: true })
     await expect(steps).toContainText('Step 1 of')
-    await page.getByRole('button', { name: /Mark step 1 done/ }).click({ force: true })
-    await page.getByRole('button', { name: 'Rewind to last step' }).click({ force: true })
+    await page.getByRole('button', { name: /Confirm step 1 done/ }).click({ force: true })
+    await page.getByRole('button', { name: 'Back to previous step' }).click({ force: true })
     await expect(steps).toContainText('Step 1 of')
     for (let i = 1; i < 40 && !(await steps.innerText()).includes("You're here"); i++) {
-      await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
+      await page.getByRole('button', { name: /Confirm step \d+ done/ }).click({ force: true })
       await page.waitForTimeout(300)
     }
     await expect(steps).toContainText("You're here")
@@ -63,7 +63,7 @@ test('Aud 2 -> Library: covered 0 m via the Level 3 bridge, fastest 5 m', async 
   await page.getByRole('button', { name: /Covered/ }).click({ force: true })
   for (let i = 0; i < 8; i++) {
     if ((await page.getByRole('region', { name: 'Route steps' }).innerText()).includes('Level 3 bridge')) break
-    await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
+    await page.getByRole('button', { name: /Confirm step \d+ done/ }).click({ force: true })
   }
   await expect(page.getByRole('region', { name: 'Route steps' })).toContainText('Cross the Level 3 bridge')
   await page.waitForTimeout(1500)

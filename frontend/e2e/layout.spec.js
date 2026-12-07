@@ -3,8 +3,8 @@ import { openApp, setWeather, shot, overlaps, pinsInView, addSampleWeek } from '
 
 
 test('Top bar: three buttons, badge clear of every text, next-up card opens its route', async ({ page }) => {
-  // Monday 15:00, so the sample week's next class is Tuesday's FIT1047 in 6307.
-  await page.clock.install({ time: new Date('2026-12-07T15:00:00+08:00') })
+  // Monday 18:30, after Monday's last class ends, so the sample week's next class is Tuesday's FIT1047 in 6307.
+  await page.clock.install({ time: new Date('2026-12-07T18:30:00+08:00') })
   const errors = await openApp(page)
   const bar = page.locator('header')
   await expect(bar.getByRole('button')).toHaveCount(3)

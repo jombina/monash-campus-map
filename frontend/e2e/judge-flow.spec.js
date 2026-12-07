@@ -44,7 +44,7 @@ test('Judge flow: land, add the sample week, walk the covered way to the Library
   for (let i = 1; i < 10 && !(await steps.innerText()).includes("You're here"); i++) {
     await page.waitForTimeout(1200)
     await snap(`step-${i}`)
-    await page.getByRole('button', { name: /Mark step \d+ done/ }).click({ force: true })
+    await page.getByRole('button', { name: /Confirm step \d+ done/ }).click({ force: true })
   }
   await page.waitForTimeout(1200)
   await snap('arrived')

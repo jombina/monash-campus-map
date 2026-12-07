@@ -112,7 +112,7 @@ test('Ask by text (no mic): Library question ends on Route compare', async ({ pa
   await shot(page, 'ask-type')
   await page.getByLabel('Ask a question').fill('Hujan, from Aud 2 how to go Library tak basah?')
   await page.getByRole('button', { name: 'Send question' }).click()
-  await page.getByRole('button', { name: /Find route/ }).click()
+  // Both places named: Ask routes at once, no Find route step.
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible({ timeout: 30000 })
   await page.waitForTimeout(2500)
@@ -127,7 +127,6 @@ test('Ask chip without a start uses GPS', async ({ page }) => {
   await page.evaluate(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
   await page.getByRole('button', { name: 'Hujan, how to go Library tak basah?' }).click()
-  await page.getByRole('button', { name: /Find route/ }).click()
   await expect(page.getByRole('region', { name: 'Compare routes' })).toBeVisible({ timeout: 30000 })
 })
 
@@ -143,14 +142,16 @@ test('Weather: Clear / Rain / Haze change the recommendation; radar only in rain
   await page.getByRole('button', { name: /Find route/ }).click()
   const compare = page.getByRole('region', { name: 'Compare routes' })
   await expect(compare).toBeVisible({ timeout: 30000 })
-  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('Fastest')
+  await expect(page.getByRole('button', { name: /Fastest/ })).toContainText('Quickest')
   await shot(page, 'weather-clear')
   expect(radar.length).toBe(0)
   for (const w of ['Rain', 'Haze', 'Hot']) {
     await setWeather(page, w)
     await page.waitForTimeout(2500)
     await shot(page, `weather-${w.toLowerCase()}`)
-    await expect(page.getByRole('button', { name: /Covered/ })).toContainText(w === 'Haze' ? 'Least exposed' : 'Least open')
+    // Haze titles the covered card "Mostly indoor"; the tag says why it is picked.
+    const covered = page.getByRole('button', { name: w === 'Haze' ? /Mostly indoor/ : /Covered/ })
+    await expect(covered).toContainText(w === 'Haze' ? 'Least exposed' : 'Least open')
     if (w === 'Rain') expect(radar.length).toBeGreaterThan(0)
   }
   expect(errors).toEqual([])

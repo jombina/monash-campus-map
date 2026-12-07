@@ -9,12 +9,15 @@ const DIR = 'e2e/screenshots/judge-path'
 const SERVER = ['/timetable', '/snap', '/event', '/ask', '/api/asr', '/route']
 
 // Next occurrence of each sample class, to know which one is next right now.
-const WEEK = [['FIT1045', 1, 14], ['FIT1045', 1, 16], ['FIT1047', 2, 8], ['FIT1050', 3, 10], ['MAT1830', 4, 13]]
+const WEEK = [['FIT1045', 1, 14, 16], ['FIT1045', 1, 16, 18], ['FIT1047', 2, 8, 10], ['FIT1050', 3, 10, 12], ['MAT1830', 4, 13, 15]]
+// Same rule as the app: a class stays on today until it has ended.
 function nextClassNow(now = new Date()) {
-  const at = ([, wd, h]) => {
+  const at = ([, wd, from, to]) => {
     const d = new Date(now)
-    d.setDate(d.getDate() + ((wd - d.getDay() + 7) % 7 || 7))
-    d.setHours(h, 0, 0, 0)
+    const ahead = (wd - d.getDay() + 7) % 7
+    const endedToday = ahead === 0 && d.getHours() >= to
+    d.setDate(d.getDate() + (endedToday ? 7 : ahead))
+    d.setHours(from, 0, 0, 0)
     return d.getTime()
   }
   return WEEK.toSorted((a, b) => at(a) - at(b))[0][0]
@@ -89,7 +92,10 @@ test('Judge mode: every sample and Ask answer instantly, offline', async ({ page
   await expect(page.getByTestId('event-label').filter({ hasText: '8 Oct · 12:00-16:00 · Auditorium 2' })).toHaveCount(1)
   await page.waitForTimeout(1500) // the metres count up
   await shot('4-poster-route')
-  await compare.getByRole('button', { name: /Covered/ }).click()
+  // The fastest walk here is already fully covered, so it is the only card.
+  await expect(compare).toContainText('This walk is already the most covered')
+  await expect(compare.getByRole('button', { name: /Covered/ })).toHaveCount(0)
+  await compare.getByRole('button', { name: /Fastest/ }).click()
   await expect(page.getByText(/6103/).first()).toBeVisible()
   await shot('4b-poster-steps')
   await page.locator('header button[aria-expanded]').click()
