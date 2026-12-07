@@ -29,17 +29,17 @@ def _fake_post(statuses, seen):
 def test_post_402_uses_second_key(two_keys, monkeypatch):
     seen = []
     monkeypatch.setattr(ik.requests, "post",
-                        _fake_post({"test-key": 402, "key-two": 200}, seen))
+                        _fake_post({"key-two": 402, "test-key": 200}, seen))
     assert ik.post("u", headers={"X": "1"}).status_code == 200
-    assert seen == ["test-key", "key-two"]
+    assert seen == ["key-two", "test-key"]
 
 
 def test_post_500_does_not_switch(two_keys, monkeypatch):
     seen = []
     monkeypatch.setattr(ik.requests, "post",
-                        _fake_post({"test-key": 500, "key-two": 200}, seen))
+                        _fake_post({"key-two": 500, "test-key": 200}, seen))
     assert ik.post("u").status_code == 500
-    assert seen == ["test-key"]
+    assert seen == ["key-two"]
 
 
 def test_post_one_key_as_before(fake_key, monkeypatch):
@@ -72,17 +72,17 @@ def _patch_clients(monkeypatch, statuses, seen):
 
 def test_chat_402_uses_second_key(two_keys, monkeypatch):
     seen = []
-    _patch_clients(monkeypatch, {"test-key": 402, "key-two": 200}, seen)
+    _patch_clients(monkeypatch, {"key-two": 402, "test-key": 200}, seen)
     assert ik.chat_create(model="m") == "ok"
-    assert seen == ["test-key", "key-two"]
+    assert seen == ["key-two", "test-key"]
 
 
 def test_chat_500_does_not_switch(two_keys, monkeypatch):
     seen = []
-    _patch_clients(monkeypatch, {"test-key": 500, "key-two": 200}, seen)
+    _patch_clients(monkeypatch, {"key-two": 500, "test-key": 200}, seen)
     with pytest.raises(openai.APIStatusError):
         ik.chat_create(model="m")
-    assert seen == ["test-key"]
+    assert seen == ["key-two"]
 
 
 def test_chat_one_key_as_before(fake_key, monkeypatch):

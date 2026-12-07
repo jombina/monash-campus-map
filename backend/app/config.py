@@ -35,7 +35,7 @@ MAZEMAP_TIMEOUT_S = 10
 
 
 def api_keys() -> list[str]:
-    return [k for k in (API_KEY, API_KEY_2) if k]
+    return [k for k in (API_KEY_2, API_KEY) if k]
 
 
 def has_api_key() -> bool:
