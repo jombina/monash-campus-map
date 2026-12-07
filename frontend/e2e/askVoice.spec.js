@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test'
 import { openApp, shot, ASK_OK } from './helpers.js'
 
 // Fake SpeechRecognition so the voice path runs headlessly with no real
-// microphone. `behaviour` picks the scenario: final transcript, mic denied,
+// microphone. `behaviour` picks the scenario: final transcript, mic refused
+// by getUserMedia,
 // or words never spoken (timeout / cancel / Send drive the end).
 const installMock = (page, behaviour = 'final') =>
   page.addInitScript((mode) => {
@@ -15,7 +16,6 @@ const installMock = (page, behaviour = 'final') =>
     const emit = (rec, text, isFinal, ms) =>
       setTimeout(() => {
         if (rec.aborted) return
-        if (rec.onerror && mode === 'denied') return rec.onerror({ error: 'not-allowed' })
         if (rec.onresult) rec.onresult({ results: [make(text, isFinal)], resultIndex: 0 })
         if (isFinal && rec.onend) rec.onend()
       }, ms)
@@ -44,6 +44,16 @@ const installMock = (page, behaviour = 'final') =>
     MockRecognition.prototype.maxAlternatives = 1
     window.SpeechRecognition = MockRecognition
     window.webkitSpeechRecognition = MockRecognition
+    // The mic is opened (and can be refused) before recognition starts.
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          if (mode === 'denied') throw new DOMException('Permission denied', 'NotAllowedError')
+          return { getTracks: () => [{ stop() {} }] }
+        },
+      },
+    })
   }, behaviour)
 
 // /ask is captured, never sent to ILMU: the payload is recorded for

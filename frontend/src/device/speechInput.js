@@ -1,9 +1,10 @@
 import { startRecording } from './audioRecorder.js'
+import { openMic } from './micAccess.js'
 
 // One spoken question: the browser's speech recognition gives live text while
 // the same question is recorded. Resolves an outcome:
 //   { text }                       words heard (browser transcript)
-//   { text: '', error: 'denied' }  microphone blocked in browser settings
+//   { text: '', error: 'denied' }  microphone blocked (getUserMedia refused)
 //   { text: '', error: 'stopped' } cancelled before any words were heard
 //   { text: '', error: 'silent' }  no words heard in time
 // Unless blocked or cancelled, `audio` is the recording (null if unavailable).
@@ -20,21 +21,20 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
   if (!R) return Promise.resolve({ text: '', error: 'stopped' })
   active?.stop()
   return new Promise((resolve) => {
-    const rec = new R()
-    rec.lang = 'en-MY'
-    rec.interimResults = true
-    rec.maxAlternatives = 1
     let done = false
     let heard = '' // joined interim transcript so far
-    let denied = false
+    let denied = false // only when the mic itself was refused
+    let retried = false
     let recording = null
+    let rec = null
+    let timer = null
     const finish = (error = null) => {
       if (done) return
       done = true
       clearTimeout(timer)
       active = null
       try {
-        rec.abort()
+        rec?.abort()
       } catch {
         // already stopped
       }
@@ -46,32 +46,62 @@ export function listenOnce(timeoutMs = 9000, onPartial = () => {}) {
         Promise.resolve(recording?.stop() ?? null).then((audio) => resolve({ ...outcome, audio }))
       }
     }
-    // Words already heard when the mic cuts out stay in `heard` instead of
-    // being dropped; the caller decides whether to use them.
-    const timer = setTimeout(() => finish(heard.trim() ? null : 'silent'), timeoutMs)
-    rec.onresult = (e) => {
-      let text = ''
-      for (let i = 0; i < e.results.length; i += 1) {
-        const alt = e.results[i]?.[0]
-        if (alt?.transcript) text += alt.transcript
-      }
-      heard = text
-      onPartial(text.trim())
-      if (e.results[e.results.length - 1]?.isFinal) finish()
-    }
-    rec.onerror = (e) => {
-      if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed') denied = true
-      finish(denied ? 'denied' : heard.trim() ? null : 'silent')
-    }
-    rec.onend = () => finish(denied ? 'denied' : heard.trim() ? null : 'silent')
+    const ended = () => finish(denied ? 'denied' : heard.trim() ? null : 'silent')
     // stop(send): cancel drops the question, send asks with what was heard.
     active = { stop: (send = false) => finish(send ? null : 'stopped') }
-    try {
-      rec.start()
-      recording = startRecording()
-    } catch {
-      finish('silent')
+
+    const begin = () => {
+      const current = new R()
+      rec = current
+      current.lang = 'en-MY'
+      current.interimResults = true
+      current.maxAlternatives = 1
+      current.onresult = (e) => {
+        let text = ''
+        for (let i = 0; i < e.results.length; i += 1) {
+          const alt = e.results[i]?.[0]
+          if (alt?.transcript) text += alt.transcript
+        }
+        heard = text
+        onPartial(text.trim())
+        if (e.results[e.results.length - 1]?.isFinal) finish()
+      }
+      current.onerror = (e) => {
+        const notAllowed = e?.error === 'not-allowed' || e?.error === 'service-not-allowed'
+        // Right after the grant some phones still refuse once: try one more time.
+        if (notAllowed && !retried && !heard) {
+          retried = true
+          current.onend = null
+          current.onerror = null
+          begin()
+          return
+        }
+        ended()
+      }
+      current.onend = ended
+      try {
+        current.start()
+      } catch {
+        finish('silent')
+      }
     }
+
+    openMic().then(({ stream, denied: refused }) => {
+      if (done) {
+        stream?.getTracks().forEach((track) => track.stop())
+        return
+      }
+      if (refused) {
+        denied = true
+        finish('denied')
+        return
+      }
+      // Words already heard when the mic cuts out stay in `heard` instead of
+      // being dropped; the caller decides whether to use them.
+      timer = setTimeout(() => finish(heard.trim() ? null : 'silent'), timeoutMs)
+      recording = startRecording(stream)
+      begin()
+    })
   })
 }
 
