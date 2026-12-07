@@ -1,5 +1,7 @@
 # Naung
 
+![Naung](docs/images/banner.jpg)
+
 Shade for every freshie. Walk to class covered, in rain, heat or haze.
 
 [Try it live](https://naung.onrender.com) · [User evidence](https://drive.google.com/drive/folders/1V8IyU3y8jIvLIARZ2W-NBWmfZw_8nXDL)
