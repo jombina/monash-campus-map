@@ -17,7 +17,7 @@
  },
  {
   "id": "bridge-b5-b4-l1",
-  "name": "B5-B4 Level 1 bridge",
+  "name": "B5-B4 Level 1 covered walkway",
   "roofed": true,
   "indoor": false,
   "endA": {
@@ -33,7 +33,7 @@
  },
  {
   "id": "bridge-b5-b3-l1",
-  "name": "B5-B3 Level 1 bridge",
+  "name": "B5-B3 Level 1 covered walkway",
   "roofed": true,
   "indoor": false,
   "endA": {
