@@ -28,7 +28,7 @@ def chat(prompt: str, max_tokens: int = 2000, trace: list | None = None,
         model=config.CHAT_MODEL,
         messages=[{"role": "user", "content": prompt}],
         max_tokens=max_tokens,
-        timeout=config.CHAT_TIMEOUT_S,
+        timeout=timeout or config.CHAT_TIMEOUT_S,
     )
     raw = r.choices[0].message.content
     if trace is not None:
@@ -39,7 +39,8 @@ def chat(prompt: str, max_tokens: int = 2000, trace: list | None = None,
 
 
 def chat_with_tools(tools: list | None, messages: list,
-                    max_tokens: int = 200) -> dict:
+                    max_tokens: int = 200,
+                    timeout: float | None = None) -> dict:
     """One chat-completions round with optional tools.
 
     Returns a normalized message dict {role, content, tool_calls} meant to be

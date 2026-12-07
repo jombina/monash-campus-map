@@ -119,7 +119,7 @@ class ScriptedModel:
         self.calls = 0
         self.messages = []
 
-    def __call__(self, tools, messages, max_tokens=200):
+    def __call__(self, tools, messages, max_tokens=200, timeout=None):
         self.calls += 1
         self.messages = messages
         assert max_tokens <= 300          # small token budget
@@ -373,9 +373,9 @@ def test_ask_answer_cached_no_new_chat_calls(client, weather, mazemap_paths,
 
 
 def test_ask_max_twenty_chat_calls(client, weather, mazemap_paths, model,
-                                  embeddings, tts):
+                                embeddings, tts):
     """The model keeps requesting tools — the loop still stops at 20 calls
-    (and with no reply produced, the answer is an honest ok=false)."""
+    (and with no route planned, the answer is an honest ok=false)."""
     m = model([{"tools": [("getWeather", {})]}] * 25)
     r = client.post("/ask", data={"text": "Hujan, how to go Library?"})
     assert r.status_code == 200
@@ -711,23 +711,36 @@ def _one_tool_per_round_script():
     ]
 
 
-def test_ask_final_round_tool_call_answers_from_route_rain(
+def test_ask_three_tool_rounds_then_model_reply(
         client, weather, mazemap_paths, model, embeddings, tts):
-    m = model(_one_tool_per_round_script())
+    script = _one_tool_per_round_script() + [
+        {"reply": _json_reply("covered", REPLY_COVERED)}]
+    m = model(script)
+    r = client.post("/ask", data={"text": "Hujan, how to go Library tak basah?"})
+    body = r.json()
+    assert m.calls == 4
+    assert body["chosen"] == "covered"
+    assert body["reply"] == REPLY_COVERED
+    assert body["options"]["covered"]["segments"]
+
+
+def test_ask_model_never_writes_text_answers_from_route_rain(
+        client, weather, mazemap_paths, model, embeddings, tts):
+    m = model(_one_tool_per_round_script() + [{"reply": ""}])
     r = client.post("/ask", data={"text": "Hujan, how to go Library tak basah?"})
     body = r.json()
     assert body.get("ok") is not False
-    assert m.calls == 3
+    assert m.calls <= 20
     assert body["chosen"] == "covered"
     assert body["options"]["covered"]["segments"]
     assert body["reply"].startswith("Hujan now. Take the covered way to")
     assert _get_trace(body, "answer")["source"] == "route-template"
 
 
-def test_ask_final_round_tool_call_answers_from_route_clear(
+def test_ask_model_never_writes_text_answers_from_route_clear(
         client, weather, mazemap_paths, model, embeddings, tts):
     weather["set"](FORECAST_CLEAR)
-    model(_one_tool_per_round_script())
+    model(_one_tool_per_round_script() + [{"reply": ""}])
     body = client.post("/ask", data={"text": "how to go Library?"}).json()
     assert body["chosen"] == "fastest"
     assert body["reply"].startswith("Take the fastest way to")
@@ -735,8 +748,6 @@ def test_ask_final_round_tool_call_answers_from_route_clear(
 
 def test_ask_no_route_and_no_reply_still_fails(
         client, weather, mazemap_paths, model, embeddings, tts):
-    model([{"tools": [("getWeather", {})]},
-           {"tools": [("getWeather", {})]},
-           {"tools": [("getWeather", {})]}])
+    model([{"tools": [("getWeather", {})]}])
     body = client.post("/ask", data={"text": "how to go Library?"}).json()
     assert body["ok"] is False

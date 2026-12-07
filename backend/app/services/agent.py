@@ -2,8 +2,10 @@
 
 One ilmu-v3.1 conversation decides everything: which places the question
 mentions, whether the weather matters, and which route option answers best.
-The agent loop allows at most 3 chat calls — 2 tool-calling rounds, then the
-model must write its final reply. ILMU credit is expensive, so:
+The agent loop allows at most 20 chat calls — tool-calling rounds, then the
+model must write its final reply — inside a 40 s budget so /ask stays under
+the 45 s backend timeout. If the loop ends without reply text but a route
+was planned, route_answer builds the reply. To keep calls lean:
 
 - every chat call uses a small max_tokens budget;
 - ILMU is called once — any failure falls straight to the prepared answer;
@@ -33,9 +35,11 @@ from app import config
 from app.clients import ilmu_chat, metmalaysia
 from app.services import answer_cache, place_finder, route_answer
 
-# ILMU credit budget per /ask request: at most 3 chat completions — 2 rounds
-# of tool calls, then the model must answer.
+# Room for getWeather, findPlace x2, planRoute and the written answer, one
+# tool per round as the model tends to do.
 _MAX_CHAT_CALLS = 20
+_BUDGET_S = 40
+_MIN_CALL_S = 3
 _MAX_TOKENS = 300
 
 # Route plan and weather captured from the tool rounds of the current run,
@@ -145,11 +149,22 @@ def run(question: str, speak: bool = False, trace: list | None = None) -> dict:
         {"role": "user", "content": question},
     ]
     chosen, reply = None, ""
+    started = time.time()
     for round_no in range(1, _MAX_CHAT_CALLS + 1):
         last_round = round_no == _MAX_CHAT_CALLS
         t0 = time.time()
-        msg = ilmu_chat.chat_with_tools(
-            None if last_round else _TOOLS, messages, max_tokens=_MAX_TOKENS)
+        remaining = _BUDGET_S - (t0 - started)
+        if remaining < _MIN_CALL_S:
+            break
+        try:
+            msg = ilmu_chat.chat_with_tools(
+                None if last_round else _TOOLS, messages,
+                max_tokens=_MAX_TOKENS, timeout=remaining)
+        except Exception:
+            # a planned route still gets an answer from route_answer below
+            if _state.get("fastest") is None and _state.get("covered") is None:
+                raise
+            break
         messages.append(msg)
         trace.append({"step": "chat", "model": config.CHAT_MODEL,
                       "round": round_no,
