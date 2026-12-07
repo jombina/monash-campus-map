@@ -3184,7 +3184,8 @@
   "roomId": "2-1-Plenary",
   "title": "Plenary",
   "aliases": [
-   "2 1 Plenary"
+   "2 1 Plenary",
+   "2101"
   ],
   "building": "Building 2",
   "buildingNum": "2",
@@ -10498,7 +10499,8 @@
   "roomId": "9-6-MMDAC Exam Hall",
   "title": "MMDAC Exam Hall",
   "aliases": [
-   "9 6 MMDAC Exam Hall"
+   "9 6 MMDAC Exam Hall",
+   "9608"
   ],
   "building": "Building 9",
   "buildingNum": "9",
@@ -26200,7 +26202,8 @@
   "roomId": "9-4-Active Learning Classroom",
   "title": "Active Learning Classroom",
   "aliases": [
-   "9 4 Active Learning Classroom"
+   "9 4 Active Learning Classroom",
+   "9401"
   ],
   "building": "Building 9",
   "buildingNum": "9",
@@ -26302,7 +26305,8 @@
   "roomId": "9-4-Computer labs",
   "title": "Computer labs",
   "aliases": [
-   "9 4 Computer labs"
+   "9 4 Computer labs",
+   "9403"
   ],
   "building": "Building 9",
   "buildingNum": "9",
@@ -26660,7 +26664,8 @@
   "roomId": "9-5-Computer labs",
   "title": "Computer labs",
   "aliases": [
-   "9 5 Computer labs"
+   "9 5 Computer labs",
+   "9504"
   ],
   "building": "Building 9",
   "buildingNum": "9",
@@ -30590,7 +30595,8 @@
   "roomId": "6B-2-Active Learning Classroom",
   "title": "Active Learning Classroom",
   "aliases": [
-   "6B 2 Active Learning Classroom"
+   "6B 2 Active Learning Classroom",
+   "6217"
   ],
   "building": "Building 6B",
   "buildingNum": "6B",
@@ -30867,7 +30873,8 @@
   "roomId": "6B-3-Active Learning Classroom",
   "title": "Active Learning Classroom",
   "aliases": [
-   "6B 3 Active Learning Classroom"
+   "6B 3 Active Learning Classroom",
+   "6315"
   ],
   "building": "Building 6B",
   "buildingNum": "6B",
@@ -33536,7 +33543,8 @@
   "roomId": "5-2-Computer labs",
   "title": "Computer labs",
   "aliases": [
-   "5 2 Computer labs"
+   "5 2 Computer labs",
+   "5210"
   ],
   "building": "Building 5",
   "buildingNum": "5",
@@ -33604,7 +33612,8 @@
   "roomId": "5-1-Auditorium 1",
   "title": "Auditorium 1",
   "aliases": [
-   "5 1 Auditorium 1"
+   "5 1 Auditorium 1",
+   "5114"
   ],
   "building": "Building 5",
   "buildingNum": "5",
@@ -38431,7 +38440,8 @@
   "roomId": "6A-1-Auditorium 2",
   "title": "Auditorium 2",
   "aliases": [
-   "6A 1 Auditorium 2"
+   "6A 1 Auditorium 2",
+   "6117"
   ],
   "building": "Building 6A",
   "buildingNum": "6A",
@@ -38670,7 +38680,8 @@
   "roomId": "6A-3-Active Learning Classroom",
   "title": "Active Learning Classroom",
   "aliases": [
-   "6A 3 Active Learning Classroom"
+   "6A 3 Active Learning Classroom",
+   "6310"
   ],
   "building": "Building 6A",
   "buildingNum": "6A",
@@ -39216,7 +39227,8 @@
   "roomId": "6A-4-Active Learning Classroom",
   "title": "Active Learning Classroom",
   "aliases": [
-   "6A 4 Active Learning Classroom"
+   "6A 4 Active Learning Classroom",
+   "6404"
   ],
   "building": "Building 6A",
   "buildingNum": "6A",
@@ -42286,7 +42298,8 @@
   "roomId": "2-3-Micro Studio",
   "title": "Micro Studio",
   "aliases": [
-   "2 3 Micro Studio"
+   "2 3 Micro Studio",
+   "2301C"
   ],
   "building": "Building 2",
   "buildingNum": "2",
@@ -45826,5 +45839,252 @@
   "poiId": 1003411691,
   "lat": 3.06338542,
   "lng": 101.60038005
+ },
+ {
+  "roomId": "9-4-9405",
+  "title": "9405 | Computer labs",
+  "aliases": [
+   "9 4 9405",
+   "Computer labs",
+   "9405"
+  ],
+  "building": "Building 9",
+  "buildingNum": "9",
+  "level": 4,
+  "floorName": "4",
+  "type": "Computer Lab",
+  "kind": "room",
+  "bId": 4125,
+  "poiId": 1000774035,
+  "lat": 3.06450865,
+  "lng": 101.60064796
+ },
+ {
+  "roomId": "9-4-9406",
+  "title": "9406 | Computer labs",
+  "aliases": [
+   "9 4 9406",
+   "Computer labs",
+   "9406"
+  ],
+  "building": "Building 9",
+  "buildingNum": "9",
+  "level": 4,
+  "floorName": "4",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4125,
+  "poiId": 1000774041,
+  "lat": 3.06437533,
+  "lng": 101.60064699
+ },
+ {
+  "roomId": "9-5-9503",
+  "title": "9503 | Computer labs",
+  "aliases": [
+   "9 5 9503",
+   "Computer labs",
+   "9503"
+  ],
+  "building": "Building 9",
+  "buildingNum": "9",
+  "level": 5,
+  "floorName": "5",
+  "type": "Computer Lab",
+  "kind": "room",
+  "bId": 4125,
+  "poiId": 1000774129,
+  "lat": 3.06432268,
+  "lng": 101.60056787
+ },
+ {
+  "roomId": "6A-3-6307",
+  "title": "6307 | Active Learning Classroom",
+  "aliases": [
+   "6A 3 6307",
+   "Active Learning Classroom",
+   "6307"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776141,
+  "lat": 3.06399835,
+  "lng": 101.60007858
+ },
+ {
+  "roomId": "6A-3-6309",
+  "title": "6309 | Active Learning Classroom",
+  "aliases": [
+   "6A 3 6309",
+   "Active Learning Classroom",
+   "6309"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776142,
+  "lat": 3.06411759,
+  "lng": 101.59997545
+ },
+ {
+  "roomId": "6A-3-6305",
+  "title": "6305 | Active Learning Classroom",
+  "aliases": [
+   "6A 3 6305",
+   "Active Learning Classroom",
+   "6305"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776151,
+  "lat": 3.06384181,
+  "lng": 101.60018132
+ },
+ {
+  "roomId": "6A-3-6301",
+  "title": "6301 | Active Learning Classroom",
+  "aliases": [
+   "6A 3 6301",
+   "Active Learning Classroom",
+   "6301"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776162,
+  "lat": 3.06353553,
+  "lng": 101.60035368
+ },
+ {
+  "roomId": "6A-4-6405",
+  "title": "6405 | Active Learning Classroom",
+  "aliases": [
+   "6A 4 6405",
+   "Active Learning Classroom",
+   "6405"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 4,
+  "floorName": "4",
+  "type": "Formal Teaching",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776219,
+  "lat": 3.06421092,
+  "lng": 101.59997138
+ },
+ {
+  "roomId": "6A-4-6401",
+  "title": "6401 | Active Learning Classroom",
+  "aliases": [
+   "6A 4 6401",
+   "Active Learning Classroom",
+   "6401"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 4,
+  "floorName": "4",
+  "type": "Formal Teaching",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776221,
+  "lat": 3.06417659,
+  "lng": 101.60003775
+ },
+ {
+  "roomId": "6A-4-6403",
+  "title": "6403 | Active Learning Classroom",
+  "aliases": [
+   "6A 4 6403",
+   "Active Learning Classroom",
+   "6403"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 4,
+  "floorName": "4",
+  "type": "Formal Teaching",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1000776233,
+  "lat": 3.06423002,
+  "lng": 101.60002389
+ },
+ {
+  "roomId": "6A-3-6306",
+  "title": "6306 | Active Learning Classroom",
+  "aliases": [
+   "6A 3 6306",
+   "Active Learning Classroom",
+   "6306"
+  ],
+  "building": "Building 6A",
+  "buildingNum": "6A",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4128,
+  "poiId": 1001036168,
+  "lat": 3.06392196,
+  "lng": 101.60013358
+ },
+ {
+  "roomId": "6B-3-6316",
+  "title": "6316 | Active Learning Classroom",
+  "aliases": [
+   "6B 3 6316",
+   "Active Learning Classroom",
+   "6316"
+  ],
+  "building": "Building 6B",
+  "buildingNum": "6B",
+  "level": 3,
+  "floorName": "3",
+  "type": "Teaching Space",
+  "kind": "room",
+  "bId": 4129,
+  "poiId": 1001533724,
+  "lat": 3.06316016,
+  "lng": 101.60035167
+ },
+ {
+  "roomId": "2-3-2301E",
+  "title": "2301E | Micro Studio",
+  "aliases": [
+   "2 3 2301E",
+   "Micro Studio",
+   "2301E"
+  ],
+  "building": "Building 2",
+  "buildingNum": "2",
+  "level": 3,
+  "floorName": "3",
+  "type": "Formal Teaching",
+  "kind": "room",
+  "bId": 4121,
+  "poiId": 1001616581,
+  "lat": 3.06464402,
+  "lng": 101.60037739
  }
 ]

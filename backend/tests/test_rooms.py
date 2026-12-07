@@ -1,5 +1,7 @@
 """Tests for /find-room, /route, /api/buildings."""
 
+import pytest
+
 from app.data import loaders
 
 
@@ -13,14 +15,35 @@ def test_find_room_exact(client):
 
 
 def test_find_room_m_code_only_room(client):
-    body = client.get("/find-room", params={"code": "6307"}).json()
-    assert body["roomId"] == "6A-3-M6307"
+    body = client.get("/find-room", params={"code": "7105"}).json()
+    assert body["roomId"] == "7-1-M7105"
     assert body["matchQuality"] == "mcode"
 
 
+@pytest.mark.parametrize("code,room_id,building,level", [
+    ("6405", "6A-4-6405", "Building 6A", 4),
+    ("2101", "2-1-Plenary", "Building 2", 1),
+    ("6307", "6A-3-6307", "Building 6A", 3),
+    ("9405", "9-4-9405", "Building 9", 4),
+])
+def test_classroom_sign_code_beats_its_m_code_twin(client, code, room_id, building, level):
+    body = client.get("/find-room", params={"code": code}).json()
+    assert (body["roomId"], body["building"], body["level"]) == (room_id, building, level)
+    assert body["matchQuality"] == "exact"
+    assert not body["type"].startswith("Toilet")
+
+
+def test_m_code_twin_still_found_by_its_own_code(client):
+    assert client.get("/find-room", params={"code": "M6405"}).json()["type"] == "Toilet - Female"
+
+
 def test_find_room_plain_code_beats_m_code(client):
-    body = client.get("/find-room", params={"code": "6117"}).json()
+    body = client.get("/find-room", params={"code": "6117A"}).json()
     assert body["roomId"] == "6A-1-6117A"
+
+
+def test_auditorium_found_by_its_sign_code(client):
+    assert client.get("/find-room", params={"code": "6117"}).json()["roomId"] == "6A-1-Auditorium 2"
 
 
 def test_find_room_not_found(client):
