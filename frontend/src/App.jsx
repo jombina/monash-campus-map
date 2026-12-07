@@ -92,7 +92,7 @@ export default function App({ mode, onSwitchMode }) {
   const arrived = trip.steps?.length > 0 && trip.stepIndex >= trip.steps.length - 1
 
   useModeSetup(mode.id, trip)
-  const { liveData, onWeatherTap, goLive, canGoLive } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather })
+  const { liveData, onWeatherTap, goLive, canGoLive } = useModeWeather({ live, setWeatherMode: trip.setWeatherMode, cycleWeather: trip.cycleWeather, notify: trip.setNotice })
   const { logHelped, logTourStep, logTourSkip } = useUsageLog({
     enabled: live,
     timetable: trip.timetable,

@@ -5,13 +5,14 @@ import { withHaze } from './liveHaze.js'
 const hot = { mode: 'Hot', line: 'Feels like 36' }
 const rain = { mode: 'Rain', line: 'Rain in 15 min' }
 
-test('PM2.5 above 55 ug/m3 (Malaysia API unhealthy band, APIMS) turns Hot into Haze', () => {
+test('PM2.5 at or above 55 ug/m3 (Malaysia API unhealthy band, APIMS) turns Hot into Haze', () => {
+  assert.equal(withHaze(hot, 55).mode, 'Haze')
   assert.equal(withHaze(hot, 56).mode, 'Haze')
   assert.equal(withHaze({ mode: 'Clear' }, 80).mode, 'Haze')
 })
 
-test('PM2.5 at 55 or below leaves the weather unchanged', () => {
-  assert.equal(withHaze(hot, 55), hot)
+test('PM2.5 below 55 leaves the weather unchanged', () => {
+  assert.equal(withHaze(hot, 54.9), hot)
   assert.equal(withHaze(hot, 10), hot)
 })
 
