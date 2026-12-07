@@ -1,6 +1,11 @@
 """Writes src/data/poiIndex.json (every named, routable point) from ../pois_all.json.
 
 Rows are [poiId, name, building, level, lat, lng, extra search words].
+
+Every space that carries a sign code on campus is searchable: lecture rooms
+(M-codes), plant/riser/void service spaces (NN-PS/RS/VD/IS codes), toilets
+(their room code too), kiosks and named shops. Names come from the MazeMap
+titles, so they match what the Monash Study app and door signs show.
 """
 import json
 import re
@@ -8,8 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = re.compile(r'^[A-Z]{0,3}\d{3,5}[A-Z]?$')
-# Plant, riser, lift-shaft and placeholder labels that mean nothing to a visitor.
-JUNK = re.compile(r'^(\d{2}-[A-Z]{2}.*|[A-Z0-9]+-(PS|EX|VD)\d+|KL\d.*|Label.*|Void)$')
+# Service/plant/void spaces: meaningless as names to a visitor, but their code
+# is what a timetable or a sign shows — so keep them, named "Room <code>".
+JUNK = re.compile(r'^(\d{2}-[A-Z]{2}.*|[A-Z0-9]+-(PS|EX|VD|IS|WA|SC|LF|ST|PL)\d+|KL\d.*|Label.*|Void)$')
+SERVICE_TYPE = {
+    'PS': 'plant or service space', 'RS': 'riser or service space', 'VD': 'void',
+    'IS': 'duct or service space', 'WA': 'service area', 'SC': 'service space',
+    'EX': 'service shaft', 'LF': 'service space', 'ST': 'service space', 'PL': 'plant space',
+}
 ALIASES = {'Toilet': 'toilet washroom wc restroom', 'F&B': 'cafe food canteen',
            'Prayer Room': 'surau prayer', 'Maybank': 'atm bank', 'KK Concept Store': 'kk mart shop',
            'O.W.L': 'owl'}
@@ -28,14 +39,20 @@ def readable(title):
 
 def entry(p):
     types = [t['name'].strip() for t in p.get('types') or []]
-    toilet = next((t for t in types if t.startswith('Toilet')), None)
-    if toilet:
-        return f"Toilet ({toilet.split(' - ')[-1]})", ALIASES['Toilet']
     if p['kind'] == 'elevator':
         return 'Lift', 'elevator'
     title = (p.get('title') or '').strip()
-    if p['kind'] not in ('room', 'generic') or not title or JUNK.match(title):
+    if p['kind'] not in ('room', 'generic') or not title:
         return None
+    if JUNK.match(title):
+        # NN-PS01 style sign codes stay searchable, typed by their suffix.
+        sfx = re.search(r'-([A-Z]{2})', title)
+        return f'Room {title}', SERVICE_TYPE.get(sfx.group(1), 'service space') if sfx else 'service space'
+    toilet = next((t for t in types if t.startswith('Toilet')), None)
+    if toilet:
+        # Keep the room code ("Room M2308") alongside the amenity name.
+        code = title
+        return f"Toilet ({toilet.split(' - ')[-1]}) {code}" if CODE.match(code) else f"Toilet ({toilet.split(' - ')[-1]})", ALIASES['Toilet']
     name = readable(title)
     words = [ALIASES[k] for k in [name, *types] if k in ALIASES]
     return name, ' '.join(words + (['cafe food'] if 'Kiosk' in title else []))
