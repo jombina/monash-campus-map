@@ -8,7 +8,9 @@ export const B3_LEVEL3_BRIDGE_END = { id: '1000772090', name: 'Room M3311', lat:
 
 const NEAR_B3_M = 120
 
-const outdoor = (p) => p?.sub === 'Outdoor' && !p.building
+// Curated places say sub 'Outdoor' with no building; search rows say
+// building 'Outdoor' (sub 'Outdoor · Level 1'). Both are outdoor spots.
+const outdoor = (p) => !!p && (p.building === 'Outdoor' || (!p.building && String(p.sub ?? '').startsWith('Outdoor')))
 
 // The waypoint when one end is an outdoor spot by B3 and the other end is
 // not in B3 itself; otherwise null (the trip routes by itself).

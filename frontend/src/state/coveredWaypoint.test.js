@@ -4,6 +4,9 @@ import { coveredWaypoint, joinLegs, joinedOption, B3_LEVEL3_BRIDGE_END } from '.
 import { places, LIBRARY_L3 } from '../data/places.js'
 
 const GUARD = { id: '1001888937', name: 'Guard House', sub: 'Outdoor', building: null, lat: 3.064866, lng: 101.600948, level: 1 }
+// The Guard House as place search returns it (a poiIndex row).
+const GUARD_ROW = { id: '1001888937', key: 'poi-1001888937', name: 'Guard House', sub: 'Outdoor · Level 1', building: 'Outdoor', level: 1, lat: 3.064866, lng: 101.600948 }
+const ROOM_6307 = places.find((p) => p.name === 'Room 6307')
 const FIELD = places.find((p) => p.name === 'Sports Field')
 const B3 = { id: 'x', name: 'Room 3327', building: 'B3', lat: 3.064232, lng: 101.601141, level: 3 }
 
@@ -31,4 +34,11 @@ test('the out-and-back to the waypoint door is dropped and metres are summed', (
   assert.equal(o.openMetres, 50)
   assert.equal(o.indoorMetres, 40)
   assert.deepEqual(o.floors, [0, 3])
+})
+
+test('Guard House to and from B6 goes in through B3 and over the Level 3 bridge', () => {
+  for (const guard of [GUARD, GUARD_ROW]) {
+    assert.equal(coveredWaypoint(guard, ROOM_6307), B3_LEVEL3_BRIDGE_END)
+    assert.equal(coveredWaypoint(ROOM_6307, guard), B3_LEVEL3_BRIDGE_END)
+  }
 })
