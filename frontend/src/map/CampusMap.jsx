@@ -212,7 +212,7 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
         onClick={() => setTopDown((v) => !v)}
         title={topDown ? 'Switch to 3D view' : 'Switch to top-down view'}
         className="absolute right-3 top-[30%] z-10 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111827] shadow-md backdrop-blur"
-        style={{ width: 40, height: 40 }}
+        style={{ width: 44, height: 44 }}
       >
         <span className="material-symbols-rounded" style={{ fontSize: 22 }}>{topDown ? 'view_in_ar' : 'map'}</span>
       </button>
