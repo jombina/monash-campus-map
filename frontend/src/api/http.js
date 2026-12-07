@@ -13,12 +13,20 @@ export class TimeoutError extends Error {
   }
 }
 
+// The server answered with an error: keep its own message when it gave one.
+async function httpError(res) {
+  const body = await res.json().catch(() => null)
+  const err = new Error(typeof body?.message === "string" ? body.message : `HTTP ${res.status}`)
+  err.status = res.status
+  return err
+}
+
 export async function postForm(path, form, timeoutMs = 20000) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
     const res = await fetch(BASE + path, { method: "POST", body: form, signal: ctrl.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    if (!res.ok) throw await httpError(res)
     return await res.json()
   } catch (err) {
     if (ctrl.signal.aborted) throw new TimeoutError()
