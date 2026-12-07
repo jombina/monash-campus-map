@@ -3,6 +3,7 @@
 // covered-way data alone (those tag roofed walkways as "bridges" too).
 export const KNOWN_BRIDGES = [
   { id: 'bridge-b6a-b7-l3', level: 3, label: 'Level 3 bridge' },
+  { id: 'bridge-b5-b3-l3', level: 3, label: 'Level 3 bridge', joins: ['B5', 'B3'], line: [[101.60087, 3.06415], [101.60106, 3.06415]] },
   { id: 'link-deck-b5a-b6b-l3', level: 3, label: 'Level 3 Link Deck', joins: ['B6B', 'B5A'], line: [[101.60055, 3.06321], [101.60064, 3.06327]] },
 ]
 

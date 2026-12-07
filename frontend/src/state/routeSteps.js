@@ -9,6 +9,7 @@ import { withBridge, entranceSide } from './routeGeometry.js'
 import { stepUnits } from './stepPlan.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
 import { applyStepWording } from './stepWording.js'
+import { tagBridges, bridgeOn } from './bridgeOnPath.js'
 
 export { withBridge }
 
@@ -59,7 +60,9 @@ function moveClause(move, shown, next) {
 // heading at the door.
 export function buildSteps(option, fromPlace, toPlace) {
   if (!option) return { steps: [], path: [] }
-  const path = joinPath(withBridge(option))
+  const named = knownBridge(option.via)
+  const joined = joinPath(withBridge(option))
+  const path = named ? joined : tagBridges(joined)
   if (path.length < 2) return { steps: [], path }
   const from = fromPlace ?? null
   const to = toPlace ?? null
@@ -113,7 +116,7 @@ export function buildSteps(option, fromPlace, toPlace) {
 
     if (u.kind === 'crossing') {
       const into = u.into ?? next?.building ?? null
-      const bridge = knownBridge(option.via)
+      const bridge = named ?? bridgeOn(u.points)
       const what = bridge && bridge.level === Number(u.floor) ? `Cross the ${bridge.label}` : 'Take the covered walkway'
       const title = `${what}${into ? ` into ${intoName(into)}` : ''}`
       push(step('roofing', title, metres(u.metres), 'mint', u.points[0], u.points, true), u)
