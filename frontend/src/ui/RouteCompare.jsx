@@ -4,13 +4,7 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 import { placeName } from './format/placeName.js'
-
-const HEADLINE = {
-  Clear: 'Two ways to go',
-  Rain: 'Hujan? Ikut sini.',
-  Haze: 'Haze today, stay covered.',
-  Hot: 'Panas! Stay in the shade.',
-}
+import { compareHeadline, recommendedRoute } from '../state/recommend.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
@@ -18,7 +12,8 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
   if (!options?.fastest) return null
   const rainy = weather !== 'Clear'
   const { fastest, covered } = options
-  const headline = HEADLINE[weather] ?? HEADLINE.Clear
+  const headline = compareHeadline(options, weather)
+  const pick = recommendedRoute(options, weather)
   const summary = routeSummary(options, { to: destination, weather })
 
   return (
@@ -51,7 +46,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
             option={covered}
             countFrom={fastest.openMetres}
             selected={chosen === 'covered'}
-            badge={rainy ? 'Recommended' : null}
+            badge={pick === 'covered' ? 'Recommended' : null}
             onChoose={onChoose}
           />
         )}
@@ -60,7 +55,7 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           option={fastest}
           countFrom={fastest.openMetres}
           selected={chosen === 'fastest'}
-          badge={!rainy || !covered ? 'Recommended' : null}
+          badge={pick === 'fastest' ? 'Recommended' : null}
           warn={rainy}
           onChoose={onChoose}
         />

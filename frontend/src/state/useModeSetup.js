@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isUserMode } from './mode.js'
-import { previewFor } from './sampleMoment.js'
+import { recommendedRoute } from './recommend.js'
 import { staleEntrance } from './libraryEntrance.js'
 import { startSample, startUser } from './actions/modeStartActions.js'
 
@@ -33,6 +33,6 @@ export function useModeSetup(mode, trip) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weather])
   useEffect(() => {
-    if (options && panel === 'route') previewRoute(previewFor(weather))
+    if (options && panel === 'route') previewRoute(recommendedRoute(options, weather))
   }, [weather, options, panel, previewRoute])
 }

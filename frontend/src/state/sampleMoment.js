@@ -10,9 +10,6 @@ export const SAMPLE_WEATHER = 'Hot'
 const AUD2 = '1000776049'
 export const SAMPLE_START = places.find((p) => p.id === AUD2)
 
-// Which option the map draws for a weather: covered unless the sky is clear.
-export const previewFor = (weather) => (weather === 'Clear' ? 'fastest' : 'covered')
-
 // Covered walk minutes to a class from the bundled routes (Demo mode's
 // stand-in for the live leave-by route call), from the user's origin.
 export function sampleWalkMinutes(item, fromId = AUD2, weather = SAMPLE_WEATHER) {
