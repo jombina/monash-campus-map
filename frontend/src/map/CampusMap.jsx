@@ -14,6 +14,7 @@ import { eventLabel } from '../state/eventLabel.js'
 import { useRadarOverlay } from './useRadarOverlay.js'
 import { currentLegPoints, fitPadding, withStepStates } from './stepFocus.js'
 import { startStepMover } from './stepMover.js'
+import { buildingAt } from '../state/pathLegs.js'
 import { placeName, placeSub } from '../ui/format/placeName.js'
 
 const HOME = { center: [CAMPUS_CENTER.lng, CAMPUS_CENTER.lat], zoom: 16.8, pitch: 55, bearing: -25 }
@@ -38,6 +39,9 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
   const [map, setMap] = useState(null)
   const [ready, setReady] = useState(false)
   const [rooms, setRooms] = useState(null)
+  // Perspective toggle: 3D tilt (default) or flat top-down, so a route hidden
+  // behind tall buildings can be read from above.
+  const [topDown, setTopDown] = useState(false)
 
   // keep the tap callbacks fresh without re-creating the map
   useEffect(() => {
@@ -94,7 +98,14 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     map.setFilter('campus-glow', glowFilter(target?.building))
     map.setFilter('campus-3d', solidFilter(target?.building))
     map.setFilter('campus-target', ghostFilter(target?.building))
-    const onFloor = floorFilter(target?.building, target?.level)
+    // While walking, the room layout follows the CURRENT step's floor so the
+    // user sees the internal layout around them without zooming in manually.
+    const curStep = walking && !arrived ? steps?.[Math.min(stepIndex ?? 0, (steps?.length ?? 1) - 1)] : null
+    const stepBuilding = curStep ? buildingAt(curStep.point?.lng ?? curStep.points?.[0]?.lng, curStep.point?.lat ?? curStep.points?.[0]?.lat, curStep.points?.[0]?.floor ?? curStep.point?.floor) : null
+    const stepFloor = curStep ? (curStep.points?.[0]?.floor ?? curStep.point?.floor) : null
+    const onFloor = curStep && stepBuilding && stepFloor != null
+      ? floorFilter(stepBuilding, stepFloor)
+      : floorFilter(target?.building, target?.level)
     for (const id of ['rooms-fill', 'rooms-line', 'rooms-label']) map.setFilter(id, onFloor)
     map.setPaintProperty('rooms-fill', 'fill-color', roomColor(target?.name))
 
@@ -112,34 +123,40 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
     // one's start) instead of the whole route; the full route is fitted when
     // the route opens, the weather moves it, or no step is being walked.
     const padding = fitPadding({ top: insets.top, bottom: insets.bottom }, map.getContainer().clientHeight, SIDE_PAD)
-    const fitBounds = (points, bearing, duration) => {
+    // The perspective toggle (top-down vs 3D tilt): pitch and the step zoom
+    // floor both follow it, so a blocked-by-buildings view can be flattened.
+    const pitch = topDown ? 0 : 60
+    // Walking steps happen inside buildings: keep the camera close enough
+    // that the room layout (walls, room codes) is actually visible.
+    const STEP_MIN_ZOOM = 18.6
+    const fitBounds = (points, bearing, duration, minZoom = 0) => {
       const bounds = points.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibregl.LngLatBounds())
-      const camera = map.cameraForBounds(bounds, { padding, maxZoom: 18.2, bearing, pitch: 60 })
+      const camera = map.cameraForBounds(bounds, { padding, maxZoom: 19.5, bearing, pitch })
       // No fit when the overlays leave too little room: keep the camera.
       if (!camera) return
       const safe = Number.isFinite(camera.center?.lat) && Number.isFinite(camera.center?.lng) && Number.isFinite(camera.zoom)
       if (!safe) {
         // A sheet taller than the map leaves no visible area: fixed padding
         // and zoom so the camera never receives NaN values.
-        map.flyTo({ center: [bounds.getCenter().lng, bounds.getCenter().lat], zoom: 16.4, pitch: 60, bearing, duration, padding: { top: SIDE_PAD, bottom: SIDE_PAD, left: SIDE_PAD, right: SIDE_PAD } })
+        map.flyTo({ center: [bounds.getCenter().lng, bounds.getCenter().lat], zoom: Math.max(16.4, minZoom), pitch, bearing, duration, padding: { top: SIDE_PAD, bottom: SIDE_PAD, left: SIDE_PAD, right: SIDE_PAD } })
         return
       }
-      map.flyTo({ ...camera, pitch: 60, bearing, duration })
+      map.flyTo({ ...camera, zoom: Math.max(camera.zoom, minZoom), pitch, bearing, duration })
     }
     if (path?.length > 1) {
       // A route that changes floor is viewed side-on so its height reads as 3D.
-      const bearing = path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
+      const bearing = !topDown && path.some((p) => p.floor !== path[0].floor) ? SIDE_ON_BEARING : -30
       const leg = walking ? currentLegPoints(steps, stepIndex, arrived) : null
-      if (leg?.length > 1) fitBounds(leg, bearing, 1200)
+      if (leg?.length > 1) fitBounds(leg, bearing, 1200, walking && !arrived ? STEP_MIN_ZOOM : 0)
       else fitBounds(path, bearing, 1600)
     } else if (target) {
-      map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: 55, bearing: -20, duration: 1000, padding })
+      map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: topDown ? 0 : 55, bearing: -20, duration: 1000, padding })
     }
 
     return () => {
       markers.forEach((m) => m?.remove())
     }
-  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition, insets.top, insets.bottom, walking])
+  }, [ready, runId, path, steps, stepIndex, arrived, from, to, focusPin, events, snapPosition, insets.top, insets.bottom, walking, topDown])
 
   // Static route line (MapLibre) under the deck.gl walking trail; both clear
   // with the route. While the walk is on, each step's own geometry becomes
@@ -180,7 +197,21 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
   // Live rain radar (RainViewer): fades in under the buildings while on.
   useRadarOverlay(map, ready, radarOn)
 
-  return <div ref={containerRef} className="map-tilt-in h-full w-full" />
+  return (
+    <div className="relative h-full w-full">
+      <div ref={containerRef} className="map-tilt-in h-full w-full" />
+      {/* perspective toggle: flatten the view when buildings block the route */}
+      <button
+        type="button"
+        onClick={() => setTopDown((v) => !v)}
+        title={topDown ? 'Switch to 3D view' : 'Switch to top-down view'}
+        className="absolute right-3 top-[30%] z-10 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111827] shadow-md backdrop-blur"
+        style={{ width: 40, height: 40 }}
+      >
+        <span className="material-symbols-rounded" style={{ fontSize: 22 }}>{topDown ? 'view_in_ar' : 'map'}</span>
+      </button>
+    </div>
+  )
 }
 
 function pinLabel(target) {
