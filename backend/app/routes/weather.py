@@ -32,17 +32,19 @@ def weather_now():
     if payload and now - _cache["at"] < ttl:
         return _cache["payload"]
 
-    payload = _from_openmeteo() or _from_metmalaysia()
+    reason: list[str] = []
+    payload = _from_openmeteo(reason) or _from_metmalaysia(reason[0] if reason else None)
     _cache["payload"] = payload
     _cache["at"] = now
     return payload
 
 
-def _from_openmeteo() -> dict | None:
+def _from_openmeteo(reason: list[str]) -> dict | None:
     try:
         data = openmeteo.weather_now()
     except Exception as e:  # any failure falls back
         logger.warning("open-meteo failed: %s", str(e)[:200])
+        reason.append(openmeteo.failure_reason(e))
         return None
 
     decided = weather_mode.decide_mode(
@@ -66,7 +68,7 @@ def _from_openmeteo() -> dict | None:
 _MODE_BY_MET = {"rain": "Rain", "haze": "Haze"}
 
 
-def _from_metmalaysia() -> dict:
+def _from_metmalaysia(reason: str | None = None) -> dict:
     try:
         forecast = metmalaysia.current_forecast()
         mode = _MODE_BY_MET.get(forecast.get("condition"), "Clear")
@@ -82,6 +84,7 @@ def _from_metmalaysia() -> dict:
         "rainInMinutes": None,
         "line": line,
         "source": "metmalaysia",
+        "reason": reason,
         "updatedAt": _now_iso(),
     }
 

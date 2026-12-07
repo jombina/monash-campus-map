@@ -24,11 +24,30 @@ TIMEOUT_S = 8
 
 MINUTES_AHEAD = 120
 
+# Open-Meteo throttles anonymous traffic from shared cloud IPs; a named client
+# is the documented courtesy and helps avoid being grouped with scrapers.
+HEADERS = {"User-Agent": "naung-campus-map/1.0 (+https://open-meteo.com/en/terms)"}
+
 
 def _get(url: str, params: dict) -> dict:
-    resp = requests.get(url, params=params, timeout=TIMEOUT_S)
+    resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT_S)
     resp.raise_for_status()
     return resp.json()
+
+
+def _get_retry(url: str, params: dict) -> dict:
+    try:
+        return _get(url, params)
+    except requests.RequestException:
+        return _get(url, params)
+
+
+def failure_reason(exc: Exception) -> str:
+    """Short, secret-free label for why the call failed (shown in the payload)."""
+    resp = getattr(exc, "response", None)
+    if resp is not None and getattr(resp, "status_code", None):
+        return f"http {resp.status_code}"
+    return type(exc).__name__
 
 
 def weather_now() -> dict:
@@ -40,7 +59,7 @@ def weather_now() -> dict:
     Raises RuntimeError if the forecast call fails; the air-quality call is
     optional so haze just stays undetected when it is down.
     """
-    forecast = _get(FORECAST_URL, {
+    forecast = _get_retry(FORECAST_URL, {
         "latitude": LAT,
         "longitude": LNG,
         "current": ("apparent_temperature,temperature_2m,"

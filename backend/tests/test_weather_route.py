@@ -68,6 +68,7 @@ def test_openmeteo_failure_falls_back_to_met(client, fresh_cache, monkeypatch):
     assert body["source"] == "metmalaysia"
     assert body["line"]
     assert body["feelsLike"] is None
+    assert body["reason"] == "RuntimeError"
 
 
 def test_both_fail_still_200_with_valid_mode(client, fresh_cache, monkeypatch):
