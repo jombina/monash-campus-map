@@ -9,7 +9,7 @@ import { afterSlowWait } from '../state/slowWait.js'
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
 // suggestionsFirst puts the tap-to-try questions above the text box.
-export default function AskSheet({ phase, heard, notice, answer, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, talkLabel = null, onTalk, onClose }) {
+export default function AskSheet({ phase, heard, notice, answer, weather, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, talkLabel = null, onTalk, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const [slow, setSlow] = useState(false)
@@ -138,7 +138,7 @@ export default function AskSheet({ phase, heard, notice, answer, chips, suggesti
               <p className="text-sheet-title font-extrabold text-ink">{answer.reply}</p>
               {answer.options && (
                 <p className="text-label-sm font-semibold text-ink-2 mt-gutter-xs">
-                  {routeLabel(answer.options[answer.chosen])}
+                  {routeLabel(answer.options[answer.chosen], weather)}
                   {answer.options[answer.chosen]?.via ? ` · ${typeof answer.options[answer.chosen].via === 'string' ? answer.options[answer.chosen].via : answer.options[answer.chosen].via?.name ?? ''}` : ''}
                 </p>
               )}

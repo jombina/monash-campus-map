@@ -5,8 +5,11 @@ const roundMetres = (m) => Math.max(0, Math.round(m ?? 0))
 // Haze: least exposed. Haze drifts in from the sides, so a roofed but
 // not-indoor stretch (walkway, bridge) counts as exposed like open air.
 // Clear: fastest.
-const exposure = (o, weather) =>
+export const exposure = (o, weather) =>
   roundMetres(weather === 'Haze' ? (o.totalMetres ?? 0) - (o.indoorMetres ?? 0) : o.openMetres)
+
+// The word next to exposure(): Haze counts roofed-but-outdoor metres too.
+export const exposureWord = (weather) => (weather === 'Haze' ? 'exposed' : 'open')
 
 export function recommendedRoute(options, weather) {
   const { fastest, covered } = options ?? {}

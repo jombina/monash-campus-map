@@ -4,7 +4,7 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 import { placeName } from './format/placeName.js'
-import { compareHeadline, recommendedRoute } from '../state/recommend.js'
+import { compareHeadline, exposure, exposureWord, recommendedRoute } from '../state/recommend.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
@@ -44,7 +44,8 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           <RouteCard
             kind="covered"
             option={covered}
-            countFrom={fastest.openMetres}
+            countFrom={exposure(fastest, weather)}
+            weather={weather}
             selected={chosen === 'covered'}
             badge={pick === 'covered' ? 'Recommended' : null}
             onChoose={onChoose}
@@ -53,7 +54,8 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
         <RouteCard
           kind="fastest"
           option={fastest}
-          countFrom={fastest.openMetres}
+          countFrom={exposure(fastest, weather)}
+          weather={weather}
           selected={chosen === 'fastest'}
           badge={pick === 'fastest' ? 'Recommended' : null}
           warn={rainy}
@@ -69,9 +71,9 @@ const CARD = {
   fastest: { icon: 'directions_walk', iconCls: 'bg-coral/25 text-coral-ink', title: 'Fastest' },
 }
 
-function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose }) {
+function RouteCard({ kind, option, countFrom, weather, selected, badge, warn, onChoose }) {
   const c = CARD[kind]
-  const open = useCountTo(roundMetres(countFrom), roundMetres(option.openMetres), option)
+  const open = useCountTo(roundMetres(countFrom), exposure(option, weather), option)
   return (
     <motion.button
       variants={staggerItem}
@@ -90,7 +92,7 @@ function RouteCard({ kind, option, countFrom, selected, badge, warn, onChoose })
           {badge && <span className="px-gutter-sm rounded-full bg-mint text-label-sm font-bold text-success">{badge}</span>}
         </span>
         <span className="text-sheet-title font-extrabold text-ink tabular-nums whitespace-nowrap">
-          {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundMetres(open)} m open</span>
+          {wholeMinutes(option.minutes)} min · <span className={open > 0 && warn ? 'text-coral-ink' : ''}>{roundMetres(open)} m {exposureWord(weather)}</span>
         </span>
       </span>
     </motion.button>

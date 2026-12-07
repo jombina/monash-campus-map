@@ -649,6 +649,7 @@ export default function App({ mode, onSwitchMode }) {
                   heard={heard}
                   notice={askNoticeText}
                   answer={trip.askAnswer}
+                  weather={trip.weather}
                   chips={traceChips(trip.trace)}
                   suggestions={live ? ASK_PROMPTS.user : ASK_PROMPTS.judge}
                   suggestionsFirst={!live}
