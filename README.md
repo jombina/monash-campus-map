@@ -1,104 +1,178 @@
-# Monash Malaysia — Campus Wayfinding Map
+# Naung
 
-A self-contained interactive campus map of Monash University Malaysia (Bandar Sunway)
-with indoor room layouts, a global floor toggler, and a walking-time navigation system.
+Shade for every freshie. Walk to class covered, in rain, heat or haze.
 
-Built from OpenStreetMap building footprints + MazeMap indoor POI data (public API).
+[Try it live](https://naung.onrender.com) · [User evidence](https://drive.google.com/drive/folders/1V8IyU3y8jIvLIARZ2W-NBWmfZw_8nXDL)
 
----
+Naung (Malay for "shelter") is a campus map for Monash University Malaysia. It reads the live weather and picks the walk that keeps you out of it: quickest when it is clear, least open in rain or heat, least exposed in haze. An assistant built on ILMU understands signs, timetables and rojak questions, and walks you to the room one step at a time.
 
-## Quick start
+## Naung's features
 
-Just open **`campus-map.html`** in any browser (double-click works — no server needed,
-no build step needed to *view*). Internet is required for the basemap tiles and
-MapLibre library (loaded from CDN).
+### 1. Weather Shield
 
-### ⚠️ "Access blocked" after downloading this file?
+Naung reads live MET Malaysia weather and PM2.5, then tints the map and picks the walk: quickest when clear, least open in rain or heat, least exposed in haze. When you Ask, ILMU's chat model checks the live weather too, so its answer matches the mode.
 
-If you **downloaded** the HTML from GitHub, Windows marks it as coming from the
-Internet and Chrome/Edge refuses to run its scripts. This is a Windows security
-flag, not a problem with the file. Fix (choose one):
+<img src="docs/images/weather-modes.gif" alt="Map and recommended route change across Rain, Haze, Hot and Clear" width="320">
 
-- **Right-click** `campus-map.html` → **Properties** → tick **"Unblock"** at the
-  bottom → OK. Then open the file.
-- Or in PowerShell: `Unblock-File .\campus-map.html`
-- Or **clone the repo with Git instead of downloading** — cloned files are never
-  blocked:
-  ```
-  git clone https://github.com/Jombina/monash-campus-map.git
-  ```
+**Try it:** https://naung.onrender.com/?mode=demo
 
-## Features
+### 2. Two Ways, One Glance
 
-- **Solid 3D campus** on load (buildings extruded by real floor counts, colour-coded).
-- **Global floor toggler** (`Floor: All / L0–L9`, top of map) — pick a level and that
-  level's layout appears across **all buildings at once**: opaque pastel room slabs,
-  white 3D wall outlines, room labels. Grey/unlabelled structures are filtered out.
-- **Room search** (sidebar) — searches all ~2,500 rooms campus-wide; clicking a result
-  flies to it and opens its floor.
-- **Navigation** (🧭 Navigate button) — pick start and destination via autocomplete,
-  get a dashed blue route line, walking-ETA, distance, floor changes, and step list.
-  During navigation only the route's rooms are labelled (blue chips).
-- Per-building floor lists in the sidebar.
+Fastest and Covered routes side by side, with minutes and metres in the open. Auditorium 2 to the Library: 5 m open, or 0 m through the Level 3 bridge. ILMU's search models find your destination even from loose names or partial codes like "lib" or "6307".
 
-## Development workflow
+<img src="docs/images/compare-routes.gif" alt="Fastest and Covered routes from Auditorium 2 to the Library" width="320">
 
-`campus-map.html` is **generated** — it embeds ~2.2 MB of data. To make changes:
+**Try it:** https://naung.onrender.com/?mode=demo
 
-1. Edit `_campus2d_template.html` (it has `__BUILDINGS__` / `__FLOORS__` placeholders
-   and all the app JS/CSS).
-2. Run the build:
-   ```
-   python build_campus_map.py
-   ```
-   (Python 3, no dependencies.)
-3. Refresh `campus-map.html` in the browser. Tip: serve the folder with
-   `python -m http.server 8000` and open `http://localhost:8000/campus-map.html`
-   so browser caching doesn't bite.
+### 3. Snap and Go
 
-## Data files
+Phone GPS drifts between tall buildings and drops out indoors, so the blue dot often lands in the wrong building. Snap the nearest room sign instead, and ILMU Vision sets exactly where you are. ILMU Vision reads the sign and matches it to the right room.
 
-| File | What it is |
+<img src="docs/images/snap-sign.gif" alt="Snapping the Auditorium 2 sign sets the start point" width="320">
+
+**Try it:** https://naung.onrender.com/?mode=demo
+
+### 4. Walk Me There
+
+One step at a time with big one-hand buttons. The current step lights up with a moving dot, and the speaker reads each step aloud. ILMU's voice model reads each step aloud, with the browser voice as a fallback.
+
+<img src="docs/images/steps-speaker.gif" alt="Covered route steps with the speaker button" width="320">
+
+**Try it:** https://naung.onrender.com/?mode=demo
+
+### 5. Timetable Snap
+
+Snap your timetable and your next class shows on top, with when it starts and the walk to its room. ILMU Vision reads the class codes, times and rooms from the photo.
+
+<img src="docs/images/timetable.gif" alt="Timetable photo turns into the next class card" width="320">
+
+**Try it:** https://naung.onrender.com/?mode=demo
+
+### 6. Poster to Plan
+
+Screenshot an event poster from Instagram and upload it. The event lands in your Upcoming list, and finished ones are marked Past. ILMU Vision reads the event name, date, time and venue from the poster.
+
+<img src="docs/images/poster-events.gif" alt="Event poster upload lands in the Upcoming list" width="320">
+
+**Try it:** https://naung.onrender.com/?mode=demo
+
+### 7. Tanya Naung
+
+Type or talk in English, Malay or rojak, like asking a senior. An ILMU agent calls route, search and weather tools, answers, and draws the walk. ILMU's speech model turns your voice into text, and ILMU's chat model plans the answer and picks the right tools.
+
+<img src="docs/images/ask.gif" alt="Asking 'Hujan, how to go 6307' and getting the route" width="320">
+
+**Try it:** https://naung.onrender.com/?mode=user
+
+## Get started
+
+### 1. Clone
+
+```bash
+git clone https://github.com/jombina/monash-campus-map.git
+cd monash-campus-map
+```
+
+The frontend lives on branch `campus-frontend`, the backend on `campus-backend`.
+
+### 2. Run the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Demo mode works without a backend.
+
+### 3. Run the backend
+
+```bash
+git checkout campus-backend
+cd backend
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+echo ILMU_API_KEY=your-key > .env
+.venv/Scripts/uvicorn app.main:app --reload
+```
+
+### 4. Run the checks
+
+```bash
+cd frontend
+npm run test:unit
+npm run lint
+npm run build
+```
+
+Backend: `.venv/Scripts/python -m pytest -q`.
+
+### 5. Build your own
+
+To map another MazeMap campus, set `MAZEMAP_CAMPUS_ID` in `backend/app/config.py`, then list its places in `backend/app/data/campus.json` and its covered walkways in `backend/app/data/covered.json`.
+
+## How Naung uses ILMU
+
+| ILMU model | Where | What it does |
+|---|---|---|
+| `ilmu-v3.1` | Ask agent | Chat with tool calling: route, place search, weather. Up to 20 rounds per question. |
+| `ilmu-vision-v1.3` | Snap | Reads room signs, timetables and event posters. |
+| `ilmu-asr-v4.2` | Ask (voice) | Turns spoken questions into text, Safari on iPhone included. |
+| `bge-m3` + `bge-reranker` | Search | Finds rooms from loose names and partial codes. |
+| `ilmu-tts-v2.1` | Step sheet | Reads each step aloud; browser voice as fallback. |
+
+Every AI feature has a prepared fallback, so the walk still finishes if a call fails.
+
+**Example question**
+
+```
+Hujan, how to go 6307 from Aud 2?
+```
+
+The agent checks the weather (rain), finds room 6307, asks the route tool for the walk with the fewest open metres, and returns the steps with the line drawn on the map.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Phone browser] --> F[React + MapLibre + deck.gl<br/>campus-frontend]
+  F --> B[FastAPI<br/>campus-backend]
+  B --> I[ILMU<br/>chat, vision, ASR, TTS, embed]
+  B --> M[MazeMap<br/>indoor rooms and routes]
+  B --> W[MET Malaysia<br/>data.gov.my]
+  F --> R[RainViewer radar<br/>OpenFreeMap tiles]
+```
+
+## Reference
+
+### Weather modes
+
+| Mode | Trigger | Recommended walk |
+|---|---|---|
+| Clear | Default | Quickest |
+| Rain | Live rain | Least open metres |
+| Hot | Feels like 33 °C or more | Least open metres |
+| Haze | PM2.5 55 or more | Least exposed (open plus roofed open-sided) |
+
+### Stack
+
+| Part | Tools |
 |---|---|
-| `buildings.geojson` | 14 building footprints (OSM). Properties: `name`, `building:levels`, `amenity`, … |
-| `floors.geojson` | 3,063 indoor features from MazeMap. Per-feature properties: `bId` (MazeMap building id), `bName`, `floorId`, `floorName` (level string), `z` (storey number, 0 = basement), `title` (room number/name), `type` (Office / Wet Lab / Lecture Theatre / …), `color` (hex used by the UI), `kind` (room/elevator/stairs/shelf). |
-| `pois_all.json` | Raw MazeMap API response (superset of floors.geojson), kept for reference. |
+| Frontend | React 19, Vite, Tailwind CSS 4, MapLibre GL JS, deck.gl, Motion |
+| Backend | FastAPI, Uvicorn, Pydantic, openai SDK (ILMU is OpenAI-compatible) |
+| Hosting | Render |
+| Design | Google Stitch (Gemini) for some UI elements and the banner |
+| Code | ILMUcode |
 
-### Key constants in the template
+### Credits
 
-- `BID_TO_NAME` — maps MazeMap building ids → campus building names (B2, B3, …).
-- `GREY` set in `apply3dLayout()` — hex colours filtered out of level mode
-  (unclassified rooms, circulation, store rooms, offices, lifts/stairs).
-- `WALK_SPEED`, `FLOOR_CHANGE_S` — navigation ETA parameters.
-- `WALL_H`, `WALL_T` — 3D wall height/thickness.
-- `pastelize()` — blends room colours toward white for the pastel look.
+| Source | Used for |
+|---|---|
+| ILMU (YTL AI Labs) | Chat, vision, speech and search models |
+| MazeMap | Indoor rooms and routes (campus 415) |
+| MET Malaysia via data.gov.my | Live weather |
+| Open-Meteo | Forecasts |
+| RainViewer | Rain radar |
+| OpenStreetMap / OpenFreeMap | Base map |
 
-## Refreshing the indoor data
-
-If room layouts change upstream, re-fetch from MazeMap's public API:
-
-```
-python fetch_pois.py          # writes pois_all.json (paginates all POIs of campus 415)
-python build_floors_geojson.py  # (in the project folder) converts to floors.geojson
-python build_campus_map.py
-```
-
-MazeMap API used: `https://api.mazemap.com/api/campus/415/pois/?srid=4326&fromid=<lastId>`
-(campus 415 = Monash Malaysia). Usage for a public deployment should be cleared
-with Monash/MazeMap.
-
-## Known limitations
-
-- Routes are straight-line approximations with a corridor detour factor — not
-  turn-by-turn through the real path network (MazeMap's routing graph isn't public).
-- Basemap tiles from OpenStreetMap; attribution shown on the map.
-
-## Credits
-
-- **ILMU** (YTL AI Labs) — LLM, vision, speech and embedding models behind Ask and Snap.
-- **MazeMap** — indoor POI data and indoor routing (campus 415, Monash Malaysia).
-- **MET Malaysia** via [data.gov.my](https://data.gov.my) — live weather observations.
-- **Open-Meteo** — weather forecasts for the weather mode.
-- **RainViewer** — rain radar tiles.
-- **OpenStreetMap / OpenFreeMap** — basemap tiles.
-
+Team Brick Red Precipitate, ILMUcode Jom Bina 2026.
