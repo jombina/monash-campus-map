@@ -52,3 +52,13 @@ test('a Level 1 covered way is never called a bridge', () => {
   assert.equal(answerLine('Hot', options).before, 'Take the covered way, ')
   assert.doesNotMatch(routeSummary(options, { weather: 'Hot' }), /bridge/)
 })
+
+test('a Covered option identical to Fastest is not its own option', async () => {
+  const { distinctCovered, compareHeadline } = await import('./recommend.js')
+  const r = { minutes: 3, openMetres: 0, totalMetres: 200, indoorMetres: 0 }
+  const same = { fastest: r, covered: { ...r } }
+  assert.equal(distinctCovered(same, 'Rain'), null)
+  assert.equal(compareHeadline(same, 'Rain'), 'Fastest is best today.')
+  const diff = { fastest: { ...r, openMetres: 80 }, covered: { ...r, minutes: 5 } }
+  assert.equal(distinctCovered(diff, 'Rain'), diff.covered)
+})

@@ -4,14 +4,15 @@ import { press, staggerItem, staggerList } from './motion/presets.js'
 import { useCountTo } from './motion/useCountTo.js'
 import { roundMetres, routeSummary, wholeMinutes } from './format/routeLabel.js'
 import { placeName } from './format/placeName.js'
-import { compareHeadline, exposure, exposureWord, recommendedRoute } from '../state/recommend.js'
+import { compareHeadline, distinctCovered, exposure, exposureWord, recommendedRoute } from '../state/recommend.js'
 
 // Route comparison sheet: Covered vs Fastest cards. The covered card's
 // open-air metres count down from the fastest route's value.
 export default function RouteCompare({ options, chosen, weather, onChoose, destination, onClose, fromAsk, onSpeak }) {
   if (!options?.fastest) return null
   const rainy = weather !== 'Clear'
-  const { fastest, covered } = options
+  const { fastest } = options
+  const covered = distinctCovered(options, weather)
   const headline = compareHeadline(options, weather)
   const pick = recommendedRoute(options, weather)
   const summary = routeSummary(options, { to: destination, weather })
@@ -61,6 +62,9 @@ export default function RouteCompare({ options, chosen, weather, onChoose, desti
           warn={rainy}
           onChoose={onChoose}
         />
+        {!covered && options.covered && weather !== 'Clear' && (
+          <p className="text-label-md font-semibold text-ink-2 px-gutter-xs">This walk is already the most covered</p>
+        )}
       </motion.div>
     </Sheet>
   )

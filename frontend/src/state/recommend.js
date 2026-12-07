@@ -11,8 +11,17 @@ export const exposure = (o, weather) =>
 // The word next to exposure(): Haze counts roofed-but-outdoor metres too.
 export const exposureWord = (weather) => (weather === 'Haze' ? 'exposed' : 'open')
 
-export function recommendedRoute(options, weather) {
+// Covered only counts as its own option when it differs from Fastest.
+export function distinctCovered(options, weather) {
   const { fastest, covered } = options ?? {}
+  if (!covered || !fastest) return null
+  const same = Math.round(covered.minutes ?? 0) === Math.round(fastest.minutes ?? 0) && exposure(covered, weather) === exposure(fastest, weather)
+  return same ? null : covered
+}
+
+export function recommendedRoute(options, weather) {
+  const { fastest } = options ?? {}
+  const covered = distinctCovered(options, weather)
   if (!covered || !fastest || weather === 'Clear') return 'fastest'
   return exposure(covered, weather) < exposure(fastest, weather) ? 'covered' : 'fastest'
 }
@@ -25,6 +34,7 @@ const HEADLINE = {
 
 // Sheet headline that agrees with the recommended option.
 export function compareHeadline(options, weather) {
+  if (!distinctCovered(options, weather)) return weather === 'Clear' ? 'One way to go' : 'Fastest is best today.'
   if (weather === 'Clear') return 'Two ways to go'
   return recommendedRoute(options, weather) === 'covered' ? HEADLINE[weather] ?? HEADLINE.Hot : 'Fastest is best today.'
 }
