@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import CampusMap from './map/CampusMap.jsx'
 import TopBar from './ui/TopBar.jsx'
@@ -17,6 +17,7 @@ import Toast from './ui/Toast.jsx'
 import StartPicker from './ui/StartPicker.jsx'
 import { EventMiniCard } from './ui/EventMiniCard.jsx'
 import { canSpeak, speak } from './device/speech.js'
+import { talkReducer, talkLabel, TALK_IDLE } from './state/talkState.js'
 import { canListen, listenOnce, stopListening, sendListening } from './device/speechInput.js'
 import { transcribe } from './api/asrClient.js'
 import { failureMessage } from './state/failure.js'
@@ -74,6 +75,7 @@ export default function App({ mode, onSwitchMode }) {
   const pickerPlaces = live ? trip.places : DEMO_PLACES
   const [askPhase, setAskPhase] = useState(null) // null | 'listening' | 'thinking' | 'answer'
   const [heard, setHeard] = useState('') // live transcript while listening
+  const [talk, talkTo] = useReducer(talkReducer, TALK_IDLE)
   const [clarify, setClarify] = useState(null) // {question, draft, known}
   const [focusPin, setFocusPin] = useState(null)
   // Steps show only after a route card is picked for the current options.
@@ -226,6 +228,7 @@ export default function App({ mode, onSwitchMode }) {
   // heard. Shown in the sheet next to the mic state; no silent fallback.
   const [askNoticeText, setAskNoticeText] = useState('')
   const askNotice = useCallback((text) => setAskNoticeText(text ?? ''), [setAskNoticeText])
+  // Tapping Ask opens the sheet; the mic starts only from its talk button.
   const startAsk = useCallback(() => {
     if (askPhase === 'listening') {
       // Second tap on Ask: stop the mic and ask with what was heard.
@@ -235,11 +238,15 @@ export default function App({ mode, onSwitchMode }) {
     trip.openPanel('ask')
     setHeard('')
     setAskNoticeText('')
-    if (!canListen()) {
-      askNotice('Voice not supported here - type instead')
-      setAskPhase('type')
-      return
-    }
+    talkTo('stop')
+    if (!canListen()) askNotice('Voice not supported here - type instead')
+    setAskPhase('type')
+  }, [trip, askPhase, askNotice, setAskPhase, setHeard])
+  const startTalk = useCallback(() => {
+    if (!canListen()) return
+    setHeard('')
+    setAskNoticeText('')
+    talkTo('tap')
     setAskPhase('listening')
     const run = ++askRunRef.current
     listenOnce(9000, setHeard).then(async ({ text: browserText, error, audio }) => {
@@ -263,21 +270,25 @@ export default function App({ mode, onSwitchMode }) {
       }
       if (error === 'denied') {
         askNotice('Mic blocked - allow it in browser settings')
+        talkTo('stop')
         setAskPhase('type')
         return
       }
       if (error === 'stopped') {
+        talkTo('stop')
         setAskPhase((p) => (p === 'listening' ? 'type' : p))
         return
       }
       if (!text) {
         askNotice(asrFailure || "Didn't catch that - try again")
+        talkTo('nothing')
         setAskPhase('type')
         return
       }
+      talkTo('heard')
       askTextRef.current?.(text)
     })
-  }, [trip, askPhase, askNotice, setAskPhase, setHeard])
+  }, [askNotice, setAskPhase, setHeard])
 
   // Ask never picks a route for the user: it ends in RouteCompare, the
   // "where are you" picker, or place search prefilled with their words.
@@ -304,6 +315,7 @@ export default function App({ mode, onSwitchMode }) {
       setHeard('')
       setAskPhase('thinking')
       afterAsk(await trip.runAsk({ text }))
+      talkTo('stop')
     },
     [trip, afterAsk, setAskPhase, setHeard],
   )
@@ -316,6 +328,7 @@ export default function App({ mode, onSwitchMode }) {
   // suggestion tap replaces the speech with its own text.
   const cancelAsk = useCallback(() => {
     stopListening()
+    talkTo('stop')
     setPanel(null)
     setAskPhase(null)
     setHeard('')
@@ -641,6 +654,8 @@ export default function App({ mode, onSwitchMode }) {
                   suggestionsFirst={!live}
                   onAskText={askFromSheet}
                   onSendListening={sendAsk}
+                  talkLabel={canListen() ? talkLabel(talk) : null}
+                  onTalk={startTalk}
                   onClose={cancelAsk}
                 />
               )}

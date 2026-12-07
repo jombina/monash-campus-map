@@ -9,7 +9,7 @@ import { afterSlowWait } from '../state/slowWait.js'
 // phase 'type' (no speech support, or nothing heard) shows the text box +
 // suggestion chips instead.
 // suggestionsFirst puts the tap-to-try questions above the text box.
-export default function AskSheet({ phase, heard, notice, answer, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, onClose }) {
+export default function AskSheet({ phase, heard, notice, answer, chips, suggestions, suggestionsFirst = false, onAskText, onSendListening, talkLabel = null, onTalk, onClose }) {
   const [visibleChips, setVisibleChips] = useState(0)
   const [draft, setDraft] = useState('')
   const [slow, setSlow] = useState(false)
@@ -57,8 +57,9 @@ export default function AskSheet({ phase, heard, notice, answer, chips, suggesti
               ))}
             </div>
             <div className="flex items-center gap-gutter-xs">
-              <button type="button" onClick={onSendListening} aria-label="Send what was heard" className="btn-spring w-11 h-11 rounded-full bg-coral text-white flex items-center justify-center">
-                <span className="icon text-[20px]" aria-hidden="true">send</span>
+              <span className="text-label-md font-semibold text-ink-2">Listening...</span>
+              <button type="button" onClick={onSendListening} aria-label="Send what was heard" className="btn-spring min-h-[44px] px-gutter-md rounded-full bg-coral text-white text-label-md font-semibold">
+                Done
               </button>
             </div>
           </div>
@@ -94,6 +95,12 @@ export default function AskSheet({ phase, heard, notice, answer, chips, suggesti
 
       {micPhase === 'type' && (
         <>
+          {talkLabel && (
+            <button type="button" onClick={onTalk} className="btn-spring w-full min-h-[56px] rounded-full bg-coral text-white text-sheet-title font-extrabold flex items-center justify-center gap-gutter-xs">
+              <span className="icon text-[24px]" aria-hidden="true">mic</span>
+              {talkLabel}
+            </button>
+          )}
           {notice && (
             <p data-testid="ask-notice" className="break-words text-label-sm font-semibold text-coral-ink">
               {notice}

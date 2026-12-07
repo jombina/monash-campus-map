@@ -72,6 +72,7 @@ test('Ask by voice: live transcript shows while speaking, sheet height holds, ro
   const errors = await openApp(page)
   captureAsks(page)
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
 
   const sheet = page.getByRole('region', { name: 'Ask assistant' })
   const heard = page.getByTestId('heard-text')
@@ -113,6 +114,7 @@ test('Cancel while listening: the header X stops the mic and no question is sent
     return r.fulfill({ json: { ...ASK_OK, from: { placeId: '1000776049' }, to: { placeId: '1000774330' } } })
   })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
 
   await page.getByRole('button', { name: 'Close ask sheet' }).click()
@@ -125,6 +127,7 @@ test('Mic denied: honest notice, text box offered', async ({ page }) => {
   await installMock(page, 'denied')
   await openApp(page)
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
 
   await expect(page.getByTestId('ask-notice')).toHaveText('Mic blocked - allow it in browser settings')
   await expect(page.getByLabel('Ask a question')).toBeVisible()
@@ -140,6 +143,7 @@ test('Send while listening: stops the mic and asks what was heard', async ({ pag
     return r.fulfill({ json: { ...ASK_OK, from: { placeId: '1000776049' }, to: { placeId: '1000774330' } } })
   })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
 
   await page.getByRole('button', { name: 'Send what was heard' }).click()
@@ -156,10 +160,14 @@ test('Nothing heard: honest notice after the timeout, no question asked', async 
   await openApp(page)
   const { asks } = captureAsks(page)
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
 
   await expect(page.getByTestId('ask-notice')).toHaveText("Didn't catch that - try again", { timeout: 20000 })
   await expect(page.getByLabel('Ask a question')).toBeVisible()
   expect(asks).toEqual([])
+  // One tap listens again, no need to close the sheet.
+  await page.getByRole('button', { name: /Try again/ }).click()
+  await expect(page.getByRole('button', { name: 'Send what was heard' })).toBeVisible()
 })
 
 // Fake mic + MediaRecorder; `tracks.stopped` counts released mic tracks.
@@ -200,6 +208,7 @@ const sendHeard = async (page, behaviour, reply) => {
   const { asks } = captureAsks(page)
   const calls = await mockAsr(page, reply)
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
   if (behaviour === 'final') await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
   else await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Send what was heard' }).click()
@@ -241,6 +250,7 @@ test('Cancel while recording: no ASR, no question, mic released', async ({ page 
   const { asks } = captureAsks(page)
   const calls = await mockAsr(page, { json: { ok: true, text: 'nope' } })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
   await page.getByRole('button', { name: 'Close ask sheet' }).click()
   await page.waitForTimeout(2000)
@@ -259,6 +269,7 @@ test('Cancel while ILMU is still transcribing: the question is dropped', async (
     await r.fulfill({ json: { ok: true, text: 'late words' } })
   })
   await page.getByRole('button', { name: /Ask voice assistant/ }).click()
+  await page.getByRole('button', { name: /Tap to talk/ }).click()
   await expect(page.getByTestId('heard-text')).toContainText('Hujan, how to go', { timeout: 5000 })
   await page.getByRole('button', { name: 'Send what was heard' }).click()
   // The sheet with the extra status line still fits the screen.
