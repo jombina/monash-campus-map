@@ -73,6 +73,18 @@ export function reducer(state, action) {
       return state.chosen === action.chosen ? state : { ...state, chosen: action.chosen, runId: state.runId + 1 }
     case 'tick':
       return { ...state, stepIndex: action.index }
+    // Navigation over ("Done" on the arrival card): clear the trip so the map
+    // returns to the campus overview, keeping the student's own data.
+    case 'reset':
+      return {
+        ...initial,
+        timetable: state.timetable,
+        classEdits: state.classEdits,
+        unread: state.unread,
+        events: state.events,
+        nextClass: state.nextClass,
+        runId: state.runId + 1,
+      }
     case 'snap':
       return {
         ...state,

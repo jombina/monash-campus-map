@@ -97,6 +97,9 @@ export function useTrip({ live = false } = {}) {
     dispatch({ type: 'tick', index: state.stepIndex - 1 })
   }, [state.stepIndex])
 
+  // Done on the arrival card: navigation over, map back to the overview.
+  const finishWalk = useCallback(() => dispatch({ type: 'reset' }), [])
+
   const setStep = useCallback((index) => dispatch({ type: 'tick', index }), [])
 
   const { steps, path } = stepData ?? {}
@@ -119,6 +122,7 @@ export function useTrip({ live = false } = {}) {
     stepData,
     tickStep,
     rewindStep,
+    finishWalk,
     setStep,
     chooseRoute,
     replanRoute: planRoute,

@@ -151,6 +151,10 @@ export default function CampusMap({ path, altPath, steps, stepIndex, arrived, fr
       else fitBounds(path, bearing, 1600)
     } else if (target) {
       map.flyTo({ center: [target.lng, target.lat], zoom: 18.5, pitch: topDown ? 0 : 55, bearing: -20, duration: 1000, padding })
+    } else {
+      // No route on screen (trip cleared after navigation): back to the
+      // campus overview instead of lingering on the last navigated spot.
+      map.flyTo({ ...HOME, duration: 1400 })
     }
 
     return () => {

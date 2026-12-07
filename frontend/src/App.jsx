@@ -653,7 +653,7 @@ export default function App({ mode, onSwitchMode }) {
                   onTick={tickStep}
                   onRewind={trip.rewindStep}
                   destination={trip.to}
-                  onDone={() => setDoneFor(trip.options)}
+                  onDone={() => { setDoneFor(trip.options); trip.finishWalk() }}
                 />
               ) : (
                 panel === 'route' && trip.options && (
