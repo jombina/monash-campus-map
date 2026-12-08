@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { openApp, setWeather, routeVia, shot } from './helpers.js'
 
 // Guard House -> B6 in Rain, on real /route answers saved from the live API:
-// Covered goes in through B3, up the stairs and over the Level 3 bridge.
+// Covered steps into B3 by the Guard House, up the stairs and over the Level 3 bridge.
 const saved = (from, to) => JSON.parse(readFileSync(new URL(`./fixtures/guard-b6/r_${from}_${to}.json`, import.meta.url)))
 
 test('Guard House -> Room 6307 in Rain takes the B3 Level 3 bridge', async ({ page }) => {
@@ -18,7 +18,7 @@ test('Guard House -> Room 6307 in Rain takes the B3 Level 3 bridge', async ({ pa
   await page.getByRole('button', { name: /Covered/ }).click({ force: true })
   const sheet = page.getByRole('region', { name: 'Route steps' })
   await expect(sheet).toContainText('Step 1 of', { timeout: 15000 })
-  await expect(page.getByText(/covered way, 7[56] m in the rain/)).toBeVisible()
+  await expect(page.getByText(/covered way, 0 m in the rain/)).toBeVisible()
   await shot(page, 'guard-b6-rain-step1')
   const count = Number((await sheet.textContent()).match(/Step 1 of (\d+)/)[1])
   const steps = []
